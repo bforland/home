@@ -7,5 +7,7 @@ pages:
   artifacts:
     paths:
     - public
+    - public/assets
+    - public/images
   only:
   - master
