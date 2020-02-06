@@ -1,0 +1,4 @@
+AuthUserFile ../.htpasswd
+AuthName "2020goals.html"
+AuthType Basic
+require valid-user
