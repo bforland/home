@@ -1,4 +1,0 @@
-AuthUserFile ../.htpasswd
-AuthName "https://bforland.gitlab.io/home/2020goals.html"
-AuthType Basic
-require valid-user
