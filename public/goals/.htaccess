@@ -1,4 +1,6 @@
 AuthUserFile .htpasswd
-AuthName "Protected"
+AuthName "Name of Secure Area"
 AuthType Basic
+<Limit GET POST>
 require valid-user
+</Limit>
