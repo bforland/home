@@ -2658,6 +2658,20 @@ input, select, textarea {
 
 			}
 
+			.container {
+				position: relative;
+				text-align: center;
+				color: white;
+			  }
+
+			  /* Centered text */
+.centered {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+  }
+
 /* Spotlight */
 
 	.spotlight {
@@ -2670,6 +2684,13 @@ input, select, textarea {
 		display: -ms-flex;
 		display: flex;
 	}
+
+	.centered {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+	  }
 
 		.spotlight .image {
 			-moz-order: 1;
