@@ -98,6 +98,7 @@ hr{border:0;border-top:1px solid #eee;margin:20px 0}
 .w3-display-toprightpad{position:absolute;right:5%;top:15%;transform:translate(5%,-15%);-ms-transform:translate(5%,-15%)}
 .w3-display-bottomleft{position:absolute;left:0;bottom:0}.w3-display-bottomright{position:absolute;right:0;bottom:0}
 .w3-display-middle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);-ms-transform:translate(-50%,-50%)}
+.w3-display-lowmiddle{position:absolute;left:50%;bottom:25%;transform:translate(-50%,25%);-ms-transform:translate(-50%,25%)}
 .w3-display-left{position:absolute;top:50%;left:0%;transform:translate(0%,-50%);-ms-transform:translate(-0%,-50%)}
 .w3-display-right{position:absolute;top:50%;right:0%;transform:translate(0%,-50%);-ms-transform:translate(0%,-50%)}
 .w3-display-topmiddle{position:absolute;left:50%;top:0;transform:translate(-50%,0%);-ms-transform:translate(-50%,0%)}
