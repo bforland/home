@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!-- saved from url=(0050)https://hrussell.web.cern.ch/hrussell/datafun.html -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title>data fun</title>
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./data fun_files/w3.css">
+  <link rel="stylesheet" href="./data fun_files/css">
+  <link rel="stylesheet" href="./data fun_files/all.css" integrity="sha384-hWVjflwFxL6sNzntih27bfxkr27PmbbK/iSvJ+a4+0owXq79v+lsFkW54bOGbiDQ" crossorigin="anonymous">
+  <link rel="stylesheet" type="text/css" href="./data fun_files/prettify.css">
+
+  <style>
+
+    div.indent {
+    padding-left: 10%;
+    }
+    div.center{
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    width: 80%;
+}
+    div.center_small{
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    width: 30%;
+}
+   pre.prettyprint{
+   border : 0px;	
+   }
+  </style>
+  </head><body class="w3-light-grey">
+    <!-- Navbar (sit on top) -->
+    <div class="w3-bar w3-white w3-wide w3-padding w3-card">
+      <a href="http://hrussell.web.cern.ch/hrussell/index.html" class="w3-bar-item w3-button"><b>Heather</b> Russell</a>
+      <!-- Float links to the right. Hide them on small screens -->
+    <div class="w3-right">
+       <a href="http://hrussell.web.cern.ch/hrussell/cv.html" class="w3-bar-item w3-button">CV</a>
+    </div>
+    <div class="w3-right w3-hide-small">
+      <a href="http://hrussell.web.cern.ch/hrussell/index.html" class="w3-bar-item w3-button">Home</a>
+      <a href="http://hrussell.web.cern.ch/hrussell/index.html#projects" class="w3-bar-item w3-button">Projects</a>
+      <a href="http://hrussell.web.cern.ch/hrussell/index.html#about" class="w3-bar-item w3-button">About</a>
+    </div>
+    </div>
+    <!-- Page Container -->
+    <div class="w3-content w3-margin-top" style="max-width:1400px;">
+      <!-- The Grid -->
+      <div class="w3-row-padding">
+        <!-- Left Column -->
+        <div class="w3-half">
+          <div class="w3-white w3-text-grey w3-card-4">
+            <div class="w3-container">
+              <div class="w3-text-purple">
+              </div>
+            </div>
+            <div class="w3-display-container">
+              <div class="center">
+              <img src="./data fun_files/round_map.png" style="width:100%" alt="Saint-Claude">
+              </div>
+            </div>
+            <br>
+          </div>
+          <br>
+        </div>
+        <!-- End Left Column -->
+        <!-- Right Column -->
+        <div class="w3-half">
+          <div class="w3-container w3-card w3-white w3-margin-bottom">
+            <h2>a week cycling in Saint-Claude</h2>
+            <p>
+              Combines a circular elevation plot made using gpxpy and gpx files, google maps for 
+              the routes, and a bit of post-editing by hand to accurate add the col markers.
+            </p>
+            <!-- End Right Column -->
+          </div>
+        </div>
+        <!-- End Grid -->
+      </div>
+      <div class="w3-row-padding">
+        <!-- Left Column -->
+        <div class="w3-half">
+          <div class="w3-white w3-text-grey w3-card-4">
+            <div class="w3-container">
+              <div class="w3-text-purple">
+                <h2></h2>
+              </div>
+            </div>
+            <div class="w3-display-container">
+            <div class="center">
+              <img src="./data fun_files/La_Plagne_2019.png" style="width:100%" alt="" vspace="10%">
+              <img src="./data fun_files/ski_heatmap.png" style="width:100%" alt="" vspace="10%">
+
+              </div>
+            </div>
+          </div>
+          <br>
+          <!-- End Left Column -->
+        </div>
+        <!-- Right Column -->
+        <div class="w3-half">
+          <div class="w3-container w3-card w3-white w3-margin-bottom">
+  		  <h2>Ski heatmaps</h2>
+  		  <p> Top: a week in La Plagne - Les Arcs (Paradiski). Bottom: Three days in the Three Valleys. This uses the gpxpy library to read gpx files in a given folder:  
+  		  </p>
+<pre class="prettyprint prettyprinted" style=""><code class="language-python"><span class="pln">
+</span><span class="kwd">from</span><span class="pln"> os </span><span class="kwd">import</span><span class="pln"> listdir
+</span><span class="kwd">from</span><span class="pln"> os</span><span class="pun">.</span><span class="pln">path </span><span class="kwd">import</span><span class="pln"> isfile</span><span class="pun">,</span><span class="pln"> join
+</span><span class="kwd">import</span><span class="pln"> matplotlib</span><span class="pun">.</span><span class="pln">pyplot </span><span class="kwd">as</span><span class="pln"> plt
+</span><span class="kwd">import</span><span class="pln"> gpxpy
+
+data_path </span><span class="pun">=</span><span class="pln"> </span><span class="str">'/input/path/'</span><span class="pln">
+data </span><span class="pun">=</span><span class="pln"> </span><span class="pun">[</span><span class="pln">f </span><span class="kwd">for</span><span class="pln"> f </span><span class="kwd">in</span><span class="pln"> listdir</span><span class="pun">(</span><span class="pln">data_path</span><span class="pun">)</span><span class="pln"> </span><span class="kwd">if</span><span class="pln"> isfile</span><span class="pun">(</span><span class="pln">join</span><span class="pun">(</span><span class="pln">data_path</span><span class="pun">,</span><span class="pln">f</span><span class="pun">))]</span><span class="pln">
+
+lat </span><span class="pun">=</span><span class="pln"> </span><span class="pun">[];</span><span class="pln"> lon </span><span class="pun">=</span><span class="pln"> </span><span class="pun">[]</span><span class="pln">
+
+fig </span><span class="pun">=</span><span class="pln"> plt</span><span class="pun">.</span><span class="pln">figure</span><span class="pun">(</span><span class="pln">facecolor </span><span class="pun">=</span><span class="pln"> </span><span class="str">'0.05'</span><span class="pun">)</span><span class="pln">
+ax </span><span class="pun">=</span><span class="pln"> plt</span><span class="pun">.</span><span class="typ">Axes</span><span class="pun">(</span><span class="pln">fig</span><span class="pun">,</span><span class="pln"> </span><span class="pun">[</span><span class="lit">0.</span><span class="pun">,</span><span class="pln"> </span><span class="lit">0.</span><span class="pun">,</span><span class="pln"> </span><span class="lit">1.</span><span class="pun">,</span><span class="pln"> </span><span class="lit">1.</span><span class="pun">],</span><span class="pln"> </span><span class="pun">)</span><span class="pln">
+ax</span><span class="pun">.</span><span class="pln">set_aspect</span><span class="pun">(</span><span class="str">'equal'</span><span class="pun">)</span><span class="pln">
+ax</span><span class="pun">.</span><span class="pln">set_axis_off</span><span class="pun">()</span><span class="pln">
+fig</span><span class="pun">.</span><span class="pln">add_axes</span><span class="pun">(</span><span class="pln">ax</span><span class="pun">)</span><span class="pln">
+
+</span><span class="kwd">for</span><span class="pln"> activity </span><span class="kwd">in</span><span class="pln"> data</span><span class="pun">:</span><span class="pln">
+    gpx_filename </span><span class="pun">=</span><span class="pln"> join</span><span class="pun">(</span><span class="pln">data_path</span><span class="pun">,</span><span class="pln">activity</span><span class="pun">)</span><span class="pln">
+    gpx_file </span><span class="pun">=</span><span class="pln"> open</span><span class="pun">(</span><span class="pln">gpx_filename</span><span class="pun">,</span><span class="pln"> </span><span class="str">'r'</span><span class="pun">)</span><span class="pln">
+    gpx </span><span class="pun">=</span><span class="pln"> gpxpy</span><span class="pun">.</span><span class="pln">parse</span><span class="pun">(</span><span class="pln">gpx_file</span><span class="pun">)</span><span class="pln">
+
+    </span><span class="kwd">for</span><span class="pln"> track </span><span class="kwd">in</span><span class="pln"> gpx</span><span class="pun">.</span><span class="pln">tracks</span><span class="pun">:</span><span class="pln">
+        </span><span class="kwd">for</span><span class="pln"> segment </span><span class="kwd">in</span><span class="pln"> track</span><span class="pun">.</span><span class="pln">segments</span><span class="pun">:</span><span class="pln">
+            </span><span class="kwd">for</span><span class="pln"> point </span><span class="kwd">in</span><span class="pln"> segment</span><span class="pun">.</span><span class="pln">points</span><span class="pun">:</span><span class="pln">
+                lat</span><span class="pun">.</span><span class="pln">append</span><span class="pun">(</span><span class="pln">point</span><span class="pun">.</span><span class="pln">latitude</span><span class="pun">)</span><span class="pln">
+                lon</span><span class="pun">.</span><span class="pln">append</span><span class="pun">(</span><span class="pln">point</span><span class="pun">.</span><span class="pln">longitude</span><span class="pun">)</span><span class="pln">
+    plt</span><span class="pun">.</span><span class="pln">plot</span><span class="pun">(</span><span class="pln">lon</span><span class="pun">,</span><span class="pln"> lat</span><span class="pun">,</span><span class="pln"> color </span><span class="pun">=</span><span class="pln"> </span><span class="str">'deepskyblue'</span><span class="pun">,</span><span class="pln"> lw </span><span class="pun">=</span><span class="pln"> </span><span class="lit">1</span><span class="pun">,</span><span class="pln"> alpha </span><span class="pun">=</span><span class="pln"> </span><span class="lit">0.3</span><span class="pun">)</span><span class="pln">
+    lat </span><span class="pun">=</span><span class="pln"> </span><span class="pun">[];</span><span class="pln"> lon </span><span class="pun">=</span><span class="pln"> </span><span class="pun">[]</span><span class="pln">
+
+filename </span><span class="pun">=</span><span class="pln"> </span><span class="str">'output.png'</span><span class="pln">
+plt</span><span class="pun">.</span><span class="pln">savefig</span><span class="pun">(</span><span class="pln">filename</span><span class="pun">,</span><span class="pln"> facecolor </span><span class="pun">=</span><span class="pln"> fig</span><span class="pun">.</span><span class="pln">get_facecolor</span><span class="pun">(),</span><span class="pln"> 
+			bbox_inches</span><span class="pun">=</span><span class="str">'tight'</span><span class="pun">,</span><span class="pln"> pad_inches</span><span class="pun">=</span><span class="lit">0</span><span class="pun">,</span><span class="pln"> dpi</span><span class="pun">=</span><span class="lit">300</span><span class="pun">)</span><span class="pln">
+
+        </span></code></pre>
+        note: needs python3
+        <p></p>
+          </div>
+          <!-- End Right Column -->
+        </div>
+        <!-- End Grid -->
+      </div>
+      <!-- End Page Container -->
+    </div>
+    <footer class="w3-container w3-purple w3-center w3-margin-top">
+      <p>Powered by <a href="https://www.w3schools.com/w3css/default.asp" target="_blank">w3.css</a></p>
+    </footer>
+
+<!-- Piwik --> 
+<script type="text/javascript"> 
+var pkBaseURL = (("https:" == document.location.protocol) ? "https://piwik.web.cern.ch/" : "http://piwik.web.cern.ch/"); 
+document.write(unescape("%3Cscript src='" + pkBaseURL + "piwik.js' type='text/javascript'%3E%3C/script%3E")); 
+</script><script src="./data fun_files/piwik.js" type="text/javascript"></script><script type="text/javascript"> 
+try { 
+var piwikTracker = Piwik.getTracker(pkBaseURL + "piwik.php", 6240); 
+piwikTracker.trackPageView(); 
+piwikTracker.enableLinkTracking(); 
+} catch( err ) {} 
+</script><noscript><p><img src="http://piwik.web.cern.ch/piwik.php?idsite=6240" style="border:0" alt="" /></p></noscript> 
+<!-- End Piwik Tracking Code -->
+  
+
+</body></html>

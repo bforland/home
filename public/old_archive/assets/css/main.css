@@ -204,10 +204,21 @@ input, select, textarea {
 
 		}
 
-	h4 {
-		font-size: 1em;
-		line-height: 1.5em;
-	}
+		h4 {
+			font-size: 1.35em;
+			line-height: 1.75em;
+			color: #000;
+		}
+	
+			@media screen and (max-width: 736px) {
+	
+				h4 {
+					font-size: 1.1em;
+					line-height: 1.65em;
+					color: #000;
+				}
+	
+			}
 
 	h5 {
 		font-size: 0.8em;
@@ -2657,14 +2668,13 @@ input, select, textarea {
 					}
 
 			}
-
-			.container {
-				position: relative;
-				text-align: center;
-				color: white;
-			  }
-
-			  /* Centered text */
+/* Container holding the image and the text */
+.container {
+	position: relative;
+	text-align: center;
+	color: white;
+  }
+			/* Centered text */
 .centered {
 	position: absolute;
 	top: 50%;
@@ -2684,14 +2694,6 @@ input, select, textarea {
 		display: -ms-flex;
 		display: flex;
 	}
-
-	.centered {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-	  }
-
 		.spotlight .image {
 			-moz-order: 1;
 			-webkit-order: 1;
@@ -2724,7 +2726,7 @@ input, select, textarea {
 		}
 
 		.spotlight:nth-child(1) {
-			background-color: rgba(0, 0, 0, 0.075);
+			background-color: rgba(255, 255, 255, 1.000);
 		}
 
 		.spotlight:nth-child(2) {
@@ -2810,6 +2812,9 @@ input, select, textarea {
 
 	.wrapper {
 		padding: 6em 0 4em 0 ;
+		max-width: 1920px;
+		margin: 0 auto;
+		float: none;
 	}
 
 		.wrapper > .inner {
@@ -3906,7 +3911,7 @@ input, select, textarea {
 /* Footer */
 
 	#footer {
-		padding: 6em 0 4em 0 ;
+		padding: 1em 0 1em 0 ;
 		background-color: #1d242a;
 		text-align: center;
 	}
@@ -3997,7 +4002,7 @@ input, select, textarea {
 	}
 
 	body.landing #footer {
-		background-color: rgba(29, 36, 42, 0.9);
+		background-color: rgba(29, 36, 42, 0.0);
 	}
 
 	body.is-mobile.landing #page-wrapper {
