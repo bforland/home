@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!-- saved from url=(0051)https://hrussell.web.cern.ch/hrussell/graphics.html -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title>Blake Forland - COVID Deaths per Capita, corrected</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./graphics_files/w3.css">
+<link rel="stylesheet" href="./graphics_files/css">
+<link rel="stylesheet" href="./graphics_files/font-awesome.min.css">
+<style>
+.box {
+      width: 100%;
+      padding-bottom: 100%;
+      position: relative;
+    }
+.innerContent {
+      position: absolute;
+      left: 0px;
+      right: 0px;
+      top: 0px;
+      bottom: 0px;
+	  background-position: 50% 50%;
+      background-repeat: no-repeat;
+      background-size: contain;
+    }
+.w3-row-padding img {margin-bottom: 12px}
+</style>
+<!--img {margin-bottom: -7px;}-->
+
+</head><body class="w3-grey">
+  <div class="w3-bar w3-black w3-wide w3-padding w3-card w3-text-white">
+    <a href="https://bforland.gitlab.io/home/index.html" class="w3-bar-item w3-button"><b>Blake</b> Forland</a>
+    <!-- Float links to the right. Hide them on small screens -->
+    <div class="w3-right">
+       <a href="https://bforland.gitlab.io/home/CV.html" class="w3-bar-item w3-button">CV</a>
+    </div>
+    <div class="w3-right w3-hide-small">
+      <a href="https://bforland.gitlab.io/home/index.html" class="w3-bar-item w3-button">Home</a>
+      <a href="https://bforland.gitlab.io/home/index.html#about" class="w3-bar-item w3-button">About</a>
+      <a href="https://bforland.gitlab.io/home/index.html#projects" class="w3-bar-item w3-button">Projects</a>
+    </div>
+  </div>
+<br> <br>
+<!-- !PAGE CONTENT! -->
+<div class="w3-content w3-margin-top w3-white" style="max-width:1400px;">
+
+  <!-- First Photo Grid-->
+  <div class="w3-row-padding w3-card-4">
+    <h1 class="w3-border-bottom w3-border-light-grey w3-padding-16">COVID Deaths per Capita, corrected</h1>
+    <div class="w3-half w3-container">
+      <div class="w3-container w3-white w3-justify">
+        <p><b>Official Plots</b></p>
+        <p>Sometime in the middle of lockdown I was having a conversation with a friend of mine specifically 
+          about the deaths per million due to COVID-19 in various countries. We both agreed that the response 
+          in the United States was poor, but that the numbers just didn’t seem to reflect that when viewed 
+          without challenge. I was concerned that this could be weaponized in order to wrongly declare that 
+          the Unites States had handled the virus as well as many of the best performing countries in the word 
+          like Germany, South Korea, and New Zealand. A few weeks later, on April 10, that’s exactly what happened.</p>
+          <div class="box">
+            <a href="./data_projects/official.jpg">
+            <div class="innerContent" style="background-image:url(&quot;data_projects/official.jpg&quot;)" alt="LLP overview"></div>
+           </a>
+          </div>
+          <p>President Trump regaled to the press in the White House that the United States had one of the 
+            best responses to COVID in the world. This chart was presented as their proof. At face value this 
+            chart is convincing, it shows that the United States is near the bottom when it comes to the number
+             of people dying from COVID-19 per 100,000 people. However this chart omits a crucial detail, and that 
+             is density of the population in the respective countries. It was reported in the Intercept and other 
+             outlets that this was the case, but without a correction. I think that it’s not enough to simply point 
+             out the truth behind the omission, but to instead illustrate just how deceptive it is and I have done that below.
+            </p>
+      </div>
+    </div>
+    <div class="w3-half w3-container">
+      <div class="w3-container w3-white w3-justify">
+          <div class="box">
+            <a href="./data_projects/covid.png">
+            <div class="innerContent" style="background-image:url(&quot;data_projects/covid.png&quot;)" alt="LLP overview"></div>
+           </a>
+          </div>
+          <p><b>Reproduced Official</b></p>
+          <p>I’ve taken up to date data for the number of COVID death and I recreated the chart that was presented by the White House. 
+            The number of deaths has risen quite significantly since the presentation on April 10th and for this 
+            reason I’m using deaths per 1 million instead of one hundred thousands, but this clearly hasn’t effected the 
+            position of the United States. This method of deception is still being used today to defend the response of 
+            the United States to COVID-19. However, if we correct for the geographic size of the countries through the use 
+            of the population density this data tells a very different story is told.</p>
+            <p>
+            It’s perhaps necessary at this point to defend the use of population density to scale the deaths due to COVID-19. 
+            With everything that we know about the way that the virus spreads we know that the best way to contract it is 
+            through close contact with others that have the virus. This is why population density is so important and 
+            accurately reflecting it in COVID data builds a more complex image of the impact of the virus.</p>
+      </div>
+    </div>
+    <div class="w3-row-padding w3-card-4 w3-center">
+      <div class="w3-col w3-container">
+        1
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="w3-content w3-margin-top w3-white" style="max-width:1400px;">
+
+  <!-- First Photo Grid-->
+  <div class="w3-row-padding w3-card-4">
+    <div class="w3-half w3-container">
+      <div class="w3-container w3-white w3-justify">
+        <p><b>Per-capita, corrected</b></p>
+        <p>
+          Now, if we scale the deaths to accurately reflect the density of the populations in these respective countries 
+          we’ll see that this uncovers the reality of the response. It’s important to fix the scaling to a specific 
+          population density and I’ve selected Germany here because it is one of the named countries by Trump in the press 
+          conference as having a responsible and noteworthy COVID response.
+          </p>
+          <div class="box">
+            <a href="./data_projects/covid_corrected.png">
+            <div class="innerContent" style="background-image:url(&quot;data_projects/covid_corrected.png&quot;)" alt="LLP overview"></div>
+           </a>
+          </div>
+          <p>The difference is rather stunning and speaks for itself. When the effect of the population density of the 
+            countries is accounted for, there is an almost <b>seven fold increase in the number of deaths in the United States</b>.
+          <p>This simple but profound correction to the deaths per capita is incredibly important for the sole reason that it is 
+            crucial that the enormity of the failure of the United States government to anticipate, respond to, and confront the 
+            crisis from COVID-19 be laid to bare. This can’t be accomplish if efforts to deceive through bad faith uses of data and 
+            public trust aren’t confronted. This single example demonstrates how easily this can be done and the act of doing so 
+            can convince many people of a reality, specific to COVID in the case, that just simple doesn’t exists.</p>
+      </div>
+    </div>
+    <div class="w3-half w3-container">
+      <div class="w3-container w3-white">
+      </div>
+    </div>
+    <div class="w3-row-padding w3-card-4 w3-center">
+      <div class="w3-col w3-container">
+        2
+      </div>
+    </div>
+  </div>
+</div>
+<!-- End Page Content -->
+<!--
+<a rel="license" href="http://creativecommons.org/licenses/by-nc/4.0/">
+<img alt="Creative Commons License" style="border-width:0" src="./graphics_files/88x31.png">
+</a><br>This work is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-nc/4.0/">Creative Commons Attribution-NonCommercial 4.0 International License</a>.
+-->
+<!-- Footer -->
+<footer class="w3-container w3-padding-64 w3-grey w3-center w3-opacity w3-xlarge" style="margin-top:128px"> 
+  <p class="w3-medium">Powered by <a href="https://www.w3schools.com/w3css/default.asp" target="_blank" class="w3-hover-text-green">w3.css</a></p>
+</footer>
+<!-- Piwik --> 
+<script type="text/javascript"> 
+var pkBaseURL = (("https:" == document.location.protocol) ? "https://piwik.web.cern.ch/" : "http://piwik.web.cern.ch/"); 
+document.write(unescape("%3Cscript src='" + pkBaseURL + "piwik.js' type='text/javascript'%3E%3C/script%3E")); 
+</script><script src="./graphics_files/piwik.js" type="text/javascript"></script><script type="text/javascript"> 
+try { 
+var piwikTracker = Piwik.getTracker(pkBaseURL + "piwik.php", 6240); 
+piwikTracker.trackPageView(); 
+piwikTracker.enableLinkTracking(); 
+} catch( err ) {} 
+</script><noscript><p><img src="http://piwik.web.cern.ch/piwik.php?idsite=6240" style="border:0" alt="" /></p></noscript> 
+<!-- End Piwik Tracking Code -->
+ 
+
+
+</body></html>
