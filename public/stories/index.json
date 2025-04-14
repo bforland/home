@@ -1,11 +1,20 @@
 {
     "stories": [
         {
+            "id": "sample-story",
             "title": "Sample Story",
-            "filename": "sample-story.html",
             "description": "A sample story to demonstrate the format",
             "lastUpdated": "2025-04-14",
-            "wordCount": 0
+            "totalWordCount": 0,
+            "chapters": [
+                {
+                    "number": 1,
+                    "title": "Chapter One",
+                    "description": "The beginning of our sample story",
+                    "lastUpdated": "2025-04-14",
+                    "wordCount": 0
+                }
+            ]
         }
     ],
     "dailyCounts": [

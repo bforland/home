@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Sample Story - Blake Forland</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="../../main_assets/w3.css">
+    <link rel="stylesheet" href="../../main_assets/css">
+    <style>
+        body,h1,h2,h3 {font-family: "Raleway", sans-serif}
+        .story-content {
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .chapter-card {
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="w3-content w3-padding" style="max-width:1564px">
+    <header class="w3-container w3-padding-32 w3-center">
+        <h1>Sample Story</h1>
+        <p>A sample story to demonstrate the format</p>
+        <p class="w3-text-grey">Last updated: April 14, 2025</p>
+        <p class="w3-text-grey">Total word count: <span id="totalWordCount">0</span></p>
+    </header>
+
+    <div class="w3-container">
+        <h2>Chapters</h2>
+        <div id="chaptersList" class="w3-row-padding">
+            <!-- Chapters will be loaded dynamically -->
+        </div>
+    </div>
+
+    <div class="w3-container w3-padding-32 w3-center">
+        <a href="../../stories.html" class="w3-button w3-black">Back to Stories</a>
+    </div>
+</div>
+
+<script>
+// Function to load story data
+async function loadStoryData() {
+    try {
+        const response = await fetch('../index.json');
+        const data = await response.json();
+        
+        // Find this story in the JSON data
+        const storyId = 'sample-story';
+        const story = data.stories.find(s => s.id === storyId);
+        
+        if (story) {
+            // Update story metadata
+            document.title = `${story.title} - Blake Forland`;
+            document.querySelector('header h1').textContent = story.title;
+            document.querySelector('header p').textContent = story.description;
+            document.querySelector('header p.w3-text-grey').textContent = `Last updated: ${story.lastUpdated}`;
+            document.getElementById('totalWordCount').textContent = story.totalWordCount;
+            
+            // Update chapters list
+            const chaptersList = document.getElementById('chaptersList');
+            chaptersList.innerHTML = story.chapters.map(chapter => `
+                <div class="w3-col l6 m6 w3-margin-bottom">
+                    <div class="w3-card w3-white chapter-card">
+                        <div class="w3-container">
+                            <h3><a href="chapter-${chapter.number}.html">Chapter ${chapter.number}: ${chapter.title}</a></h3>
+                            <p>${chapter.description}</p>
+                            <p class="w3-text-grey">Last updated: ${chapter.lastUpdated}</p>
+                            <p class="w3-text-grey">Word count: ${chapter.wordCount}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading story data:', error);
+    }
+}
+
+// Load story data when page loads
+document.addEventListener('DOMContentLoaded', loadStoryData);
+</script>
+
+</body>
+</html>

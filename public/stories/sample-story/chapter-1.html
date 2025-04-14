@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Chapter 1: Chapter One - Sample Story</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="../../main_assets/w3.css">
+    <link rel="stylesheet" href="../../main_assets/css">
+    <style>
+        body,h1,h2,h3 {font-family: "Raleway", sans-serif}
+        .story-content {
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .chapter-navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="w3-content w3-padding" style="max-width:1564px">
+    <header class="w3-container w3-padding-32 w3-center">
+        <h1>Sample Story</h1>
+        <h2>Chapter 1: Chapter One</h2>
+        <p class="w3-text-grey">Last updated: April 14, 2025</p>
+    </header>
+
+    <div class="story-content w3-white">
+        <p>Start writing your chapter here...</p>
+        
+        <!-- This is where you'll write your chapter content -->
+        
+        <div class="chapter-navigation">
+            <div>
+                <!-- Previous chapter link will appear here if available -->
+            </div>
+            <div>
+                <a href="index.html" class="w3-button w3-black">Back to Story</a>
+            </div>
+            <div>
+                <!-- Next chapter link will appear here if available -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Function to load chapter data and navigation
+async function loadChapterData() {
+    try {
+        const response = await fetch('../index.json');
+        const data = await response.json();
+        
+        // Find this story and chapter in the JSON data
+        const storyId = 'sample-story';
+        const chapterNumber = 1; // This is chapter 1
+        
+        const story = data.stories.find(s => s.id === storyId);
+        if (story) {
+            // Update story title
+            document.querySelector('header h1').textContent = story.title;
+            
+            // Find the current chapter
+            const currentChapter = story.chapters.find(c => c.number === chapterNumber);
+            if (currentChapter) {
+                // Update chapter title and metadata
+                document.title = `Chapter ${chapterNumber}: ${currentChapter.title} - ${story.title}`;
+                document.querySelector('header h2').textContent = `Chapter ${chapterNumber}: ${currentChapter.title}`;
+                document.querySelector('header p.w3-text-grey').textContent = `Last updated: ${currentChapter.lastUpdated}`;
+            }
+            
+            // Set up navigation links
+            const prevChapter = story.chapters.find(c => c.number === chapterNumber - 1);
+            const nextChapter = story.chapters.find(c => c.number === chapterNumber + 1);
+            
+            const navigation = document.querySelector('.chapter-navigation');
+            
+            if (prevChapter) {
+                navigation.querySelector('div:first-child').innerHTML = `
+                    <a href="chapter-${prevChapter.number}.html" class="w3-button w3-black">← Previous Chapter</a>
+                `;
+            }
+            
+            if (nextChapter) {
+                navigation.querySelector('div:last-child').innerHTML = `
+                    <a href="chapter-${nextChapter.number}.html" class="w3-button w3-black">Next Chapter →</a>
+                `;
+            }
+        }
+    } catch (error) {
+        console.error('Error loading chapter data:', error);
+    }
+}
+
+// Load chapter data when page loads
+document.addEventListener('DOMContentLoaded', loadChapterData);
+</script>
+
+</body>
+</html>

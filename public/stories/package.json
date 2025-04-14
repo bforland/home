@@ -1,0 +1,12 @@
+{
+  "name": "stories-word-counter",
+  "version": "1.0.0",
+  "description": "Utility to update word counts for stories",
+  "main": "update-word-counts.js",
+  "scripts": {
+    "update": "node update-word-counts.js"
+  },
+  "dependencies": {
+    "jsdom": "^22.1.0"
+  }
+}

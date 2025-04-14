@@ -91,10 +91,11 @@ async function loadStories() {
         storiesList.innerHTML = data.stories.map(story => `
             <div class="w3-card w3-white story-card">
                 <div class="w3-container">
-                    <h3><a href="stories/${story.filename}">${story.title}</a></h3>
+                    <h3><a href="stories/${story.id}/index.html">${story.title}</a></h3>
                     <p>${story.description}</p>
                     <p class="w3-text-grey">Last updated: ${story.lastUpdated}</p>
-                    <p class="w3-text-grey">Word count: ${story.wordCount}</p>
+                    <p class="w3-text-grey">Total word count: ${story.totalWordCount}</p>
+                    <p class="w3-text-grey">Chapters: ${story.chapters ? story.chapters.length : 0}</p>
                 </div>
             </div>
         `).join('');
