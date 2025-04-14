@@ -1,0 +1,17 @@
+{
+    "stories": [
+        {
+            "title": "Sample Story",
+            "filename": "sample-story.html",
+            "description": "A sample story to demonstrate the format",
+            "lastUpdated": "2025-04-14",
+            "wordCount": 0
+        }
+    ],
+    "dailyCounts": [
+        {
+            "date": "2025-04-14",
+            "count": 0
+        }
+    ]
+}

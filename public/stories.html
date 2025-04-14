@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Short Stories - Blake Forland</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="./main_assets/w3.css">
+    <link rel="stylesheet" href="./main_assets/css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body,h1,h2,h3 {font-family: "Raleway", sans-serif}
+        .story-list {
+            margin-top: 20px;
+        }
+        .story-card {
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+        .word-count-chart {
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="w3-content w3-padding" style="max-width:1564px">
+    <header class="w3-container w3-padding-32 w3-center">
+        <h1>My Short Stories</h1>
+        <p>A collection of stories and daily writing progress</p>
+    </header>
+
+    <!-- Word Count Chart -->
+    <div class="w3-container w3-padding-32">
+        <div class="word-count-chart">
+            <canvas id="wordCountChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Stories List -->
+    <div class="w3-container story-list">
+        <h2>Stories</h2>
+        <div id="storiesList">
+            <!-- Stories will be dynamically loaded here -->
+        </div>
+    </div>
+</div>
+
+<script>
+// Initialize the word count chart
+const ctx = document.getElementById('wordCountChart').getContext('2d');
+const wordCountChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [], // Will be populated with dates
+        datasets: [{
+            label: 'Daily Word Count',
+            data: [], // Will be populated with word counts
+            borderColor: 'rgb(75, 192, 192)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: 'Words Added'
+                }
+            },
+            x: {
+                title: {
+                    display: true,
+                    text: 'Date'
+                }
+            }
+        }
+    }
+});
+
+// Function to load stories and update word counts
+async function loadStories() {
+    try {
+        const response = await fetch('stories/index.json');
+        const data = await response.json();
+        
+        // Update stories list
+        const storiesList = document.getElementById('storiesList');
+        storiesList.innerHTML = data.stories.map(story => `
+            <div class="w3-card w3-white story-card">
+                <div class="w3-container">
+                    <h3><a href="stories/${story.filename}">${story.title}</a></h3>
+                    <p>${story.description}</p>
+                    <p class="w3-text-grey">Last updated: ${story.lastUpdated}</p>
+                    <p class="w3-text-grey">Word count: ${story.wordCount}</p>
+                </div>
+            </div>
+        `).join('');
+
+        // Update chart
+        wordCountChart.data.labels = data.dailyCounts.map(entry => entry.date);
+        wordCountChart.data.datasets[0].data = data.dailyCounts.map(entry => entry.count);
+        wordCountChart.update();
+    } catch (error) {
+        console.error('Error loading stories:', error);
+    }
+}
+
+// Load stories when page loads
+document.addEventListener('DOMContentLoaded', loadStories);
+</script>
+
+</body>
+</html>
