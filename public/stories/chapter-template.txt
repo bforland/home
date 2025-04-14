@@ -1,0 +1,20 @@
+Chapter Title
+
+This is a template for creating new chapters. Copy this file to your story directory and rename it to "chapter-X.txt" where X is the chapter number.
+
+How to Use This Template
+
+1. Copy this file to your story directory (e.g., "stories/your-story-id/")
+2. Rename it to match your chapter number (e.g., "chapter-2.txt")
+3. Replace this content with your story
+4. Update the "index.json" file to include your new chapter in the story's chapters array
+5. Run the word count updater script to calculate the word count
+
+Writing Tips
+
+- Use blank lines to separate paragraphs
+- Plain text doesn't support formatting like bold or italic
+- Keep your writing organized with clear section headers
+- Use spacing to help with readability
+
+Start writing your chapter content here...

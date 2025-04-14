@@ -11,17 +11,13 @@
 
 const fs = require('fs');
 const path = require('path');
-const jsdom = require('jsdom');
-const { JSDOM } = jsdom;
 
 // Configuration
 const STORIES_DIR = path.join(__dirname);
 const INDEX_FILE = path.join(STORIES_DIR, 'index.json');
 
-// Helper function to count words in HTML content
-function countWordsInHtml(htmlContent) {
-    const dom = new JSDOM(htmlContent);
-    const textContent = dom.window.document.querySelector('.story-content').textContent;
+// Helper function to count words in plain text content
+function countWordsInText(textContent) {
     return textContent.split(/\s+/).filter(word => word.length > 0).length;
 }
 
@@ -66,9 +62,15 @@ async function updateWordCounts() {
                 // Get the previous chapter word count
                 const previousChapterWordCount = chapter.wordCount || 0;
                 
-                // Calculate the new word count
-                const chapterContent = fs.readFileSync(chapterFile, 'utf8');
-                const newChapterWordCount = countWordsInHtml(chapterContent);
+                // Look for a text file instead of HTML
+                const textFile = path.join(storyDir, `chapter-${chapter.number}.txt`);
+                
+                // Skip if the text file doesn't exist
+                if (!fs.existsSync(textFile)) continue;
+                
+                // Calculate the new word count from the text file
+                const chapterContent = fs.readFileSync(textFile, 'utf8');
+                const newChapterWordCount = countWordsInText(chapterContent);
                 
                 // Update the chapter word count
                 chapter.wordCount = newChapterWordCount;

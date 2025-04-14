@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="../../main_assets/w3.css">
     <link rel="stylesheet" href="../../main_assets/css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         body,h1,h2,h3 {font-family: "Raleway", sans-serif}
         .story-content {
@@ -28,12 +29,11 @@
         <h1>Sample Story</h1>
         <h2>Chapter 1: Chapter One</h2>
         <p class="w3-text-grey">Last updated: April 14, 2025</p>
+        <button id="exportPdfBtn" class="w3-button w3-black w3-margin-top">Export as PDF</button>
     </header>
 
     <div class="story-content w3-white">
-        <p>Start writing your chapter here...</p>
-        
-        <!-- This is where you'll write your chapter content -->
+        <div id="chapter-content">Loading chapter content...</div>
         
         <div class="chapter-navigation">
             <div>
@@ -50,6 +50,31 @@
 </div>
 
 <script>
+// Function to load text content
+async function loadTextContent(storyId, chapterNumber) {
+    try {
+        const response = await fetch(`chapter-${chapterNumber}.txt`);
+        if (!response.ok) {
+            throw new Error(`Failed to load chapter content: ${response.status}`);
+        }
+        const textContent = await response.text();
+        
+        // Convert text to HTML paragraphs
+        const htmlContent = textContent
+            .split('\n\n')
+            .map(paragraph => paragraph.trim())
+            .filter(paragraph => paragraph.length > 0)
+            .map(paragraph => `<p>${paragraph}</p>`)
+            .join('');
+        
+        // Insert the content into the page
+        document.getElementById('chapter-content').innerHTML = htmlContent;
+    } catch (error) {
+        console.error('Error loading chapter content:', error);
+        document.getElementById('chapter-content').innerHTML = `<p class="w3-text-red">Error loading chapter content: ${error.message}</p>`;
+    }
+}
+
 // Function to load chapter data and navigation
 async function loadChapterData() {
     try {
@@ -72,6 +97,9 @@ async function loadChapterData() {
                 document.title = `Chapter ${chapterNumber}: ${currentChapter.title} - ${story.title}`;
                 document.querySelector('header h2').textContent = `Chapter ${chapterNumber}: ${currentChapter.title}`;
                 document.querySelector('header p.w3-text-grey').textContent = `Last updated: ${currentChapter.lastUpdated}`;
+                
+                // Load the text content
+                loadTextContent(storyId, chapterNumber);
             }
             
             // Set up navigation links
@@ -97,8 +125,51 @@ async function loadChapterData() {
     }
 }
 
-// Load chapter data when page loads
-document.addEventListener('DOMContentLoaded', loadChapterData);
+// PDF export function
+function exportToPdf() {
+    // Get the story content element
+    const storyContent = document.querySelector('.story-content');
+    
+    // Get the story and chapter titles
+    const storyTitle = document.querySelector('header h1').textContent;
+    const chapterTitle = document.querySelector('header h2').textContent;
+    
+    // PDF export options
+    const options = {
+        margin: [15, 15, 15, 15],
+        filename: `${storyTitle} - ${chapterTitle}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    
+    // Create a clone of the content without navigation
+    const contentClone = storyContent.cloneNode(true);
+    const navigation = contentClone.querySelector('.chapter-navigation');
+    if (navigation) {
+        navigation.remove();
+    }
+    
+    // Create a temporary container with header for the PDF
+    const tempContainer = document.createElement('div');
+    tempContainer.innerHTML = `
+        <h1 style="text-align: center; font-size: 24px; margin-bottom: 10px;">${storyTitle}</h1>
+        <h2 style="text-align: center; font-size: 20px; margin-bottom: 30px;">${chapterTitle}</h2>
+    `;
+    tempContainer.appendChild(contentClone);
+    
+    // Generate the PDF
+    html2pdf().from(tempContainer).set(options).save();
+}
+
+// Set up event listeners when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    // Load chapter data
+    loadChapterData();
+    
+    // Set up PDF export button
+    document.getElementById('exportPdfBtn').addEventListener('click', exportToPdf);
+});
 </script>
 
 </body>

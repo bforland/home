@@ -5,14 +5,14 @@
             "title": "Sample Story",
             "description": "A sample story to demonstrate the format",
             "lastUpdated": "2025-04-14",
-            "totalWordCount": 0,
+            "totalWordCount": 18740,
             "chapters": [
                 {
                     "number": 1,
                     "title": "Chapter One",
                     "description": "The beginning of our sample story",
                     "lastUpdated": "2025-04-14",
-                    "wordCount": 0
+                    "wordCount": 18740
                 }
             ]
         }
@@ -20,7 +20,7 @@
     "dailyCounts": [
         {
             "date": "2025-04-14",
-            "count": 0
+            "count": 18740
         }
     ]
 }

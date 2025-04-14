@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="../../main_assets/w3.css">
     <link rel="stylesheet" href="../../main_assets/css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         body,h1,h2,h3 {font-family: "Raleway", sans-serif}
         .story-content {
@@ -28,6 +29,7 @@
         <p>A sample story to demonstrate the format</p>
         <p class="w3-text-grey">Last updated: April 14, 2025</p>
         <p class="w3-text-grey">Total word count: <span id="totalWordCount">0</span></p>
+        <button id="exportFullStoryBtn" class="w3-button w3-black w3-margin-top">Export Full Story as PDF</button>
     </header>
 
     <div class="w3-container">
@@ -81,8 +83,98 @@ async function loadStoryData() {
     }
 }
 
-// Load story data when page loads
-document.addEventListener('DOMContentLoaded', loadStoryData);
+// Function to export the full story as PDF
+async function exportFullStoryAsPdf() {
+    try {
+        // Get the story data
+        const response = await fetch('../index.json');
+        const data = await response.json();
+        const storyId = 'sample-story';
+        const story = data.stories.find(s => s.id === storyId);
+        
+        if (!story) {
+            throw new Error('Story not found');
+        }
+        
+        // Create a container for the full story
+        const container = document.createElement('div');
+        container.style.padding = '20px';
+        container.style.fontFamily = 'Arial, sans-serif';
+        
+        // Add the story title and description
+        container.innerHTML = `
+            <h1 style="text-align: center; font-size: 28px; margin-bottom: 10px;">${story.title}</h1>
+            <p style="text-align: center; font-size: 16px; margin-bottom: 40px;">${story.description}</p>
+        `;
+        
+        // Load each chapter's content and add to the container
+        for (const chapter of story.chapters) {
+            try {
+                const chapterResponse = await fetch(`chapter-${chapter.number}.txt`);
+                if (!chapterResponse.ok) {
+                    console.error(`Failed to load chapter ${chapter.number}: ${chapterResponse.status}`);
+                    continue;
+                }
+                
+                const chapterText = await chapterResponse.text();
+                
+                // Add chapter to the container
+                const chapterDiv = document.createElement('div');
+                chapterDiv.style.marginBottom = '30px';
+                chapterDiv.style.pageBreakBefore = 'always';
+                
+                // Add chapter title
+                const chapterTitle = document.createElement('h2');
+                chapterTitle.style.textAlign = 'center';
+                chapterTitle.style.fontSize = '24px';
+                chapterTitle.style.marginBottom = '20px';
+                chapterTitle.textContent = `Chapter ${chapter.number}: ${chapter.title}`;
+                chapterDiv.appendChild(chapterTitle);
+                
+                // Add chapter content
+                const paragraphs = chapterText.split('\n\n');
+                paragraphs.forEach(paragraph => {
+                    if (paragraph.trim().length > 0) {
+                        const p = document.createElement('p');
+                        p.textContent = paragraph.trim();
+                        p.style.lineHeight = '1.6';
+                        p.style.marginBottom = '15px';
+                        chapterDiv.appendChild(p);
+                    }
+                });
+                
+                container.appendChild(chapterDiv);
+            } catch (error) {
+                console.error(`Error loading chapter ${chapter.number}:`, error);
+            }
+        }
+        
+        // PDF options
+        const options = {
+            margin: [15, 15, 15, 15],
+            filename: `${story.title}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        
+        // Generate the PDF
+        html2pdf().from(container).set(options).save();
+        
+    } catch (error) {
+        console.error('Error exporting full story:', error);
+        alert('Error exporting story: ' + error.message);
+    }
+}
+
+// Set up event listeners when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    // Load story data
+    loadStoryData();
+    
+    // Set up PDF export button
+    document.getElementById('exportFullStoryBtn').addEventListener('click', exportFullStoryAsPdf);
+});
 </script>
 
 </body>
