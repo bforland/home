@@ -1,85 +1,142 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <title>Short Stories - Blake Forland</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="./main_assets/w3.css">
-    <link rel="stylesheet" href="./main_assets/css">
-    <style>
-        body,h1,h2,h3 {font-family: "Raleway", sans-serif}
-        .story-list {
-            margin-top: 20px;
-        }
-        .story-card {
-            margin-bottom: 20px;
-            padding: 20px;
-        }
-        .pdf-link {
-            background-color: #4CAF50;
-            color: white;
-            padding: 8px 16px;
-            text-decoration: none;
-            display: inline-block;
-            margin-top: 10px;
-            border-radius: 4px;
-        }
-        .pdf-link:hover {
-            background-color: #45a049;
-        }
-        .story-summary {
-            margin-top: 10px;
-            margin-bottom: 15px;
-            font-style: italic;
-            color: #555;
-        }
-    </style>
-</head>
-<body>
-
-<div class="w3-content w3-padding" style="max-width:1564px">
-    <header class="w3-container w3-padding-32 w3-center">
-        <h1>My Short Stories</h1>
-        <p>A collection of short stories available as PDFs</p>
-    </header>
-
-    <!-- Stories List -->
-    <div class="w3-container story-list">
-        <h2>Available Stories</h2>
-        <div id="storiesList">
-            <!-- Stories will be dynamically loaded here -->
-        </div>
-    </div>
-</div>
-
-<script>
-// Function to load stories
-async function loadStories() {
-    try {
-        const response = await fetch('stories/index.json');
-        const data = await response.json();
-        
-        // Update stories list
-        const storiesList = document.getElementById('storiesList');
-        storiesList.innerHTML = data.stories.map(story => `
-            <div class="w3-card w3-white story-card">
-                <div class="w3-container">
-                    <h3>${story.title}</h3>
-                    <p>${story.description}</p>
-                    <div class="story-summary">${story.summary}</div>
-                    <p class="w3-text-grey">Last updated: ${story.lastUpdated}</p>
-                    <a href="${story.pdfPath}" class="pdf-link" download>Download PDF</a>
-                </div>
-            </div>
-        `).join('');
-    } catch (error) {
-        console.error('Error loading stories:', error);
+  <meta charset="UTF-8">
+  <title>Short Stories - Blake Forland</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./main_assets/w3.css">
+  <link rel="stylesheet" href="./main_assets/css">
+  <link rel="stylesheet" href="./data_fun_files/all.css" integrity="sha384-hWVjflwFxL6sNzntih27bfxkr27PmbbK/iSvJ+a4+0owXq79v+lsFkW54bOGbiDQ" crossorigin="anonymous">
+  
+  <style>
+    div.indent {
+      padding-left: 10%;
     }
-}
+    div.center{
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+      width: 80%;
+    }
+    div.center_small{
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+      width: 30%;
+    }
+    .pdf-link {
+      color: #4169E1;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .pdf-link:hover {
+      text-decoration: underline;
+    }
+    .story-summary {
+      margin-top: 10px;
+      margin-bottom: 15px;
+      font-style: italic;
+      color: #555;
+    }
+    .book-cover-placeholder {
+      width: 100%;
+      height: 250px;
+      background-color: #f0f0f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+    .placeholder-text {
+      color: #666;
+      text-align: center;
+      font-weight: bold;
+      padding: 10px;
+      font-size: 1.2em;
+    }
+  </style>
+</head>
 
-// Load stories when page loads
-document.addEventListener('DOMContentLoaded', loadStories);
-</script>
+<body class="w3-light-grey">
+  <!-- Navbar (sit on top) -->
+  <div class="w3-bar w3-black w3-wide w3-padding w3-card w3-text-white">
+    <a href="https://bforland.gitlab.io/home/index.html" class="w3-bar-item w3-button"><b>Blake</b> Forland</a>
+    <!-- Float links to the right. Hide them on small screens -->
+    <div class="w3-right">
+      <a href="https://bforland.gitlab.io/home/CV.html" class="w3-bar-item w3-button">Resume</a>
+    </div>
+    <div class="w3-right w3-hide-small">
+      <a href="https://bforland.gitlab.io/home/index.html" class="w3-bar-item w3-button">Home</a>
+      <a href="https://bforland.gitlab.io/home/index.html#about" class="w3-bar-item w3-button">About</a>
+      <a href="https://bforland.gitlab.io/home/index.html#work" class="w3-bar-item w3-button">More</a>
+    </div>
+  </div>
 
+  <!-- Page Container -->
+  <div class="w3-content w3-margin-top" style="max-width:1400px;">
+    <h2 class="w3-center">My Short Stories</h2>
+    <p class="w3-center">A collection of short stories available as PDFs</p>
+    
+    <!-- Stories will be dynamically loaded here -->
+    <div id="storiesList">
+      <!-- Stories will be dynamically loaded here -->
+    </div>
+  </div>
+
+  <script>
+  // Function to load stories
+  async function loadStories() {
+    try {
+      const response = await fetch('stories/index.json');
+      const data = await response.json();
+      
+      // Update stories list
+      const storiesList = document.getElementById('storiesList');
+      storiesList.innerHTML = data.stories.map(story => `
+        <div class="w3-row-padding">
+          <!-- Left Column -->
+          <div class="w3-quarter">
+            <div class="w3-white w3-text-grey w3-card-4">
+              <div class="w3-container">
+                <div class="w3-text-purple">
+                </div>
+              </div>
+              <div class="w3-display-container">
+                <div class="center">
+                  <div class="book-cover-placeholder" title="${story.title}">
+                    <div class="placeholder-text">${story.title}</div>
+                  </div>
+                </div>
+              </div>
+              <br>
+            </div>
+            <br>
+          </div>
+          <!-- End Left Column -->
+          
+          <!-- Right Column -->
+          <div class="w3-threequarter">
+            <div class="w3-container w3-card w3-white w3-margin-bottom">
+              <h2>${story.title}</h2>
+              <p>${story.description}</p>
+              <div class="story-summary">${story.summary}</div>
+              <p class="w3-text-grey">Last updated: ${story.lastUpdated}</p>
+              <p><a href="${story.pdfPath}" class="pdf-link" target="_blank">Read PDF</a></p>
+            </div>
+          </div>
+          <!-- End Right Column -->
+        </div>
+      `).join('');
+    } catch (error) {
+      console.error('Error loading stories:', error);
+    }
+  }
+
+  // Load stories when page loads
+  document.addEventListener('DOMContentLoaded', loadStories);
+  </script>
 </body>
 </html>
