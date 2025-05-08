@@ -6,15 +6,7 @@
             "description": "A captivating short story",
             "summary": "In this gripping narrative, characters navigate through unexpected challenges when a mysterious phone call changes everything. The story explores themes of connection, fate, and the human condition in a modern world.",
             "lastUpdated": "2025-05-07",
-            "pdfPath": "/short_stories_hidden/Hotline.pdf"
-        },
-        {
-            "id": "sample-story",
-            "title": "Sample Story",
-            "description": "A sample story to demonstrate the format",
-            "summary": "This is a longer summary of the sample story, providing readers with a brief overview of what they can expect from this short story.",
-            "lastUpdated": "2025-04-14",
-            "pdfPath": "stories/sample-story/sample-story.pdf"
+            "pdfPath": "/stories/Hotline.pdf"
         }
     ]
 }
