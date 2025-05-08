@@ -1,26 +1,20 @@
 {
     "stories": [
         {
+            "id": "hotline",
+            "title": "Hotline",
+            "description": "A captivating short story",
+            "summary": "In this gripping narrative, characters navigate through unexpected challenges when a mysterious phone call changes everything. The story explores themes of connection, fate, and the human condition in a modern world.",
+            "lastUpdated": "2025-05-07",
+            "pdfPath": "/short_stories_hidden/Hotline.pdf"
+        },
+        {
             "id": "sample-story",
             "title": "Sample Story",
             "description": "A sample story to demonstrate the format",
+            "summary": "This is a longer summary of the sample story, providing readers with a brief overview of what they can expect from this short story.",
             "lastUpdated": "2025-04-14",
-            "totalWordCount": 18740,
-            "chapters": [
-                {
-                    "number": 1,
-                    "title": "Chapter One",
-                    "description": "The beginning of our sample story",
-                    "lastUpdated": "2025-04-14",
-                    "wordCount": 18740
-                }
-            ]
-        }
-    ],
-    "dailyCounts": [
-        {
-            "date": "2025-04-14",
-            "count": 18740
+            "pdfPath": "stories/sample-story/sample-story.pdf"
         }
     ]
 }
