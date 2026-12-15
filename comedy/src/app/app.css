@@ -421,10 +421,6 @@ button,
   overflow-x: clip;
 }
 
-.tab-bar {
-  display: none;
-}
-
 .quick-summary,
 .share-banner p {
   margin: 0;
@@ -461,57 +457,54 @@ button,
   font-weight: 700;
 }
 
-@media (max-width: 699px) {
-  .tracker {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
-  }
+/* Bottom tab bar: the only navigation, at every width. */
+.tracker {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
 
-  .top-nav {
-    display: none;
-  }
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  max-width: 760px;
+  margin-inline: auto;
+}
 
-  .tab-bar {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 10;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--color-border);
-    background: var(--color-surface);
-  }
+.tab-bar a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding-block: var(--space-2);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
 
-  .tab-bar a {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-height: 56px;
-    padding-block: var(--space-2);
-    color: var(--color-muted);
-    font-size: 0.75rem;
-    text-decoration: none;
-  }
+.tab-bar a[aria-current="page"] {
+  color: var(--color-accent);
+  font-weight: 700;
+}
 
-  .tab-bar a[aria-current="page"] {
-    color: var(--color-accent);
-    font-weight: 700;
-  }
+.tab-bar .badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
 
-  .tab-bar .badge {
-    position: absolute;
-    top: 4px;
-    left: calc(50% + 6px);
-    margin: 0;
-    font-size: 0.7rem;
-    line-height: 1.4;
-  }
-
-  .sticky-save {
-    bottom: calc(56px + env(safe-area-inset-bottom));
-  }
+.sticky-save {
+  bottom: calc(56px + env(safe-area-inset-bottom));
 }
 
 .scout-run {

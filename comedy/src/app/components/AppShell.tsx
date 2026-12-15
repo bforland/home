@@ -4,7 +4,6 @@ import type { ListingImportRow } from '../lib/database'
 import { fetchLatestListingImport, triggerListingImport } from '../lib/setsApi'
 import { ActivityHeatmap } from './ActivityHeatmap'
 import { fetchNewOpportunityCount } from '../lib/opportunitiesApi'
-import { signOut } from '../lib/session'
 import { loadPendingShare } from '../lib/sharedStore'
 
 function SyncStatus() {
@@ -61,7 +60,6 @@ function TabBar({ newCount }: { newCount: number }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const [error, setError] = useState('')
   const [newCount, setNewCount] = useState(0)
   const [hasShare, setHasShare] = useState(false)
   const { pathname } = useLocation()
@@ -71,11 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     void loadPendingShare().then(pending => { if (active) setHasShare(pending !== null) }).catch(() => { if (active) setHasShare(false) })
     return () => { active = false }
   }, [pathname])
-  async function handleSignOut() {
-    try { await signOut() } catch (signOutError) { setError(signOutError instanceof Error ? signOutError.message : String(signOutError)) }
-  }
-  return <div className="tracker"><header className="app-header"><a href="../">Comedy tracker</a><nav className="top-nav" aria-label="Tracker"><NavLink to="/" end>Feed</NavLink><NavLink to="/log">Log a set</NavLink><NavLink to="/opportunities">Opportunities{newCount > 0 && <span className="badge" aria-label={`${newCount} new`}>{newCount}</span>}</NavLink><NavLink to="/profile">Profile</NavLink><button onClick={() => void handleSignOut()}>Sign out</button></nav></header>
-    {error && <p role="alert">{error}</p>}
+  return <div className="tracker"><header className="app-header"><a href="../">Comedy tracker</a></header>
     {hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">A recording from Recorder is waiting. <Link to="/log">Log it now</Link></p>}
     {(pathname === '/' || pathname === '/log') && <ActivityHeatmap />}<SyncStatus /><main>{children}</main>
     <TabBar newCount={newCount} />
