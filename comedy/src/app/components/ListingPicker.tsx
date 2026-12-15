@@ -34,10 +34,10 @@ export function ListingPicker({ onPick, onManual }: { onPick: (draft: SetDraft) 
     finally { setPicking(false) }
   }
 
-  return <section><h2>Pick your mic or show</h2><label>Search listings<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Title or venue" /></label>
+  return <section><h2>Pick your mic or show</h2><button className="manual-entry" disabled={picking} onClick={onManual}>Not listed? Enter it manually</button><label>Search listings<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Title or venue" /></label>
     {loading ? <p role="status">Loading listings…</p> : <div className="listing-list">{listings.map(listing => <button className="listing-card" key={listing.id} disabled={picking} onClick={() => void pickListing(listing)}>
       <strong>{listing.title}</strong><span>{[listing.venue_name, listing.city].filter(Boolean).join(' · ')}</span><time dateTime={listing.starts_at}>{new Date(listing.starts_at).toLocaleString()}</time><span className="kind-chip">{listing.kind.replaceAll('_', ' ')}</span>
     </button>)}{listings.length === 0 && <p>No listings found. You can still log a set manually.</p>}</div>}
-    {error && <p role="alert">{error}</p>}<button disabled={picking} onClick={onManual}>Not listed? Enter it manually</button>
+    {error && <p role="alert">{error}</p>}
   </section>
 }

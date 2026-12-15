@@ -531,3 +531,7 @@ button,
   color: var(--color-muted);
   font-size: var(--type-small);
 }
+
+.manual-entry {
+  margin-bottom: var(--space-3);
+}
