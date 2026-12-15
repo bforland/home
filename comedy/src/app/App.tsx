@@ -7,6 +7,7 @@ import { SetDetail } from './routes/SetDetail'
 import { EditSet } from './routes/EditSet'
 import { Opportunities } from './routes/Opportunities'
 import { Profile } from './routes/Profile'
+import { ScoutLog } from './routes/ScoutLog'
 
 export function App() {
   return <HashRouter><AuthGate><AppShell><Routes>
@@ -16,6 +17,7 @@ export function App() {
     <Route path="/sets/:setId/edit" element={<EditSet />} />
     <Route path="/opportunities" element={<Opportunities />} />
     <Route path="/profile" element={<Profile />} />
+    <Route path="/scout-log" element={<ScoutLog />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></AppShell></AuthGate></HashRouter>
 }

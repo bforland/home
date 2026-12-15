@@ -140,7 +140,9 @@ export function Opportunities() {
   const visible = sortOpportunities(opportunities.filter(row => inTab(row, tab)))
   return <section><h1>Opportunities</h1>
     {profileMissing && !loading && <p role="note" className="panel">Fill in your profile so the scout can match opportunities. <Link to="/profile">Open profile</Link></p>}
-    <p className="scout-run">{run ? `Last scout run ${new Date(run.finished_at ?? run.started_at).toLocaleString()}: ${run.saved_count} new, ${run.updated_count} updated, ${run.skipped_count} skipped. ${run.summary ?? ''}` : 'The scout has not run yet.'}</p>
+    <p className="scout-run">{run
+      ? <>Last scout {new Date(run.finished_at ?? run.started_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · {run.saved_count} new · </>
+      : <>The scout hasn't run yet · </>}<Link to="/scout-log">Scout log</Link></p>
     <div role="tablist" aria-label="Opportunity status" className="actions">{opportunityTabs.map(entry =>
       <button role="tab" key={entry.id} aria-selected={tab === entry.id} aria-pressed={tab === entry.id} onClick={() => setTab(entry.id)}>{entry.label} ({counts[entry.id]})</button>)}</div>
     {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}

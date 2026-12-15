@@ -46,6 +46,13 @@ export async function fetchNewOpportunityCount() {
   return count ?? 0
 }
 
+export async function fetchScoutRuns(limit = 50) {
+  const { data, error } = await requireSupabase().from('scout_runs').select('*')
+    .order('started_at', { ascending: false }).limit(limit)
+  if (error) throw error
+  return data as ScoutRunRow[]
+}
+
 export async function fetchLatestScoutRun() {
   const { data, error } = await requireSupabase().from('scout_runs').select('*').not('finished_at', 'is', null)
     .order('started_at', { ascending: false }).limit(1).maybeSingle()
