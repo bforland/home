@@ -535,3 +535,46 @@ button,
 .manual-entry {
   margin-bottom: var(--space-3);
 }
+
+/* Compact feed: one row per set, date and venue. */
+.set-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.set-row time {
+  flex: none;
+  width: 7.5em;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.set-row-place {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.show-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  background: var(--heat-show);
+}
