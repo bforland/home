@@ -416,6 +416,8 @@ button,
 }
 
 .tracker {
+  /* Contain absolutely positioned (visually hidden) content so it can never widen the page. */
+  position: relative;
   overflow-x: clip;
 }
 

@@ -63,8 +63,8 @@ export function ActivityHeatmap() {
       <i className="heat-swatch heat-show" /><span>Show</span>
     </div>
     <p className="heatmap-total">{sets === null && !error ? 'Loading activity…' : `${heatmap.totalSets} set${heatmap.totalSets === 1 ? '' : 's'} in the last year · ${heatmap.totalShows} show${heatmap.totalShows === 1 ? '' : 's'}`}</p>
-    <table className="visually-hidden"><caption>Days with sets in the last year</caption>
+    <div className="visually-hidden"><table><caption>Days with sets in the last year</caption>
       <thead><tr><th>Day</th><th>Details</th></tr></thead>
-      <tbody>{daysWithSets.map(day => <tr key={day.date}><th>{day.date}</th><td>{describeDay(day)}</td></tr>)}</tbody></table>
+      <tbody>{daysWithSets.map(day => <tr key={day.date}><th>{day.date}</th><td>{describeDay(day)}</td></tr>)}</tbody></table></div>
   </section>
 }
