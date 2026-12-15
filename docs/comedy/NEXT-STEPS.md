@@ -6,8 +6,8 @@ Last updated: 2026-12-15. The code is on the `comedy-section` branch; nothing ha
 | Piece | Status |
 |---|---|
 | 1. Public landing page (`/home/comedy/`) | Built. Shows placeholder bio and social links until you fill them in. |
-| 2. Private tracker (`/home/comedy/app/`) | Phase 2 built: magic-link or code sign-in, a log-a-set flow that picks from denverstandup.com listings, feed, set detail with Recorder link, audio and transcript, and the daily listings sync. **Waiting on Supabase (below).** Phase 3 (bits, stats, upcoming shows on the landing page) comes next. |
-| 3. Opportunity agent | Designed (see `PLAN.md`, "Piece 3"); not built yet. Phase 4. |
+| 2. Private tracker (`/home/comedy/app/`) | Phase 2 built, and working locally against the hosted Supabase project (2026-12-15): sign-in, listings sync (manual and daily), logging sets, and RLS verified. Not deployed yet; see step 2.7. Phase 3 (bits, stats, upcoming shows) is planned in [`comedy-phase-3.md`](comedy-phase-3.md) and deferred. |
+| 3. Opportunity agent | Phase 4, being built next from [`comedy-phase-4.md`](comedy-phase-4.md), ahead of Phase 3. |
 | Cross-poster (Reels, Shorts, TikTok) | Designed; built after the agent. Phase 5. |
 
 The full plan is in [`PLAN.md`](PLAN.md). The original agent brief is in [`opportunity-agent-brief.md`](opportunity-agent-brief.md).
@@ -35,12 +35,12 @@ Supabase is the hosted database and login service the private tracker runs on. G
    ```
    npx supabase@3.6.0 login
    npx supabase@3.6.0 link --project-ref <ref>
-   npx supabase@3.6.0 db push
+   npx supabase@3.6.0 db push --remote=<ref>
    ```
-   `login` opens a browser, `link` asks for the database password, and `db push` creates the tables and storage.
+   `login` opens a browser, `link` asks for the database password, and `db push` creates the tables and storage. In CLI 3.x, `db push` targets a local Docker database unless you pass `--remote`.
 4. **Two dashboard settings:**
    - **Authentication → URL Configuration**: set the Site URL to `https://bforland.gitlab.io/home/comedy/app/`, and add the redirect URLs `http://localhost:5173/app/` and `https://bforland.gitlab.io/home/comedy/app/`.
-   - **Authentication → Email Templates → Magic Link**: add the line `Or enter this code: {{ .Token }}`. Links only work in the browser that requested them, so the code is your fallback on phones.
+   - **Authentication → Email Templates → Magic Link**: add the line `Or enter this code: {{ .Token }}`. Links only work in the browser that requested them, so the code is your fallback on phones. On the free plan, editing templates needs custom SMTP; skip it until Resend is set up in Phase 4b, and open the magic link on the same device that requested it.
 5. **Hand off to Claude.** Say "Supabase is set up" and paste the Project URL and anon key. Claude will then:
    - create `comedy/.env.local`, which is never committed;
    - deploy the denverstandup.com sync (`npx supabase@3.6.0 functions deploy import-denverstandup --no-verify-jwt --use-api`), set its secrets, and run it once;
