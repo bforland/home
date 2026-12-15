@@ -1,0 +1,12 @@
+{
+  "displayName": "Blake Forland",
+  "tagline": "Stand-up comedian",
+  "bio": "PLACEHOLDER bio, 1–3 sentences.",
+  "headshotPath": null,
+  "contactEmail": null,
+  "socialLinks": [
+    { "platform": "instagram", "label": "Instagram", "url": "https://www.instagram.com/PLACEHOLDER" },
+    { "platform": "tiktok", "label": "TikTok", "url": "https://www.tiktok.com/@PLACEHOLDER" },
+    { "platform": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@PLACEHOLDER" }
+  ]
+}

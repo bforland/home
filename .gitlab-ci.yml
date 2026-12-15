@@ -1,13 +1,9 @@
-image: alpine:latest
-
 pages:
+  image: node:22
   stage: deploy
+  # Phase 2: configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as GitLab CI variables.
   script:
-  - echo 'Nothing to do...'
+    - cd comedy && npm ci && npm test && npm run build
   artifacts:
-    paths:
-    - public
-    - public/assets
-    - public/images
-  only:
-  - master
+    paths: [public]
+  only: [master]

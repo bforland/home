@@ -1,1 +1,5 @@
 .DS_store
+public/comedy/
+node_modules/
+.env*
+!.env.example

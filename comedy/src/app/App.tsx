@@ -1,0 +1,17 @@
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthGate } from './components/AuthGate'
+import { AppShell } from './components/AppShell'
+import { Feed } from './routes/Feed'
+import { LogSet } from './routes/LogSet'
+import { SetDetail } from './routes/SetDetail'
+import { EditSet } from './routes/EditSet'
+
+export function App() {
+  return <HashRouter><AuthGate><AppShell><Routes>
+    <Route path="/" element={<Feed />} />
+    <Route path="/log" element={<LogSet />} />
+    <Route path="/sets/:setId" element={<SetDetail />} />
+    <Route path="/sets/:setId/edit" element={<EditSet />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes></AppShell></AuthGate></HashRouter>
+}

@@ -1,0 +1,101 @@
+:root {
+  color-scheme: light;
+  --color-background: #fff6e8;
+  --color-surface: #fffcf5;
+  --color-text: #302018;
+  --color-muted: #70594d;
+  --color-accent: #a3341b;
+  --color-on-accent: #fff9ed;
+  --color-border: #d9bd9d;
+  --color-highlight: #fae8cf;
+  --color-spotlight: #f3d6a5;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --radius-card: 14px;
+  --radius-round: 50%;
+  --type-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --type-display: Georgia, 'Times New Roman', serif;
+  --type-small: 0.875rem;
+  --type-large: 1.25rem;
+  --type-title: clamp(2.25rem, 9vw, 3.25rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-background: #17110f;
+    --color-surface: #2a1d19;
+    --color-text: #fff3df;
+    --color-muted: #cfb6a5;
+    --color-accent: #ffb260;
+    --color-on-accent: #27170d;
+    --color-border: #654336;
+    --color-highlight: #3b2820;
+    --color-spotlight: #513120;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #17110f;
+  --color-surface: #2a1d19;
+  --color-text: #fff3df;
+  --color-muted: #cfb6a5;
+  --color-accent: #ffb260;
+  --color-on-accent: #27170d;
+  --color-border: #654336;
+  --color-highlight: #3b2820;
+  --color-spotlight: #513120;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, var(--color-spotlight), transparent 60%) no-repeat,
+    var(--color-background);
+  color: var(--color-text);
+  font-family: var(--type-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.page-column {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: var(--space-6) 16px;
+}
+
+h1 {
+  margin-block: var(--space-3);
+  font-family: var(--type-display);
+  font-size: var(--type-title);
+  line-height: 1.1;
+}
+
+h2 {
+  font-family: var(--type-display);
+  line-height: 1.25;
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 5px;
+}
+
+img {
+  max-width: 100%;
+}
