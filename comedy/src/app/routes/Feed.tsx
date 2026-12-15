@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SetRow } from '../lib/database'
 import { KindBadge } from '../components/KindBadge'
+import { describeLoadError } from '../lib/loadError'
 import { fetchSetsPage } from '../lib/setsApi'
 
 export function Feed() {
@@ -13,7 +14,7 @@ export function Feed() {
     let active = true
     void fetchSetsPage().then(results => {
       if (active) { setSets(results); setHasMore(results.length === 20) }
-    }).catch((loadError: unknown) => { if (active) setError(String(loadError)) })
+    }).catch((loadError: unknown) => { if (active) setError(describeLoadError(loadError)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
@@ -25,7 +26,7 @@ export function Feed() {
       const results = await fetchSetsPage({ beforePerformedAt: sets.at(-1)?.performed_at })
       setSets(current => [...current, ...results])
       setHasMore(results.length === 20)
-    } catch (loadError) { setError(String(loadError)) }
+    } catch (loadError) { setError(describeLoadError(loadError)) }
     finally { setLoading(false) }
   }
 

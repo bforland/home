@@ -4,6 +4,7 @@ import type { OpportunityRow, ScoutRunRow, SubmissionResult, SubmissionRow, Tape
 import {
   deadlineCountdown, dismissReasons, inTab, localToday, opportunityTabs, sortOpportunities, type OpportunityTab,
 } from '../lib/opportunities'
+import { describeLoadError } from '../lib/loadError'
 import {
   fetchLatestScoutRun, fetchOpportunities, fetchProfile, fetchTapes, markApplied, recordResult, setOpportunityStatus,
 } from '../lib/opportunitiesApi'
@@ -130,7 +131,7 @@ export function Opportunities() {
     try {
       const [rows, tapeRows, latestRun, profile] = await Promise.all([fetchOpportunities(), fetchTapes(), fetchLatestScoutRun(), fetchProfile()])
       setOpportunities(rows); setTapes(tapeRows); setRun(latestRun); setProfileMissing(profile === null); setError('')
-    } catch (loadError) { setError(String(loadError)) } finally { setLoading(false) }
+    } catch (loadError) { setError(describeLoadError(loadError)) } finally { setLoading(false) }
   }
   useEffect(() => { void load() }, [])
 

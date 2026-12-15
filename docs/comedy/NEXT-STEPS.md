@@ -97,6 +97,18 @@ The files are on the branch: the migration `supabase/migrations/20261216130000_o
 
 Phase 4b (needs a Resend account): the weekly digest email, a "Run scout now" button, and "Add from link or flyer text".
 
+## 4b. Install the tracker on your phone and share from Recorder
+Works only on the live https site (`https://bforland.gitlab.io/home/comedy/app/`), not on localhost, because service workers and Share targets need a secure, deployed origin. Merge to `master` and let the Pages job finish first.
+
+1. On your Android phone, open the live tracker in **Chrome**, sign in, then tap **⋮ → Add to Home screen** (or **Install app**). It opens in its own window with the mic icon.
+2. Open the app once while online so it caches itself. After that the shell opens offline; data still needs a connection (the Feed says "You're offline" instead of failing).
+3. In **Google Recorder**, open a recording and tap **Share → Comedy tracker**. You can share the link, the audio file, or the transcript text.
+4. The app opens on **Log**, with a banner like "From Recorder: audio ✓ · transcript ✓ · link ✓". Pick your mic or show, check the details, and save. The shared audio, transcript and link are filled in for you, and the notes are left blank unless Recorder sent a short title.
+5. Tap **Discard** on the banner to throw a shared item away. If you weren't signed in, sign in and open **Log**; the shared item is kept until you save or discard it.
+6. Audio over 50 MB is left out with a warning; export a smaller file from Recorder.
+
+If "Comedy tracker" doesn't show in Recorder's Share sheet, uninstall and reinstall the app from Chrome so Android re-reads the manifest.
+
 ## Notes for Claude on the new computer
 - Read `docs/comedy/PLAN.md` first. Phase plans live in `~/.claude/plans/` on the old machine; this folder has the master plan only.
 - Workflow: plan and review in Claude Code, and hand coding to the OpenCode agent in the right herdr pane through the `route-handoff` skill.

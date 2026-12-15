@@ -11,6 +11,6 @@ if (!landingRoot) throw new Error('Landing root element is missing')
 
 createRoot(landingRoot).render(
   <StrictMode>
-    <Landing config={parseLandingConfig(rawConfig)} />
+    <Landing config={parseLandingConfig(rawConfig, { hidePlaceholders: import.meta.env.PROD })} />
   </StrictMode>,
 )

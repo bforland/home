@@ -12,3 +12,10 @@ createRoot(appRoot).render(
     <App />
   </StrictMode>,
 )
+
+// Installable app and offline shell. Production only, so dev never serves stale files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((registrationError: unknown) => console.warn('Service worker not registered', registrationError))
+  })
+}

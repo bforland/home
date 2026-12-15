@@ -74,7 +74,7 @@ export function parseLandingConfig(
   return {
     displayName: rawConfig.displayName.trim(),
     tagline: typeof rawConfig.tagline === 'string' ? rawConfig.tagline : '',
-    bio: typeof rawConfig.bio === 'string' ? rawConfig.bio : '',
+    bio: typeof rawConfig.bio === 'string' && !(hidePlaceholders && rawConfig.bio.includes('PLACEHOLDER')) ? rawConfig.bio : '',
     headshotPath: typeof rawConfig.headshotPath === 'string' ? rawConfig.headshotPath : null,
     contactEmail: typeof rawConfig.contactEmail === 'string' ? rawConfig.contactEmail : null,
     socialLinks,

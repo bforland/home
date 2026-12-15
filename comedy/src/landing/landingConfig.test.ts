@@ -76,4 +76,11 @@ describe('parseLandingConfig', () => {
     expect(parseLandingConfig(setupConfig, { hidePlaceholders: true }).socialLinks)
       .toEqual(validConfig.socialLinks)
   })
+
+  it('hides a placeholder bio only when asked, and keeps a real bio', () => {
+    const placeholderConfig = { ...validConfig, bio: 'PLACEHOLDER bio, 1–3 sentences.' }
+    expect(parseLandingConfig(placeholderConfig).bio).toBe(placeholderConfig.bio)
+    expect(parseLandingConfig(placeholderConfig, { hidePlaceholders: true }).bio).toBe('')
+    expect(parseLandingConfig(validConfig, { hidePlaceholders: true }).bio).toBe(validConfig.bio)
+  })
 })

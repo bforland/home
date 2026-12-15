@@ -1,0 +1,73 @@
+// Generates the tracker's app icons (a microphone on the accent color) with Node built-ins only.
+// Usage: node scripts/make-icons.mjs   (writes public/app/icons/*.png)
+import { deflateSync } from 'node:zlib'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+const OUT_DIR = fileURLToPath(new URL('../public/app/icons/', import.meta.url))
+const ACCENT = [0xa3, 0x34, 0x1b]
+const CREAM = [0xff, 0xf9, 0xed]
+
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+const crc32 = bytes => {
+  let c = 0xffffffff
+  for (const byte of bytes) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type), data])
+  const out = Buffer.alloc(body.length + 8)
+  out.writeUInt32BE(data.length, 0)
+  body.copy(out, 4)
+  out.writeUInt32BE(crc32(body), body.length + 4)
+  return out
+}
+function png(size, pixel) {
+  const rows = Buffer.alloc((size * 3 + 1) * size)
+  for (let y = 0; y < size; y += 1) {
+    rows[y * (size * 3 + 1)] = 0
+    for (let x = 0; x < size; x += 1) rows.set(pixel(x, y), y * (size * 3 + 1) + 1 + x * 3)
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(size, 0); header.writeUInt32BE(size, 4)
+  header[8] = 8; header[9] = 2 // 8-bit RGB
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))])
+}
+
+// Microphone glyph in unit coordinates, centred on (0.5, 0.5) and scaled by `scale`.
+function inGlyph(u, v, scale) {
+  const x = (u - 0.5) / scale + 0.5
+  const y = (v - 0.5) / scale + 0.5
+  const capsule = (() => { // vertical capsule, x 0.39-0.61, y 0.20-0.50 (round ends)
+    const dx = Math.abs(x - 0.5)
+    const top = Math.hypot(dx, y - 0.31), bottom = Math.hypot(dx, y - 0.40)
+    return (y >= 0.31 && y <= 0.40 && dx <= 0.11) || top <= 0.11 || bottom <= 0.11
+  })()
+  const ring = Math.abs(Math.hypot(x - 0.5, y - 0.40) - 0.21) <= 0.022 && y >= 0.40
+  const stem = Math.abs(x - 0.5) <= 0.022 && y >= 0.60 && y <= 0.76
+  const base = Math.abs(x - 0.5) <= 0.12 && y >= 0.755 && y <= 0.80
+  return capsule || ring || stem || base
+}
+
+function icon(size, scale) {
+  const samples = 3
+  return png(size, (px, py) => {
+    let hits = 0
+    for (let sy = 0; sy < samples; sy += 1) for (let sx = 0; sx < samples; sx += 1) {
+      if (inGlyph((px + (sx + 0.5) / samples) / size, (py + (sy + 0.5) / samples) / size, scale)) hits += 1
+    }
+    const mix = hits / (samples * samples)
+    return ACCENT.map((channel, index) => Math.round(channel * (1 - mix) + CREAM[index] * mix))
+  })
+}
+
+mkdirSync(OUT_DIR, { recursive: true })
+// "any" icons fill most of the square; the maskable one keeps the glyph inside the central safe zone.
+writeFileSync(`${OUT_DIR}icon-192.png`, icon(192, 1.0))
+writeFileSync(`${OUT_DIR}icon-512.png`, icon(512, 1.0))
+writeFileSync(`${OUT_DIR}icon-maskable-512.png`, icon(512, 0.72))
+console.log('Wrote icon-192.png, icon-512.png, icon-maskable-512.png to', OUT_DIR)

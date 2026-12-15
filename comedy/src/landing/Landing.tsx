@@ -33,7 +33,7 @@ export function Landing({ config }: { config: LandingConfig }) {
           )}
           <h1>{config.displayName}</h1>
           <p className="tagline">{config.tagline}</p>
-          <p className="bio">{config.bio}</p>
+          {config.bio && <p className="bio">{config.bio}</p>}
         </header>
         <nav className="social-links" aria-label="Find me online">
           {config.socialLinks.map((socialLink) => (

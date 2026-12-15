@@ -6,13 +6,28 @@ import { draftToSetPayload, validateSetDraft, type SetDraft } from '../lib/setFo
 import { isLikelyRecorderInput } from '../lib/recorderLink'
 import { createSet, fetchVenues, findOrCreateVenueByName, updateSet, uploadRecording } from '../lib/setsApi'
 
-export function SetForm({ initialDraft, setId, audioPath, onKindChange }: { initialDraft: SetDraft; setId?: string; audioPath?: string | null; onKindChange?: (kind: SetKind) => void }) {
+interface SetFormProps {
+  initialDraft: SetDraft
+  setId?: string
+  audioPath?: string | null
+  onKindChange?: (kind: SetKind) => void
+  initialAudioFile?: File | null
+  onSaved?: () => void | Promise<void>
+}
+
+// Fields that live under "More details" in the quick-log layout.
+const HIDDEN_WHEN_QUICK = ['performedAtLocal', 'venueName', 'slotMinutes', 'crowdSize', 'recorderShareUrl']
+
+export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialAudioFile = null, onSaved }: SetFormProps) {
   const [draft, setDraft] = useState(initialDraft)
   const [venues, setVenues] = useState<VenueRow[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [audioFile, setAudioFile] = useState<File | null>(null)
+  const [audioFile, setAudioFile] = useState<File | null>(initialAudioFile)
+  // Quick log: a set picked from the listings gets a compact form; editing and manual entry show everything.
+  const quick = !setId && Boolean(initialDraft.listingId)
+  const [moreOpen, setMoreOpen] = useState(Boolean(initialAudioFile || initialDraft.recorderShareUrl || initialDraft.transcript))
   const [fileError, setFileError] = useState('')
   const savedSetId = useRef(setId)
   const navigate = useNavigate()
@@ -32,6 +47,7 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange }: { init
     event.preventDefault()
     const validationErrors = validateSetDraft(draft)
     setErrors(validationErrors)
+    if (quick && HIDDEN_WHEN_QUICK.some(field => validationErrors[field as keyof SetDraft])) setMoreOpen(true)
     if (Object.keys(validationErrors).length || fileError) return
     setSaving(true)
     setSaveError('')
@@ -44,44 +60,50 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange }: { init
         const uploadedPath = await uploadRecording(savedSetId.current, audioFile, audioPath)
         await updateSet(savedSetId.current, { audio_path: uploadedPath })
       }
+      await onSaved?.()
       navigate(`/sets/${savedSetId.current}`)
     } catch (submissionError) {
       setSaveError(submissionError instanceof Error ? submissionError.message : String(submissionError))
     } finally { setSaving(false) }
   }
 
+  const performedAtField = <><label>Performed at<input type="datetime-local" value={draft.performedAtLocal} onChange={event => changeField('performedAtLocal', event.target.value)} aria-invalid={Boolean(errors.performedAtLocal)} /></label>{errors.performedAtLocal && <p role="alert">{errors.performedAtLocal}</p>}</>
+  const venueField = <>{draft.listingId ? <div><label>Venue<input readOnly value={draft.venueName} /></label><button type="button" onClick={() => setDraft(current => ({ ...current, listingId: null, venueId: '', venueName: '' }))}>Change venue</button></div>
+    : <label>Venue<input list="saved-venues" value={draft.venueName} onChange={event => setDraft(current => ({ ...current, venueName: event.target.value, venueId: '' }))} /><datalist id="saved-venues">{venues.map(venue => <option key={venue.id} value={venue.name} />)}</datalist></label>}
+    {errors.venueName && <p role="alert">{errors.venueName}</p>}</>
+  const numberField = (field: 'slotMinutes' | 'stageMinutes' | 'crowdSize', label: string, minimum: string, step: string) => <div key={field}><label>{label}<input type="number" inputMode="decimal" min={minimum} step={step} value={draft[field]} onChange={event => changeField(field, event.target.value)} aria-invalid={Boolean(errors[field])} /></label>{errors[field] && <p role="alert">{errors[field]}</p>}</div>
   const recorderError = isLikelyRecorderInput(draft.recorderShareUrl) ? validateSetDraft(draft).recorderShareUrl : ''
-  const numberFields = [
-    ['slotMinutes', 'Slot minutes', '0.5', '0.5'],
-    ['stageMinutes', 'Stage minutes', '0', '0.5'],
-    ['crowdSize', 'Crowd size', '0', '1'],
-  ] as const
 
   return <form onSubmit={saveSet} noValidate>
     <fieldset disabled={saving}><legend>Set details</legend>
       <KindPicker value={draft.kind} onChange={kind => changeField('kind', kind)} />
-      <label>Performed at<input type="datetime-local" value={draft.performedAtLocal} onChange={event => changeField('performedAtLocal', event.target.value)} aria-invalid={Boolean(errors.performedAtLocal)} /></label>{errors.performedAtLocal && <p role="alert">{errors.performedAtLocal}</p>}
-      {draft.listingId ? <div><label>Venue<input readOnly value={draft.venueName} /></label><button type="button" onClick={() => setDraft(current => ({ ...current, listingId: null, venueId: '', venueName: '' }))}>Change venue</button></div>
-        : <label>Venue<input list="saved-venues" value={draft.venueName} onChange={event => setDraft(current => ({ ...current, venueName: event.target.value, venueId: '' }))} /><datalist id="saved-venues">{venues.map(venue => <option key={venue.id} value={venue.name} />)}</datalist></label>}
-      {errors.venueName && <p role="alert">{errors.venueName}</p>}
-      {numberFields.map(([field, label, minimum, step]) => <div key={field}><label>{label}<input type="number" min={minimum} step={step} value={draft[field]} onChange={event => changeField(field, event.target.value)} aria-invalid={Boolean(errors[field])} /></label>{errors[field] && <p role="alert">{errors[field]}</p>}</div>)}
+      {quick ? <p className="quick-summary"><strong>{draft.venueName || 'Venue'}</strong> · {new Date(draft.performedAtLocal).toLocaleString()}</p> : <>{performedAtField}{venueField}</>}
+      {numberField('stageMinutes', 'Minutes on stage', '0', '0.5')}
       <div><span id="rating-label">Rating</span><div className="rating-buttons" role="group" aria-labelledby="rating-label">{[1, 2, 3, 4, 5].map(rating => <button type="button" key={rating} aria-label={`${rating} star${rating === 1 ? '' : 's'}`} aria-pressed={draft.rating === String(rating)} onClick={() => changeField('rating', draft.rating === String(rating) ? '' : String(rating))}>{rating} ★</button>)}<button type="button" onClick={() => changeField('rating', '')}>Clear</button></div>{errors.rating && <p role="alert">{errors.rating}</p>}</div>
       <label>Notes<textarea value={draft.notes} onChange={event => changeField('notes', event.target.value)} /></label>
-      <label>Google Recorder share link<input type="url" value={draft.recorderShareUrl} onChange={event => changeField('recorderShareUrl', event.target.value)} aria-describedby="recorder-hint recorder-error" aria-invalid={Boolean(recorderError)} /></label>
-      <small id="recorder-hint">In Google Recorder: hold the recording → Share → Share link</small>
-      <p id="recorder-error" role={recorderError ? 'alert' : undefined}>{recorderError || errors.recorderShareUrl}</p>
-      {audioPath && <p>Current audio: {audioPath}. Choose a file below to replace it.</p>}
-      <label>{audioPath ? 'Replace audio' : 'Audio file (optional, up to 50 MB)'}<input type="file" accept="audio/*,.m4a" onChange={event => {
-        const selectedFile = event.target.files?.[0] ?? null
-        if (selectedFile && selectedFile.size > 52428800) { setFileError('Audio must be 50 MB or smaller'); setAudioFile(null) }
-        else { setFileError(''); setAudioFile(selectedFile) }
-      }} /></label>{fileError && <p role="alert">{fileError}</p>}
-      <label>Transcript<textarea className="transcript-input" value={draft.transcript} onChange={event => changeField('transcript', event.target.value)} /></label>
-      <label>Load .txt<input type="file" accept=".txt,text/plain" onChange={event => {
-        const transcriptFile = event.target.files?.[0]
-        if (transcriptFile) void transcriptFile.text().then(text => changeField('transcript', text)).catch((readError: unknown) => setSaveError(String(readError)))
-      }} /></label>
-      <button type="submit">{saving ? 'Saving…' : 'Save set'}</button>
+      <details open={quick ? moreOpen : true} onToggle={event => { if (quick) setMoreOpen(event.currentTarget.open) }}><summary>More details</summary>
+        <div className="more-details">
+          {quick && <>{performedAtField}{venueField}</>}
+          {numberField('slotMinutes', 'Slot minutes', '0.5', '0.5')}
+          {numberField('crowdSize', 'Crowd size', '0', '1')}
+          <label>Google Recorder share link<input type="url" value={draft.recorderShareUrl} onChange={event => changeField('recorderShareUrl', event.target.value)} aria-describedby="recorder-hint recorder-error" aria-invalid={Boolean(recorderError)} /></label>
+          <small id="recorder-hint">In Google Recorder: hold the recording → Share → Share link</small>
+          <p id="recorder-error" role={recorderError ? 'alert' : undefined}>{recorderError || errors.recorderShareUrl}</p>
+          {audioPath && <p>Current audio: {audioPath}. Choose a file below to replace it.</p>}
+          {audioFile && <p className="preserve-text">Selected audio: {audioFile.name} ({(audioFile.size / 1048576).toFixed(1)} MB)</p>}
+          <label>{audioPath ? 'Replace audio' : 'Audio file (optional, up to 50 MB)'}<input type="file" accept="audio/*,.m4a" onChange={event => {
+            const selectedFile = event.target.files?.[0] ?? null
+            if (selectedFile && selectedFile.size > 52428800) { setFileError('Audio must be 50 MB or smaller'); setAudioFile(null) }
+            else { setFileError(''); setAudioFile(selectedFile) }
+          }} /></label>{fileError && <p role="alert">{fileError}</p>}
+          <label>Transcript<textarea className="transcript-input" value={draft.transcript} onChange={event => changeField('transcript', event.target.value)} /></label>
+          <label>Load .txt<input type="file" accept=".txt,text/plain" onChange={event => {
+            const transcriptFile = event.target.files?.[0]
+            if (transcriptFile) void transcriptFile.text().then(text => changeField('transcript', text)).catch((readError: unknown) => setSaveError(String(readError)))
+          }} /></label>
+        </div>
+      </details>
+      <div className="sticky-save"><button type="submit">{saving ? 'Saving…' : 'Save set'}</button></div>
     </fieldset>
     {saveError && <p role="alert">{saveError}</p>}
   </form>

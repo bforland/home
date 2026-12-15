@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { signOut } from '../lib/session'
 import type { TapeRow } from '../lib/database'
 import { deleteTape, fetchProfile, fetchTapes, saveProfile, saveTape } from '../lib/opportunitiesApi'
 import {
@@ -120,6 +121,11 @@ function Tapes() {
   </section>
 }
 
+function SignOut() {
+  const [error, setError] = useState('')
+  return <section><h2>Account</h2><button onClick={() => void signOut().catch((signOutError: unknown) => setError(signOutError instanceof Error ? signOutError.message : String(signOutError)))}>Sign out</button>{error && <p role="alert">{error}</p>}</section>
+}
+
 export function Profile() {
-  return <section><h1>Profile</h1><p>The scout reads this to decide what fits you. Nothing here is public.</p><ProfileForm /><Tapes /></section>
+  return <section><h1>Profile</h1><p>The scout reads this to decide what fits you. Nothing here is public.</p><ProfileForm /><Tapes /><SignOut /></section>
 }
