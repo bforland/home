@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "origin": {
+    "base_url": "https://api.anthropic.com",
+    "organization_id": "cc470abd-db9f-4969-b436-88232e27ac05",
+    "workspace_id": "wrkspc_018YcuXHNYG1KTogz9pJ1hMZ"
+  },
+  "resources": {
+    "./agents/opportunity-scout/agent.md": {
+      "kind": "agent",
+      "id": "agent_01TSRGYsXMFhZf1KR6E9C3zv",
+      "version": "1",
+      "hash": "8c6072cbee98b98f9ca297a51d339beb",
+      "stamp": "1"
+    },
+    "./agents/opportunity-scout/deployment-scout.md": {
+      "kind": "deployment",
+      "id": "depl_01R6LeahpHsq9a1u312bK6XD",
+      "hash": "044e2978b0a686cd8b6aacb1f05e3ce9",
+      "stamp": "2026-12-15T21:18:57.890815Z"
+    },
+    "./agents/opportunity-scout/environment.yaml": {
+      "kind": "environment",
+      "id": "env_01831vd1SgEPFcM5sARxMM1Y",
+      "hash": "8b719ffa5cde8ab2fba3f5deabc79461",
+      "stamp": "2026-12-15T21:02:14.859429Z"
+    },
+    "./agents/opportunity-scout/vault.yaml": {
+      "kind": "vault",
+      "id": "vlt_011Ci4BsxBxkuGB3ojnmQq2C",
+      "hash": "d723cb1522dc90545ce2e104d25c2398",
+      "stamp": "2026-12-15T21:03:14.686699Z"
+    }
+  }
+}

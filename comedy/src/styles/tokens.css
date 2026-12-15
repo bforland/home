@@ -22,6 +22,12 @@
   --type-small: 0.875rem;
   --type-large: 1.25rem;
   --type-title: clamp(2.25rem, 9vw, 3.25rem);
+  --heat-0: var(--color-highlight);
+  --heat-1: #84b9f3;
+  --heat-2: #338ced;
+  --heat-3: #1757ac;
+  --heat-show: #b07e00;
+  --heat-show-ink: #24150e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +42,12 @@
     --color-border: #654336;
     --color-highlight: #3b2820;
     --color-spotlight: #513120;
+    --heat-0: var(--color-highlight);
+    --heat-1: #1757ac;
+    --heat-2: #338ced;
+    --heat-3: #84b9f3;
+    --heat-show: #c4951a;
+    --heat-show-ink: #27170d;
   }
 }
 
@@ -50,6 +62,12 @@
   --color-border: #654336;
   --color-highlight: #3b2820;
   --color-spotlight: #513120;
+  --heat-0: var(--color-highlight);
+  --heat-1: #1757ac;
+  --heat-2: #338ced;
+  --heat-3: #84b9f3;
+  --heat-show: #c4951a;
+  --heat-show-ink: #27170d;
 }
 
 * {

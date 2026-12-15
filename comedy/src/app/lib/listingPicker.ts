@@ -19,6 +19,15 @@ export function rankListingsForLogging(listings: ListingRow[], now: Date, { hour
   })
 }
 
+// Search results: the most recent mic first (tonight, then going back), then upcoming ones soonest first.
+export function orderSearchResults(listings: ListingRow[], now: Date, { hoursAfter = 6 }: ListingWindow = {}): ListingRow[] {
+  const cutoff = now.getTime() + hoursAfter * 60 * 60 * 1000
+  const startsAt = (listing: ListingRow) => new Date(listing.starts_at).getTime()
+  const recent = listings.filter(listing => startsAt(listing) <= cutoff).sort((first, second) => startsAt(second) - startsAt(first))
+  const upcoming = listings.filter(listing => startsAt(listing) > cutoff).sort((first, second) => startsAt(first) - startsAt(second))
+  return [...recent, ...upcoming]
+}
+
 export function searchListings(listings: ListingRow[], query: string): ListingRow[] {
   const trimmedQuery = query.trim()
   if (!trimmedQuery) return listings

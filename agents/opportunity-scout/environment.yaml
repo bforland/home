@@ -1,0 +1,8 @@
+name: opportunity-scout-env
+config:
+  type: cloud
+  # unrestricted because the web tools must reach arbitrary festival sites; with limited
+  # networking, allowed_hosts would filter them too. The sandbox runs nothing (bash and
+  # file tools are disabled in agent.md).
+  networking:
+    type: unrestricted

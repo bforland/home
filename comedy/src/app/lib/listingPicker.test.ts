@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListingRow } from './database'
-import { rankListingsForLogging, searchListings } from './listingPicker'
+import { orderSearchResults, rankListingsForLogging, searchListings } from './listingPicker'
 
 function listing(id: number, title: string, startsAt: string, venueName: string | null = null, city: string | null = null): ListingRow {
   return {
@@ -61,5 +61,23 @@ describe('searchListings', () => {
     expect(searchListings(listings, 'late boulder')).toEqual([])
     expect(searchListings(listings, 'solo')).toEqual([listings[2]])
     expect(searchListings([], 'laughs')).toEqual([])
+  })
+})
+
+describe('orderSearchResults', () => {
+  it('puts the most recent mic first, then older ones, then upcoming ones soonest first', () => {
+    const results = orderSearchResults([
+      listing(1, 'A month ago', '2026-11-15T03:00:00Z'),
+      listing(2, 'Next week', '2026-12-21T03:00:00Z'),
+      listing(3, 'Last night', '2026-12-15T03:00:00Z'),
+      listing(4, 'Tomorrow', '2026-12-17T03:00:00Z'),
+      listing(5, 'Last week', '2026-12-08T03:00:00Z'),
+      listing(6, 'Tonight', '2026-12-15T23:30:00Z'),
+    ], now)
+    expect(results.map(result => result.title)).toEqual(['Tonight', 'Last night', 'Last week', 'A month ago', 'Tomorrow', 'Next week'])
+  })
+
+  it('returns an empty list unchanged', () => {
+    expect(orderSearchResults([], now)).toEqual([])
   })
 })

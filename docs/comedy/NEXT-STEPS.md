@@ -7,7 +7,7 @@ Last updated: 2026-12-15. The code is on the `comedy-section` branch; nothing ha
 |---|---|
 | 1. Public landing page (`/home/comedy/`) | Built. Shows placeholder bio and social links until you fill them in. |
 | 2. Private tracker (`/home/comedy/app/`) | Phase 2 built, and working locally against the hosted Supabase project (2026-12-15): sign-in, listings sync (manual and daily), logging sets, and RLS verified. Not deployed yet; see step 2.7. Phase 3 (bits, stats, upcoming shows) is planned in [`comedy-phase-3.md`](comedy-phase-3.md) and deferred. |
-| 3. Opportunity agent | Phase 4, being built next from [`comedy-phase-4.md`](comedy-phase-4.md), ahead of Phase 3. |
+| 3. Opportunity agent | Phase 4a code written (migration, `scout-mcp`, Profile and Opportunities pages, agent files); setup steps in section 4a below. 4b (email digest, run button, intake) is later. Plan: [`comedy-phase-4.md`](comedy-phase-4.md). |
 | Cross-poster (Reels, Shorts, TikTok) | Designed; built after the agent. Phase 5. |
 
 The full plan is in [`PLAN.md`](PLAN.md). The original agent brief is in [`opportunity-agent-brief.md`](opportunity-agent-brief.md).
@@ -68,6 +68,34 @@ Supabase is the hosted database and login service the private tracker runs on. G
   - **Google Cloud** OAuth for YouTube uploads, with the consent screen set to *In production*.
   - Your Instagram switched to a **Creator** account, plus a **Meta** developer app.
   - A **TikTok** developer app. Posts arrive as drafts you finish in the app.
+
+## 4a. Phase 4 setup: opportunity scout (code is written; these steps are yours)
+The files are on the branch: the migration `supabase/migrations/20261216130000_opportunities.sql`, the `scout-mcp` Edge Function, the Profile and Opportunities pages, and `agents/opportunity-scout/`. Nothing agent-related is created or deployed until you run these. Run each in your own terminal, from the repo root.
+
+**Status (2026-12-15):**
+- Steps 1–8 are done. The deployment is `depl_01R6LeahpHsq9a1u312bK6XD`.
+- The first manual run saved 15 opportunities for $1.28.
+- Next: add your 150-word bio, credits and a headshot to the Profile page, then run again: `ant beta:deployments run --deployment-id depl_01R6LeahpHsq9a1u312bK6XD`. Then step 10.
+
+1. **Install and sign in to the Anthropic CLI.**
+   - `brew install anthropics/tap/ant`, then check that `ant --version` is 2.18.0 or newer.
+   - `ant auth login` signs in to the **Claude Console** (separate from claude.ai; API usage is billed there).
+   - If Claude Code warns that its own `/login` is expiring, run `/login` first.
+2. **Create the tables:** `npx supabase@3.6.0 db push --remote=fsebvjivkslnigiesxea`.
+3. **Generate the MCP token and set the function secrets.** `openssl rand -hex 32` makes the token. Then:
+   `npx supabase@3.6.0 secrets set SCOUT_MCP_TOKEN=<token> OWNER_USER_ID=<your user uuid> --remote=fsebvjivkslnigiesxea`
+   (check the flags with `--help`; `OWNER_USER_ID` may already be set for the listings sync). Keep the token for step 7; don't paste it into a chat.
+4. **Deploy the function:** `npx supabase@3.6.0 functions deploy scout-mcp --no-verify-jwt --use-api --remote=fsebvjivkslnigiesxea`. Check it rejects strangers: `curl -i -X POST https://fsebvjivkslnigiesxea.supabase.co/functions/v1/scout-mcp` should return 401.
+5. **Fill in the Profile page** (`#/profile`) **and add at least one tape.** The scout stops early without a profile.
+6. **Create the agent resources:**
+   `ant apply --dry-run -v agents/opportunity-scout/agent.md agents/opportunity-scout/environment.yaml agents/opportunity-scout/vault.yaml`
+   It should show creates only. Then run the same command without `--dry-run`.
+7. **Add the vault credential.** Use a `static_bearer` credential with `mcp_server_url` set to `https://fsebvjivkslnigiesxea.supabase.co/functions/v1/scout-mcp` and the token from step 3. Use the Console's vault page, or `ant beta:vaults:credentials create`, in your own terminal.
+8. **Create the deployment.** Put the `vlt_` id from `claude-lock.json` into `agents/opportunity-scout/deployment-scout.md` (replacing `REPLACE_WITH_VAULT_ID`), then run `ant apply` on it. Test with `ant beta:deployments run --deployment-id <id>`. Commit `claude-lock.json`.
+9. **Review the results** in the Opportunities inbox, tune the prompt or effort, and run again. A run should cost under $3, and a re-run should not duplicate anything or resurface dismissed items.
+10. **Turn on the schedule** once runs look right: uncomment `schedule` in the deployment file and apply.
+
+Phase 4b (needs a Resend account): the weekly digest email, a "Run scout now" button, and "Add from link or flyer text".
 
 ## Notes for Claude on the new computer
 - Read `docs/comedy/PLAN.md` first. Phase plans live in `~/.claude/plans/` on the old machine; this folder has the master plan only.

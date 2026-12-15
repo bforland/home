@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SetRow } from '../lib/database'
+import { KindBadge } from '../components/KindBadge'
 import { fetchSetsPage } from '../lib/setsApi'
 
 export function Feed() {
@@ -31,7 +32,7 @@ export function Feed() {
   return <section><h1>Your sets</h1>{sets.map(setRow => <Link className="set-card" to={`/sets/${setRow.id}`} key={setRow.id}>
     <time dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
     <h2>{setRow.listing?.title ?? setRow.venue?.name ?? 'Set'}</h2><p>{[setRow.venue?.name, setRow.venue?.city].filter(Boolean).join(' · ')}</p>
-    <span className="kind-chip">{setRow.kind.replaceAll('_', ' ')}</span>
+    <KindBadge kind={setRow.kind} />
     <p>{setRow.stage_minutes ?? '—'} / {setRow.slot_minutes ?? '—'} minutes (stage / slot)</p>
     {setRow.rating && <p aria-label={`${setRow.rating} out of 5 stars`}>{'★'.repeat(setRow.rating)}</p>}
     <p className="indicators">{[setRow.recorder_share_url && 'Recorder link', setRow.audio_path && 'Audio', setRow.transcript && 'Transcript'].filter(Boolean).join(' · ')}</p>

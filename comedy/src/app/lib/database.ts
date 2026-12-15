@@ -74,3 +74,90 @@ export interface SetRow {
   venue?: VenueRow | null
   listing?: Pick<ListingRow, 'title' | 'source_url'> | null
 }
+
+export type MaterialRating = 'clean' | 'mostly_clean' | 'dirty'
+export type OpportunityType = 'festival' | 'contest' | 'showcase' | 'booking' | 'college' | 'branded_open_call' | 'other'
+export type OpportunityStatus = 'new' | 'interested' | 'dismissed' | 'applied' | 'accepted' | 'rejected' | 'expired'
+export type SubmissionResult = 'pending' | 'accepted' | 'rejected' | 'no_response'
+
+export interface ComedianProfileRow {
+  owner_id: string
+  home_city: string
+  travel_radius_miles: number | null
+  willing_to_fly: boolean
+  blackout_dates: string[]
+  material_rating: MaterialRating
+  ready_set_minutes: number[]
+  credits: string | null
+  bio_50: string | null
+  bio_150: string | null
+  bio_300: string | null
+  years_performing: number | null
+  notes_for_scout: string | null
+  updated_at: string
+}
+
+export interface TapeRow {
+  id: string
+  title: string
+  url: string
+  minutes: number | null
+  is_clean: boolean
+  is_unedited: boolean
+  recorded_on: string | null
+  notes: string | null
+  created_at: string
+}
+
+export interface OpportunityRow {
+  id: string
+  fingerprint: string
+  title: string
+  organizer: string | null
+  type: OpportunityType
+  location: string | null
+  event_start: string | null
+  event_end: string | null
+  deadline: string | null
+  deadlines: { label: string; date: string }[]
+  fee_usd: number | null
+  tape_requirements: { minutes?: number; clean?: boolean; max_age_months?: number; unedited?: boolean } | null
+  eligibility: string | null
+  submission_url: string | null
+  source_urls: string[]
+  fit_score: number | null
+  fit_reasons: string[]
+  recommended_tape_id: string | null
+  missing_assets: string[]
+  calendar_conflict: boolean
+  draft_kind: 'pitch_email' | 'application_cheat_sheet' | null
+  draft: string | null
+  status: OpportunityStatus
+  dismiss_reason: string | null
+  created_at: string
+  updated_at: string
+  recommended_tape?: Pick<TapeRow, 'id' | 'title' | 'url'> | null
+  submissions?: SubmissionRow[]
+}
+
+export interface SubmissionRow {
+  id: string
+  opportunity_id: string
+  submitted_on: string
+  tape_id: string | null
+  fee_paid_usd: number | null
+  result: SubmissionResult
+  result_notes: string | null
+  created_at: string
+}
+
+export interface ScoutRunRow {
+  id: number
+  started_at: string
+  finished_at: string | null
+  session_id: string | null
+  saved_count: number
+  updated_count: number
+  skipped_count: number
+  summary: string | null
+}

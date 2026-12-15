@@ -197,3 +197,207 @@ summary {
 .actions {
   margin-top: var(--space-4);
 }
+
+.badge {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--type-small);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.check-row input {
+  width: auto;
+}
+
+.over-limit,
+.deadline.urgent {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.opportunity-card {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.opportunity-card h2,
+.opportunity-card p,
+.tape-row h3,
+.tape-row p {
+  margin: 0;
+}
+
+.draft-text {
+  overflow-x: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  font: inherit;
+}
+
+.activity-heatmap {
+  margin-bottom: var(--space-3);
+}
+
+.heatmap-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.heatmap-scroll svg {
+  display: block;
+}
+
+.heatmap-label {
+  fill: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.heat-cell,
+.heat-swatch {
+  stroke: var(--color-border);
+  stroke-width: 0.5;
+}
+
+.heat-0 { fill: var(--heat-0); background: var(--heat-0); }
+.heat-1 { fill: var(--heat-1); background: var(--heat-1); }
+.heat-2 { fill: var(--heat-2); background: var(--heat-2); }
+.heat-3 { fill: var(--heat-3); background: var(--heat-3); }
+.heat-show { fill: var(--heat-show); background: var(--heat-show); }
+
+.heatmap-scroll a,
+.heatmap-scroll g {
+  cursor: default;
+}
+
+.heatmap-scroll a {
+  cursor: pointer;
+}
+
+.heatmap-scroll :is(a, g):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.heat-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border);
+}
+
+.heatmap-legend .heat-show {
+  margin-left: var(--space-3);
+}
+
+.heatmap-total {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.kind-picker {
+  gap: var(--space-2);
+}
+
+.kind-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.kind-row:not(.kind-more) > .kind-option {
+  flex: 1 1 0;
+}
+
+.kind-more {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.kind-option {
+  position: relative;
+  display: block;
+}
+
+.kind-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.kind-option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.kind-option-large span {
+  min-height: 48px;
+  font-size: var(--type-large);
+  font-weight: 700;
+}
+
+.kind-option input:checked + span {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.kind-option[data-show] input:checked + span {
+  background: var(--heat-show);
+  color: var(--heat-show-ink);
+}
+
+.kind-option input:focus-visible + span {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.kind-chip-show {
+  background: var(--heat-show);
+  color: var(--heat-show-ink);
+  font-weight: 700;
+}

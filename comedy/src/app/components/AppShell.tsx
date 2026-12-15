@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import type { ListingImportRow } from '../lib/database'
 import { fetchLatestListingImport, triggerListingImport } from '../lib/setsApi'
+import { ActivityHeatmap } from './ActivityHeatmap'
+import { fetchNewOpportunityCount } from '../lib/opportunitiesApi'
 import { requireSupabase } from '../lib/supabase'
 
 function SyncStatus() {
@@ -39,11 +41,18 @@ function SyncStatus() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [error, setError] = useState('')
+  const [newCount, setNewCount] = useState(0)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    let active = true
+    void fetchNewOpportunityCount().then(count => { if (active) setNewCount(count) }).catch(() => { if (active) setNewCount(0) })
+    return () => { active = false }
+  }, [pathname])
   async function signOut() {
     const { error: signOutError } = await requireSupabase().auth.signOut()
     if (signOutError) setError(signOutError.message)
   }
-  return <div className="tracker"><header className="app-header"><a href="../">Comedy tracker</a><nav aria-label="Tracker"><NavLink to="/" end>Feed</NavLink><NavLink to="/log">Log a set</NavLink><button onClick={() => void signOut()}>Sign out</button></nav></header>
-    {error && <p role="alert">{error}</p>}<SyncStatus /><main>{children}</main>
+  return <div className="tracker"><header className="app-header"><a href="../">Comedy tracker</a><nav aria-label="Tracker"><NavLink to="/" end>Feed</NavLink><NavLink to="/log">Log a set</NavLink><NavLink to="/opportunities">Opportunities{newCount > 0 && <span className="badge" aria-label={`${newCount} new`}>{newCount}</span>}</NavLink><NavLink to="/profile">Profile</NavLink><button onClick={() => void signOut()}>Sign out</button></nav></header>
+    {error && <p role="alert">{error}</p>}{(pathname === '/' || pathname === '/log') && <ActivityHeatmap />}<SyncStatus /><main>{children}</main>
   </div>
 }

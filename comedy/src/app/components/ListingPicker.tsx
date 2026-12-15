@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ListingRow } from '../lib/database'
-import { rankListingsForLogging } from '../lib/listingPicker'
+import { orderSearchResults, rankListingsForLogging } from '../lib/listingPicker'
 import { draftFromListing, type SetDraft } from '../lib/setForm'
 import { ensureVenueForListing, fetchListingsAroundNow, searchListingsRemote } from '../lib/setsApi'
 
@@ -19,7 +19,7 @@ export function ListingPicker({ onPick, onManual }: { onPick: (draft: SetDraft) 
       const now = new Date()
       const request = query.trim() ? searchListingsRemote(query, now) : fetchListingsAroundNow(now)
       void request.then(results => {
-        if (active) setListings(query.trim() ? results : rankListingsForLogging(results, now))
+        if (active) setListings(query.trim() ? orderSearchResults(results, now) : rankListingsForLogging(results, now))
       }).catch((loadError: unknown) => { if (active) setError(String(loadError)) })
         .finally(() => { if (active) setLoading(false) })
     }, query.trim() ? 250 : 0)

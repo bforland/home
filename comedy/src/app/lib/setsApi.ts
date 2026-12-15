@@ -1,4 +1,5 @@
 import type { ListingImportRow, ListingRow, SetRow, VenueRow } from './database'
+import type { HeatmapSet } from './heatmap'
 import { requireSupabase } from './supabase'
 import { draftToSetPayload } from './setForm'
 import { recordingContentType, recordingExtension } from './recordingFile'
@@ -85,7 +86,7 @@ export async function searchListingsRemote(query: string, now: Date) {
     .or(`title.ilike.${searchPattern},venue_name.ilike.${searchPattern}`)
     .gte('starts_at', new Date(now.getTime() - 30 * 86400000).toISOString())
     .lte('starts_at', new Date(now.getTime() + 7 * 86400000).toISOString())
-    .order('starts_at').limit(50)
+    .order('starts_at', { ascending: false }).limit(50)
   if (error) throw error
   return data as ListingRow[]
 }
@@ -122,4 +123,14 @@ export async function triggerListingImport() {
   if (error) throw error
   if (data?.status === 'failed') throw new Error(data.error)
   return data
+}
+
+export async function fetchSetsForHeatmap(fromDate: string) {
+  // Start a day early so time-zone differences never clip the first grid day; buildHeatmap trims exactly.
+  const from = new Date(`${fromDate}T00:00:00Z`)
+  from.setUTCDate(from.getUTCDate() - 1)
+  const { data, error } = await requireSupabase().from('sets').select('performed_at, kind, venue:venues(name)')
+    .gte('performed_at', from.toISOString()).order('performed_at', { ascending: true }).limit(1000)
+  if (error) throw error
+  return data as unknown as HeatmapSet[]
 }

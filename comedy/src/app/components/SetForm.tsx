@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { KindPicker } from './KindPicker'
 import type { SetKind, VenueRow } from '../lib/database'
 import { draftToSetPayload, validateSetDraft, type SetDraft } from '../lib/setForm'
 import { isLikelyRecorderInput } from '../lib/recorderLink'
 import { createSet, fetchVenues, findOrCreateVenueByName, updateSet, uploadRecording } from '../lib/setsApi'
 
-export function SetForm({ initialDraft, setId, audioPath }: { initialDraft: SetDraft; setId?: string; audioPath?: string | null }) {
+export function SetForm({ initialDraft, setId, audioPath, onKindChange }: { initialDraft: SetDraft; setId?: string; audioPath?: string | null; onKindChange?: (kind: SetKind) => void }) {
   const [draft, setDraft] = useState(initialDraft)
   const [venues, setVenues] = useState<VenueRow[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -23,6 +24,7 @@ export function SetForm({ initialDraft, setId, audioPath }: { initialDraft: SetD
 
   function changeField<Field extends keyof SetDraft>(field: Field, value: SetDraft[Field]) {
     setDraft(current => ({ ...current, [field]: value }))
+    if (field === 'kind') onKindChange?.(value as SetKind)
     setErrors(current => ({ ...current, [field]: '' }))
   }
 
@@ -57,7 +59,7 @@ export function SetForm({ initialDraft, setId, audioPath }: { initialDraft: SetD
 
   return <form onSubmit={saveSet} noValidate>
     <fieldset disabled={saving}><legend>Set details</legend>
-      <label>Kind<select value={draft.kind} onChange={event => changeField('kind', event.target.value as SetKind)}>{(['open_mic', 'show', 'showcase', 'other'] as const).map(kind => <option key={kind} value={kind}>{kind.replaceAll('_', ' ')}</option>)}</select></label>
+      <KindPicker value={draft.kind} onChange={kind => changeField('kind', kind)} />
       <label>Performed at<input type="datetime-local" value={draft.performedAtLocal} onChange={event => changeField('performedAtLocal', event.target.value)} aria-invalid={Boolean(errors.performedAtLocal)} /></label>{errors.performedAtLocal && <p role="alert">{errors.performedAtLocal}</p>}
       {draft.listingId ? <div><label>Venue<input readOnly value={draft.venueName} /></label><button type="button" onClick={() => setDraft(current => ({ ...current, listingId: null, venueId: '', venueName: '' }))}>Change venue</button></div>
         : <label>Venue<input list="saved-venues" value={draft.venueName} onChange={event => setDraft(current => ({ ...current, venueName: event.target.value, venueId: '' }))} /><datalist id="saved-venues">{venues.map(venue => <option key={venue.id} value={venue.name} />)}</datalist></label>}

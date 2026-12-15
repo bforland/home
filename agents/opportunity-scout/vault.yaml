@@ -1,0 +1,4 @@
+# The container only. The credential (a static bearer token for scout-mcp) is added
+# separately, in your own terminal or the Console, so the token never lives in a file.
+type: vault
+display_name: opportunity-scout
