@@ -65,3 +65,26 @@ export function describeDay(day: HeatmapDay) {
   if (day.count === 0) return `${dateText} · No sets`
   return [dateText, `${day.count} set${day.count === 1 ? '' : 's'}`, day.hasShow && 'Show', day.labels.join(', ')].filter(Boolean).join(' · ')
 }
+
+export interface HeatmapMonth { key: string; label: string; days: HeatmapDay[] }
+
+// The last 12 calendar months (oldest first), one row per month, one cell per day up to today.
+export function monthRows(heatmap: Heatmap, now: Date, timeZone: string): HeatmapMonth[] {
+  const today = localDateKey(now, timeZone)
+  const byDate = new Map(heatmap.weeks.flat().map(day => [day.date, day]))
+  const [year, month] = today.split('-').map(Number)
+  const rows: HeatmapMonth[] = []
+  for (let back = 11; back >= 0; back -= 1) {
+    const first = new Date(Date.UTC(year, month - 1 - back, 1))
+    const key = first.toISOString().slice(0, 7)
+    const daysInMonth = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+    const days: HeatmapDay[] = []
+    for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber += 1) {
+      const date = `${key}-${String(dayNumber).padStart(2, '0')}`
+      if (date > today) break
+      days.push(byDate.get(date) ?? { date, count: 0, level: 0, hasShow: false, labels: [] })
+    }
+    rows.push({ key, label: first.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }), days })
+  }
+  return rows
+}

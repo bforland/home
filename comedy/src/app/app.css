@@ -255,11 +255,13 @@ summary {
 
 .heatmap-scroll svg {
   display: block;
+  max-width: 560px;
+  height: auto;
 }
 
 .heatmap-label {
   fill: var(--color-muted);
-  font-size: var(--type-small);
+  font-size: 9px;
 }
 
 .heat-cell,

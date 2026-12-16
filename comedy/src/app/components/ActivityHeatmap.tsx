@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { buildHeatmap, describeDay, heatmapStartDate, type HeatmapSet } from '../lib/heatmap'
+import { buildHeatmap, describeDay, heatmapStartDate, monthRows, type HeatmapSet } from '../lib/heatmap'
 import { fetchSetsForHeatmap } from '../lib/setsApi'
 
 const CELL = 11
 const GAP = 2
 const PITCH = CELL + GAP
-const LEFT = 30
-const TOP = 18
-const monthName = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+const LEFT = 28
+const TOP = 14
+const DAYS = 31
+const DAY_LABELS = [1, 5, 10, 15, 20, 25, 30]
 
 export function ActivityHeatmap() {
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [])
   const [sets, setSets] = useState<HeatmapSet[] | null>(null)
   const [error, setError] = useState('')
   const [now] = useState(() => new Date())
-  const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let active = true
     void fetchSetsForHeatmap(heatmapStartDate(now, timeZone)).then(rows => { if (active) setSets(rows) })
@@ -23,27 +23,19 @@ export function ActivityHeatmap() {
     return () => { active = false }
   }, [now, timeZone])
   const heatmap = useMemo(() => buildHeatmap(sets ?? [], now, timeZone), [sets, now, timeZone])
-  useEffect(() => { if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth }, [sets])
 
-  const width = LEFT + heatmap.weeks.length * PITCH
-  const height = TOP + 7 * PITCH
-  let lastLabelColumn = -3
-  const monthLabels = heatmap.weeks.flatMap((week, column) => {
-    const month = monthName(week[0].date)
-    const previous = column > 0 ? monthName(heatmap.weeks[column - 1][0].date) : ''
-    if (month === previous || column - lastLabelColumn < 3) return []
-    lastLabelColumn = column
-    return [{ column, month }]
-  })
+  const months = useMemo(() => monthRows(heatmap, now, timeZone), [heatmap, now, timeZone])
+  const width = LEFT + DAYS * PITCH
+  const height = TOP + months.length * PITCH
   const daysWithSets = heatmap.weeks.flat().filter(day => day.count > 0)
 
   return <section className="activity-heatmap" aria-label="Activity over the last year">
     {error && <p role="alert">{error}</p>}
-    <div className="heatmap-scroll" ref={scroller}>
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Sets per day, last 12 months">
-        {monthLabels.map(({ column, month }) => <text key={column} x={LEFT + column * PITCH} y={11} className="heatmap-label">{month}</text>)}
-        {[['Mon', 1], ['Wed', 3], ['Fri', 5]].map(([label, row]) => <text key={label} x={0} y={TOP + Number(row) * PITCH + CELL - 1} className="heatmap-label">{label}</text>)}
-        {heatmap.weeks.map((week, column) => week.map((day, row) => {
+    <div className="heatmap-scroll">
+      <svg width="100%" viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Sets per day, last 12 months">
+        {DAY_LABELS.map(dayNumber => <text key={dayNumber} x={LEFT + (dayNumber - 1) * PITCH + CELL / 2} y={9} textAnchor="middle" className="heatmap-label">{dayNumber}</text>)}
+        {months.map((month, row) => <text key={month.key} x={0} y={TOP + row * PITCH + CELL - 2} className="heatmap-label">{month.label}</text>)}
+        {months.map((month, row) => month.days.map((day, column) => {
           const description = describeDay(day)
           const x = LEFT + column * PITCH
           const y = TOP + row * PITCH

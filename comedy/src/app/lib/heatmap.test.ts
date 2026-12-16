@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildHeatmap, describeDay, heatmapStartDate, type HeatmapSet } from './heatmap'
+import { buildHeatmap, describeDay, heatmapStartDate, monthRows, type HeatmapSet } from './heatmap'
 
 const zone = 'America/Denver'
 const now = new Date('2026-12-15T19:34:56Z') // Tuesday 12:34 in Denver
@@ -67,5 +67,18 @@ describe('describeDay', () => {
     expect(describeDay(dayOf(sets, '2026-12-12'))).toBe('Sat, Dec 12 · 2 sets · Show · Comedy Works, Squire Lounge')
     expect(describeDay(dayOf([], '2026-12-12'))).toBe('Sat, Dec 12 · No sets')
     expect(describeDay(dayOf([at('2026-12-12T18:00:00Z')], '2026-12-12'))).toBe('Sat, Dec 12 · 1 set')
+  })
+})
+
+describe('monthRows', () => {
+  it('lays out the last 12 calendar months, oldest first, with days only up to today', () => {
+    const sets: HeatmapSet[] = [{ performed_at: '2026-02-28T03:00:00Z', kind: 'show' }] // Feb 27 evening in Denver
+    const rows = monthRows(buildHeatmap(sets, now, zone), now, zone)
+    expect(rows.map(row => row.key)).toEqual(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'])
+    expect(rows[0].label).toBe('Jan')
+    expect(rows[1].days).toHaveLength(28)
+    expect(rows[1].days[26]).toMatchObject({ date: '2026-02-27', count: 1, hasShow: true })
+    expect(rows[11].days).toHaveLength(15)
+    expect(rows[11].days.at(-1)?.date).toBe('2026-12-15')
   })
 })
