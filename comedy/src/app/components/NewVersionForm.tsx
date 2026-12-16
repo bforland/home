@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { byDateDesc, type BitVersionRow } from '../lib/bitVersions'
 import { createVersion, fetchLinkableSets, saveVersionEdits, type LinkableSet } from '../lib/bitVersionsApi'
+import { BulletTextarea } from './BulletTextarea'
 
 const denverDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date(iso))
 const today = () => new Intl.DateTimeFormat('en-CA').format(new Date())
@@ -78,7 +79,8 @@ export function NewVersionForm({ bitId, bitTitle, versions, starredId, showBack,
         <label>Date<input type="date" value={writtenOn} onChange={event => setWrittenOn(event.target.value)} /></label>
       </div>}
       {existing && <p className="version-note" role="note">That set already has a version of this bit. Saving replaces its text with yours.</p>}
-      <label>Text<textarea value={body} rows={10} autoFocus onChange={event => setBody(event.target.value)} /></label>
+      <label htmlFor="new-version-text">Text</label>
+      <BulletTextarea id="new-version-text" value={body} rows={10} autoFocus onChange={setBody} />
       <div className="actions">
         <button type="submit" disabled={saving}>{saving ? 'Saving…' : existing ? 'Replace its text' : 'Save version'}</button>
         <button type="button" onClick={() => navigate(`/bits/${bitId}`)}>Cancel</button>

@@ -5,6 +5,8 @@ import {
 } from '../lib/bitVersions'
 import { confirmVersion, deleteVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
 import { diffWords, wordCount } from '../lib/diff'
+import { BulletTextarea } from './BulletTextarea'
+import { FormattedText } from './FormattedText'
 
 type Mode = 'text' | 'changes'
 
@@ -15,12 +17,12 @@ function sourceText(version: BitVersionRow) {
 
 function Diff({ before, after }: { before: string; after: string }) {
   const chunks = useMemo(() => diffWords(before, after), [before, after])
-  return <p className="version-text">{chunks.map((chunk, index) => <span key={index}>
-    {index > 0 && ' '}
-    {chunk.kind === 'same' ? chunk.text : chunk.kind === 'add'
-      ? <ins className="diff-add">{chunk.text}</ins>
-      : <del className="diff-del">{chunk.text}</del>}
-  </span>)}</p>
+  // Spaces, line breaks and indentation stay outside the marks, so only words are underlined or struck.
+  return <p className="version-text">{chunks.map((chunk, index) => chunk.kind === 'same'
+    ? <span key={index}>{chunk.text}</span>
+    : <span key={index}>{chunk.text.split(/(\s+)/).map((part, partIndex) => !part || /^\s+$/.test(part)
+      ? part
+      : chunk.kind === 'add' ? <ins key={partIndex} className="diff-add">{part}</ins> : <del key={partIndex} className="diff-del">{part}</del>)}</span>)}</p>
 }
 
 function EditVersion({ version, onDone, onCancel }: { version: BitVersionRow; onDone: () => Promise<void>; onCancel: () => void }) {
@@ -43,7 +45,8 @@ function EditVersion({ version, onDone, onCancel }: { version: BitVersionRow; on
       <label>Label<input value={label} maxLength={120} placeholder="e.g. Tighter opener" onChange={event => setLabel(event.target.value)} /></label>
       <label>Date<input type="date" value={writtenOn} onChange={event => setWrittenOn(event.target.value)} /></label>
     </div>}
-    <label>Text<textarea value={body} rows={14} onChange={event => setBody(event.target.value)} /></label>
+    <label htmlFor={`version-text-${version.id}`}>Text</label>
+    <BulletTextarea id={`version-text-${version.id}`} value={body} rows={14} onChange={setBody} />
     {version.source === 'claude' && <p className="version-note">Once you save, the automatic split won't change this version again.</p>}
     <div className="actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
     {error && <p role="alert">{error}</p>}
@@ -125,7 +128,7 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
         ? <EditVersion version={version} onCancel={() => setEditing(false)} onDone={async () => { setEditing(false); await onChanged() }} />
         : mode === 'changes' && compareWith
           ? <Diff before={compareWith.body} after={version.body} />
-          : <p className="version-text">{version.body}</p>}
+          : <FormattedText text={version.body} />}
     </div>
   </section>
 }
