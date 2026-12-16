@@ -1653,3 +1653,181 @@ p.transcribe-status {
 .share-more {
   margin-top: var(--space-2);
 }
+
+/* Bit picker: a button that opens a searchable sheet, for bit lists that run to hundreds. */
+.bit-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.bit-picker-trigger span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bit-picker-trigger.empty {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.bit-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.bit-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+
+@media (min-width: 1024px) {
+  .bit-sheet-backdrop { padding-top: 12vh; }
+  .bit-sheet { max-height: 70vh; }
+}
+
+.bit-sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.bit-sheet-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.bit-sheet-search {
+  margin: var(--space-2) var(--space-3);
+  width: auto;
+}
+
+.bit-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+.bit-sheet-body h3 {
+  margin: var(--space-3) var(--space-2) var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bit-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bit-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+}
+
+.bit-option:hover,
+.bit-option:focus-visible {
+  background: var(--color-highlight);
+}
+
+.bit-option[aria-current] {
+  color: var(--color-accent);
+  font-weight: 650;
+}
+
+.bit-option.none {
+  color: var(--color-muted);
+}
+
+.bit-option.create {
+  color: var(--color-accent);
+}
+
+.bit-option-note {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: 400;
+}
+
+.bit-sheet-hint {
+  margin: var(--space-3) var(--space-2) 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.move-version-label {
+  font-size: var(--type-small);
+}
+
+/* Collapsed stretches: one line each, tap to read. */
+.segment-toggle {
+  min-width: 36px;
+  min-height: 36px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.segment-preview {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.segment-review > .segment + .segment {
+  margin-top: var(--space-2);
+}
+
+.segment-review-head .link-button {
+  margin-left: auto;
+}

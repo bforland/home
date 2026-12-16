@@ -271,7 +271,7 @@ export function Bits() {
       ? <NewVersionForm bitId={selected.id} bitTitle={selected.title} versions={shownVersions} starredId={starredId} showBack={!wide} onCreated={reloadAll} />
       : selected && version
         ? <BitVersionPane bitId={selected.id} bitTitle={selected.title} version={version} versions={shownVersions} starredId={starredId} showBack={!wide}
-          otherBits={bits.filter(bit => !bit.parent_id && bit.id !== selected.id)} onChanged={reloadAll} />
+          otherBits={bits.filter(bit => !bit.parent_id && bit.id !== selected.id).map(bit => ({ id: bit.id, title: bit.title, lastRunAt: usageById.get(bit.id)?.last_run_at ?? null }))} onChanged={reloadAll} />
         : <section className="pane version-pane pane-placeholder"><p className="pane-empty">
           {versionsError || (versionId && versionsReady ? 'That version no longer exists.' : selected && versionsReady && shownVersions.length === 0 ? 'No versions of this bit yet.' : selected ? '' : 'Versions show here.')}
         </p></section>)}

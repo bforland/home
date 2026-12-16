@@ -4,6 +4,8 @@ import {
   defaultComparison, versionDate, versionKind, versionTitle, type BitVersionRow,
 } from '../lib/bitVersions'
 import { confirmVersion, deleteVersion, moveVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
+import { BitPicker } from './BitPicker'
+import type { PickerBit } from '../lib/bitPicker'
 import { getRecordingUrl } from '../lib/setsApi'
 import { formatClock, spansTime } from '../lib/timing'
 import { useClipPlayer } from '../lib/useClipPlayer'
@@ -61,7 +63,7 @@ function EditVersion({ version, onDone, onCancel }: { version: BitVersionRow; on
 
 // The right-hand pane: one version's text, its changes against another version, and its actions.
 // Move a version to the bit it really is. With a set, the set's outline follows.
-function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; otherBits: { id: string; title: string }[]; onMoved: (bitId: string, versionId: string) => Promise<void> }) {
+function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; otherBits: PickerBit[]; onMoved: (bitId: string, versionId: string) => Promise<void> }) {
   const [target, setTarget] = useState('')
   const [error, setError] = useState('')
   const [moving, setMoving] = useState(false)
@@ -72,13 +74,9 @@ function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; 
     try { const id = await moveVersion(version.id, target); await onMoved(target, id) }
     catch (moveError) { setError(moveError instanceof Error ? moveError.message : String(moveError)) } finally { setMoving(false) }
   }
-  const sorted = [...otherBits].sort((left, right) => left.title.localeCompare(right.title))
   return <form className="move-version" onSubmit={move} noValidate>
-    <label htmlFor={`move-${version.id}`}>Wrong bit? Move to</label>
-    <select id={`move-${version.id}`} value={target} onChange={event => setTarget(event.target.value)}>
-      <option value="">Choose a bit…</option>
-      {sorted.map(bit => <option key={bit.id} value={bit.id}>{bit.title}</option>)}
-    </select>
+    <span className="move-version-label">Wrong bit? Move to</span>
+    <BitPicker label="Move this version to" bits={otherBits} value={target || null} onPick={bitId => setTarget(bitId ?? '')} />
     <button type="submit" disabled={!target || moving}>{moving ? 'Moving…' : 'Move'}</button>
     {version.set && <p className="version-note">It comes off this set's outline here and goes on under the new bit. If that bit already has a version from this set, the two are joined.</p>}
     {error && <p role="alert">{error}</p>}
@@ -88,7 +86,7 @@ function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; 
 export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, showBack, otherBits, onChanged }: {
   bitId: string
   bitTitle: string
-  otherBits: { id: string; title: string }[]
+  otherBits: PickerBit[]
   version: BitVersionRow
   versions: BitVersionRow[]
   starredId: string | null

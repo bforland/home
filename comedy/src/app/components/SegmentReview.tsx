@@ -1,16 +1,15 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import type { BitRow } from '../lib/bits'
-import { cleanTitle } from '../lib/bits'
 import { createBit, fetchBits, fetchSetBits } from '../lib/bitsApi'
 import { confirmVersion, fetchVersionsForSet, saveSetSegments, type SetVersion } from '../lib/bitVersionsApi'
 import { splitScheduler } from '../lib/autoSplit'
+import { BitPicker } from './BitPicker'
 import { formatClock, rangeTime, sectionsIn, type WordTiming } from '../lib/timing'
 import {
   colourSlots, mergeWithNext, nudge, planSave, reassign, segmentsFromVersions, sentencesOf, splitAt, type Segment,
 } from '../lib/segments'
 
-const NEW_BIT = '__new__'
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
 // The set's transcript as labelled stretches, one per bit, with the tools to correct the split:
@@ -24,8 +23,11 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
   const [bits, setBits] = useState<BitRow[]>([])
   const [outlineIds, setOutlineIds] = useState<Set<string>>(new Set())
   const [splitting, setSplitting] = useState<number | null>(null)
-  const [naming, setNaming] = useState<number | null>(null)
-  const [newTitle, setNewTitle] = useState('')
+  const [lastRun, setLastRun] = useState<Map<string, string | null>>(new Map())
+  // Stretches start collapsed to one line; 'flipped' holds the ones opened (or closed) by hand.
+  const [allOpen, setAllOpen] = useState(false)
+  const [flipped, setFlipped] = useState<Set<number>>(new Set())
+  const flip = (start: number) => setFlipped(current => { const next = new Set(current); if (!next.delete(start)) next.add(start); return next })
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
@@ -34,9 +36,10 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
 
   const load = useCallback(async () => {
     try {
-      const [freshVersions, { bits: allBits }, outlineRows] = await Promise.all([fetchVersionsForSet(setId), fetchBits(), fetchSetBits(setId)])
+      const [freshVersions, { bits: allBits, usage: allUsage }, outlineRows] = await Promise.all([fetchVersionsForSet(setId), fetchBits(), fetchSetBits(setId)])
       setVersions(freshVersions)
       setBits(allBits)
+      setLastRun(new Map(allUsage.map(row => [row.bit_id, row.last_run_at])))
       setOutlineIds(new Set(outlineRows.map(row => row.bit?.id).filter((id): id is string => Boolean(id))))
       setSegments(segmentsFromVersions(transcript, freshVersions))
       setError('')
@@ -79,24 +82,18 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
     })
   }
 
-  async function addAndAssign(event: FormEvent, index: number) {
-    event.preventDefault()
-    const title = cleanTitle(newTitle)
-    if (!title) return
-    try {
-      await createBit(title)
-      const { bits: allBits } = await fetchBits()
-      setBits(allBits)
-      const created = allBits.find(bit => !bit.parent_id && bit.title.toLowerCase() === title.toLowerCase())
-      if (created) change(reassign(transcript, segments, index, created.id))
-      setNaming(null)
-      setNewTitle('')
-    } catch (addError) { setError(addError instanceof Error ? addError.message : String(addError)) }
+  async function addAndAssign(title: string, index: number) {
+    await createBit(title)
+    const { bits: allBits } = await fetchBits()
+    setBits(allBits)
+    const created = allBits.find(bit => !bit.parent_id && bit.title.toLowerCase() === title.toLowerCase())
+    if (created) change(reassign(transcript, segments, index, created.id))
   }
 
   const topLevel = bits.filter(bit => !bit.parent_id)
   const inSet = topLevel.filter(bit => outlineIds.has(bit.id) || segments.some(segment => segment.bitId === bit.id))
-  const others = topLevel.filter(bit => !inSet.includes(bit)).sort((left, right) => left.title.localeCompare(right.title))
+  const inSetIds = new Set(inSet.map(bit => bit.id))
+  const pickerBits = topLevel.map(bit => ({ id: bit.id, title: bit.title, lastRunAt: lastRun.get(bit.id) ?? null }))
   const slots = colourSlots(segments)
   const reviewBits = new Set(versions.filter(version => version.needs_review).map(version => version.bit_id))
   const versionOf = (bitId: string) => versions.find(version => version.bit_id === bitId)
@@ -108,8 +105,10 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
     <div className="segment-review-head">
       <h2 id={`segments-${setId}`}>Transcript</h2>
       <span className="bits-save-state" role="status">{saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : ''}</span>
+      {segments.length > 1 && <button type="button" className="link-button" onClick={() => { setAllOpen(!allOpen); setFlipped(new Set()) }}>
+        {allOpen ? 'Collapse all' : 'Expand all'}</button>}
     </div>
-    <p className="segment-help">Each stretch is labelled with its bit. Change a label, move a boundary with ↑ ↓, or split and merge stretches.</p>
+    <p className="segment-help">Each stretch is labelled with its bit; tap one to read it. Change a label, move a boundary with ↑ ↓, or split and merge stretches.</p>
     {error && <p role="alert">{error}</p>}
     {!loaded && <p role="status">Loading…</p>}
     {segments.map((segment, index) => {
@@ -118,20 +117,17 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
       if (isHighlight) highlightAssigned = true
       const needsCheck = segment.bitId ? reviewBits.has(segment.bitId) : false
       const style = slot === null ? undefined : { '--segment-colour': `var(--series-${slot + 1})` } as CSSProperties
+      const isOpen = isHighlight || splitting === index || allOpen !== flipped.has(segment.start)
+      const nextOpen = (next: Segment | undefined, nextIndex: number) => Boolean(next && (splitting === nextIndex || allOpen !== flipped.has(next.start)))
+      const textId = `segment-text-${segment.start}`
       return <Fragment key={`${segment.start}-${segment.bitId ?? 'none'}`}>
         <article className={`segment${segment.bitId ? '' : ' not-a-bit'}${isHighlight ? ' highlight' : ''}`} style={style}
           ref={isHighlight ? element => { highlighted.current = element } : undefined}>
           <header className="segment-head">
-            <label className="visually-hidden" htmlFor={`segment-bit-${index}`}>Bit for this stretch</label>
-            <select id={`segment-bit-${index}`} value={segment.bitId ?? ''} onChange={event => {
-              if (event.target.value === NEW_BIT) { setNaming(index); setNewTitle(''); return }
-              change(reassign(transcript, segments, index, event.target.value || null))
-            }}>
-              <option value="">Not a bit</option>
-              {inSet.length > 0 && <optgroup label="In this set">{inSet.map(bit => <option key={bit.id} value={bit.id}>{bit.title}</option>)}</optgroup>}
-              {others.length > 0 && <optgroup label="Other bits">{others.map(bit => <option key={bit.id} value={bit.id}>{bit.title}</option>)}</optgroup>}
-              <option value={NEW_BIT}>+ New bit…</option>
-            </select>
+            <button type="button" className="segment-toggle" aria-expanded={isOpen} aria-controls={textId} onClick={() => flip(segment.start)}
+              aria-label={isOpen ? 'Collapse this stretch' : 'Expand this stretch'}><span aria-hidden="true">{isOpen ? '▾' : '▸'}</span></button>
+            <BitPicker label="Which bit is this?" bits={pickerBits} value={segment.bitId} inSetIds={inSetIds} allowNone
+              onPick={bitId => change(reassign(transcript, segments, index, bitId))} onCreate={title => addAndAssign(title, index)} />
             {onPlay && (() => {
               const time = rangeTime(words, segment.start, segment.end)
               const key = `segment-${segment.start}`
@@ -139,22 +135,18 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
                 {playingKey === key ? '❚❚' : '▶'} {formatClock(time.durationMs)}</button>
             })()}
             {needsCheck && <span className="chip check">Check</span>}
-            {needsCheck && segment.bitId && <button type="button" className="link-button" onClick={() => {
+            {isOpen && needsCheck && segment.bitId && <button type="button" className="link-button" onClick={() => {
               const version = versionOf(segment.bitId!)
               if (version) void confirmVersion(version.id).then(load)
             }}>Looks right</button>}
-            {segment.bitId && <Link className="segment-open" to={`/bits/${segment.bitId}${versionOf(segment.bitId) ? `/${versionOf(segment.bitId)!.id}` : ''}`}>Versions</Link>}
-            <button type="button" className="link-button" aria-pressed={splitting === index} onClick={() => setSplitting(splitting === index ? null : index)}>
-              {splitting === index ? 'Done' : 'Split'}</button>
+            {isOpen && segment.bitId && <Link className="segment-open" to={`/bits/${segment.bitId}${versionOf(segment.bitId) ? `/${versionOf(segment.bitId)!.id}` : ''}`}>Versions</Link>}
+            {isOpen && <button type="button" className="link-button" aria-pressed={splitting === index} onClick={() => setSplitting(splitting === index ? null : index)}>
+              {splitting === index ? 'Done' : 'Split'}</button>}
           </header>
-          {naming === index && <form className="segment-new-bit" onSubmit={event => void addAndAssign(event, index)} noValidate>
-            <label className="visually-hidden" htmlFor={`segment-new-${index}`}>New bit name</label>
-            <input id={`segment-new-${index}`} value={newTitle} maxLength={200} placeholder="Name the new bit" autoFocus onChange={event => setNewTitle(event.target.value)} />
-            <button type="submit" disabled={!cleanTitle(newTitle)}>Add</button>
-            <button type="button" onClick={() => setNaming(null)}>Cancel</button>
-          </form>}
-          {splitting === index
-            ? <div className="segment-text splitting">
+          {!isOpen
+            ? <button type="button" id={textId} className="segment-preview" onClick={() => flip(segment.start)}>{transcript.slice(segment.start, segment.end).trim()}</button>
+            : splitting === index
+            ? <div id={textId} className="segment-text splitting">
               <p className="segment-hint">Tap the sentence that should start a new stretch.</p>
               {sentencesOf(transcript, segment).map((sentence, sentenceIndex) => sentenceIndex === 0
                 ? <span key={sentence.start}>{transcript.slice(sentence.start, sentence.end)}</span>
@@ -162,17 +154,17 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
                   {transcript.slice(sentence.start, sentence.end)}</button>)}
             </div>
             : words?.length && onPlay
-              ? <div className="segment-text timed">{sectionsIn(transcript, segment.start, segment.end).map(section => {
+              ? <div id={textId} className="segment-text timed">{sectionsIn(transcript, segment.start, segment.end).map(section => {
                 const time = rangeTime(words, section.start, section.end)
                 return <p key={section.start} className="segment-section">
                   {time && <button type="button" className="section-time" onClick={() => onPlay(`section-${section.start}`, time.startMs)}
                     aria-label={`Play from ${formatClock(time.startMs)}`}>{formatClock(time.startMs)}</button>}
                   {transcript.slice(section.start, section.end).trim()}</p>
               })}</div>
-              : <p className="segment-text">{transcript.slice(segment.start, segment.end).trim()}</p>}
+              : <p id={textId} className="segment-text">{transcript.slice(segment.start, segment.end).trim()}</p>}
           <p className="visually-hidden">{titleOf(segment.bitId)}</p>
         </article>
-        {index < segments.length - 1 && <div className="segment-boundary" role="group" aria-label="Boundary between stretches">
+        {index < segments.length - 1 && (isOpen || nextOpen(segments[index + 1], index + 1)) && <div className="segment-boundary" role="group" aria-label="Boundary between stretches">
           <button type="button" onClick={() => change(nudge(transcript, segments, index, -1))} aria-label="Move the boundary up one sentence" title="Move up a sentence">↑</button>
           <button type="button" onClick={() => change(mergeWithNext(transcript, segments, index))}>Merge</button>
           <button type="button" onClick={() => change(nudge(transcript, segments, index, 1))} aria-label="Move the boundary down one sentence" title="Move down a sentence">↓</button>
