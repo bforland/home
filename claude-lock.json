@@ -16,8 +16,8 @@
     "./agents/opportunity-scout/deployment-scout.md": {
       "kind": "deployment",
       "id": "depl_01R6LeahpHsq9a1u312bK6XD",
-      "hash": "07bcbcb063c756b6d28ba3b5c464bf44",
-      "stamp": "2026-12-16T00:41:03.892383Z"
+      "hash": "7243b5e7c9f9bcad6b1172fdd183115c",
+      "stamp": "2026-12-16T15:00:41.287785Z"
     },
     "./agents/opportunity-scout/environment.yaml": {
       "kind": "environment",
