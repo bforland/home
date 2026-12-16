@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [pathname])
   return <div className="tracker"><header className="app-header"><a href="../">Comedy tracker</a></header>
     {hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">A recording from Recorder is waiting. <Link to="/log">Log it now</Link></p>}
-    {(pathname === '/' || pathname === '/log') && <ActivityHeatmap />}<SyncStatus /><main>{children}</main>
+    {(pathname === '/' || pathname === '/log') && <ActivityHeatmap />}{pathname === '/log' && <SyncStatus />}<main>{children}</main>
     <TabBar newCount={newCount} />
   </div>
 }
