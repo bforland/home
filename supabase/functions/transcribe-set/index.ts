@@ -5,6 +5,7 @@
 // Runs as the signed-in user, so RLS scopes every read and write.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { corsHeadersFor } from '../_shared/cors.ts'
+import { readApiKey } from '../_shared/apiKey.ts'
 import { audioMimeType, interactionError, resultFromInteraction, type Interaction } from '../_shared/transcribe.ts'
 
 const MODEL = 'gemini-transcribe-1'
@@ -129,9 +130,10 @@ Deno.serve(async request => {
   if (!/^Bearer\s+\S+$/i.test(authorization)) return json({ error: 'Unauthorized' }, 401)
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? request.headers.get('apikey')
-  const apiKey = Deno.env.get('GEMINI_API_KEY')
+  const secret = readApiKey('GEMINI_API_KEY', Deno.env.get('GEMINI_API_KEY'))
   if (!supabaseUrl || !anonKey) return json({ error: 'Supabase configuration is missing' }, 500)
-  if (!apiKey) return json({ error: 'GEMINI_API_KEY is not set' }, 500)
+  if ('error' in secret) return json({ error: secret.error }, 500)
+  const apiKey = secret.key
 
   let body: { set_id?: unknown; action?: unknown; replace?: unknown }
   try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }

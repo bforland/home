@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import Anthropic from 'npm:@anthropic-ai/sdk@1.16.0'
 import { corsHeadersFor } from '../_shared/cors.ts'
+import { readApiKey } from '../_shared/apiKey.ts'
 import { SEGMENTS_SCHEMA, splitSet, type ClaudeSegment, type LibraryBit, type OutlineBit, type SplitStore } from '../_shared/splitSet.ts'
 
 const MODEL = 'claude-opus-5-5'
@@ -104,9 +105,8 @@ Deno.serve(async request => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   // The public (anon/publishable) key; supabase-js also sends it as the apikey header.
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? request.headers.get('apikey')
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
+  const secret = readApiKey('ANTHROPIC_API_KEY', Deno.env.get('ANTHROPIC_API_KEY'))
   if (!supabaseUrl || !anonKey) return json({ error: 'Supabase configuration is missing' }, 500)
-  if (!apiKey) return json({ error: 'ANTHROPIC_API_KEY is not set' }, 500)
 
   let body: { set_id?: unknown; force?: unknown }
   try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
@@ -117,6 +117,13 @@ Deno.serve(async request => {
   const auth = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } })
   const { data: userData, error: userError } = await auth.auth.getUser(authorization.replace(/^Bearer\s+/i, ''))
   if (userError || !userData.user) return json({ error: 'Unauthorized' }, 401)
+
+  if ('error' in secret) {
+    // Recorded on the set like any other split failure, so the set page shows it.
+    await createStore(supabaseUrl, anonKey, authorization).recordError(setId, secret.error).catch(() => {})
+    return json({ error: secret.error }, 500)
+  }
+  const apiKey = secret.key
 
   try {
     const result = await splitSet(setId, { force: body.force === true }, createStore(supabaseUrl, anonKey, authorization), createAsk(apiKey))
