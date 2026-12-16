@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { buildBitTree, cleanTitle, type BitRow, type BitUsageRow, type BitWithUsage } from '../lib/bits'
 import { createBit, deleteBit, fetchBits, renameBit } from '../lib/bitsApi'
 import { describeLoadError } from '../lib/loadError'
@@ -6,7 +6,7 @@ import { describeLoadError } from '../lib/loadError'
 const lastRun = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null
 const usageText = (bit: BitWithUsage) => bit.times_run === 0 ? 'Not run yet' : `${bit.times_run} set${bit.times_run === 1 ? '' : 's'} · last ${lastRun(bit.last_run_at)}`
 
-function BitItem({ bit, subBitCount = 0, onChanged }: { bit: BitWithUsage; subBitCount?: number; onChanged: () => void }) {
+function BitItem({ bit, subBitCount = 0, toggle, onChanged }: { bit: BitWithUsage; subBitCount?: number; toggle?: ReactNode; onChanged: () => void }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(bit.title)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -23,6 +23,7 @@ function BitItem({ bit, subBitCount = 0, onChanged }: { bit: BitWithUsage; subBi
   }
   if (!editing) return <div className="bit-item">
     <button type="button" className="bit-item-title" onClick={() => { setTitle(bit.title); setEditing(true) }}>{bit.title}</button>
+    {toggle}
     <span className="bit-item-usage">{usageText(bit)}</span>
   </div>
   const deleteWarning = [bit.times_run > 0 && `it comes off ${bit.times_run} set${bit.times_run === 1 ? '' : 's'}`, subBitCount > 0 && `its ${subBitCount} sub-bit${subBitCount === 1 ? '' : 's'} go too`].filter(Boolean).join(' and ')
@@ -83,9 +84,9 @@ export function Bits() {
     {!loading && !error && bits.length === 0 && <p>No bits yet. Open a set and add the bits you ran, or add one above.</p>}
     {!loading && bits.length > 0 && tree.length === 0 && <p>No bits match "{query}".</p>}
     <ul className="bit-tree">{tree.map(node => <li key={node.id}>
-      <BitItem bit={node} subBitCount={bits.filter(bit => bit.parent_id === node.id).length} onChanged={() => void load()} />
-      {node.children.length > 0 && <button type="button" className="sub-bit-toggle" aria-expanded={isOpen(node.id)} aria-controls={`sub-bits-${node.id}`}
-        onClick={() => toggle(node.id)}><span aria-hidden="true">{isOpen(node.id) ? '▾' : '▸'}</span> {node.children.length} sub-bit{node.children.length === 1 ? '' : 's'}</button>}
+      <BitItem bit={node} subBitCount={bits.filter(bit => bit.parent_id === node.id).length} onChanged={() => void load()}
+        toggle={node.children.length > 0 && <button type="button" className="sub-bit-toggle" aria-expanded={isOpen(node.id)} aria-controls={`sub-bits-${node.id}`}
+        onClick={() => toggle(node.id)}><span aria-hidden="true">{isOpen(node.id) ? '▾' : '▸'}</span> {node.children.length} sub-bit{node.children.length === 1 ? '' : 's'}</button>} />
       {node.children.length > 0 && isOpen(node.id) && <ul className="bit-tree-children" id={`sub-bits-${node.id}`}>{node.children.map(child => <li key={child.id}>
         <BitItem bit={child} onChanged={() => void load()} /></li>)}</ul>}
     </li>)}</ul>
