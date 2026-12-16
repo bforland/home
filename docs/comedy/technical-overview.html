@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comedy tracker: technical overview</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fff8ee; --surface: #fffdf8; --text: #261a12; --muted: #6d5a4c; --border: #e5d6c4;
+    --accent: #b4530f; --code-bg: #f3e8da;
+    --client: #257de0; --server: #008a17; --external: #6a4ce2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000; --surface: #14100d; --text: #f6ece1; --muted: #b5a291; --border: #3a2e25;
+      --accent: #f6a35a; --code-bg: #221a14;
+      --client: #338ced; --server: #0aac23; --external: #9887ef;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; margin: 0 0 8px; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+  p, li { max-width: 72ch; }
+  a { color: var(--accent); }
+  code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
+  pre code { background: none; padding: 0; }
+  .lede { color: var(--muted); font-size: 1.05rem; margin: 0 0 16px; }
+  .meta { color: var(--muted); font-size: 0.9rem; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; margin: 24px 0; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2 220px; }
+  .table-wrap { overflow-x: auto; margin: 8px 0 16px; border: 1px solid var(--border); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; background: var(--surface); }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { white-space: nowrap; }
+  .arch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+  .tier { border: 1px solid var(--border); border-top: 5px solid var(--tier); border-radius: 12px; background: var(--surface); padding: 12px 14px; }
+  .tier h3 { margin: 0 0 6px; }
+  .tier ul { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+  .tier.client { --tier: var(--client); } .tier.server { --tier: var(--server); } .tier.external { --tier: var(--external); }
+  .flow { counter-reset: step; list-style: none; padding: 0; }
+  .flow li { counter-increment: step; position: relative; padding-left: 38px; margin: 10px 0; }
+  .flow li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 0.85rem; display: grid; place-items: center; }
+  .note { border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 14px; border-radius: 0 8px 8px 0; }
+  .tag { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  @media (max-width: 720px) { .arch { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Comedy tracker: technical overview</h1>
+<p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
+<p class="meta">Last updated 2026-12-16, at the "bit lengths on the Bits tab" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+
+<nav class="toc" aria-label="Contents"><ol>
+  <li><a href="#glance">At a glance</a></li>
+  <li><a href="#architecture">Architecture</a></li>
+  <li><a href="#dependencies">Dependencies</a></li>
+  <li><a href="#frontend">Frontend app</a></li>
+  <li><a href="#database">Database</a></li>
+  <li><a href="#functions">Server functions</a></li>
+  <li><a href="#ai">AI services</a></li>
+  <li><a href="#flows">Key flows</a></li>
+  <li><a href="#security">Security and secrets</a></li>
+  <li><a href="#build">Build, test and deploy</a></li>
+  <li><a href="#repo">Repository map</a></li>
+  <li><a href="#changelog">Changelog</a></li>
+</ol></nav>
+
+<h2 id="glance">At a glance</h2>
+<div class="table-wrap"><table>
+  <tr><th>Piece</th><th>What it is</th></tr>
+  <tr><td>Landing page</td><td>Public page at <code>/home/comedy/</code>, built from <code>comedy/landing.config.json</code>, plus privacy and terms pages.</td></tr>
+  <tr><td>Tracker app</td><td>Private installable web app (PWA) at <code>/home/comedy/app/</code>: log sets, keep bits and their versions, transcripts and recordings, and see opportunities from the scout. Signed in with a Supabase magic link or code; one user.</td></tr>
+  <tr><td>Backend</td><td>Supabase project <code>fsebvjivkslnigiesxea</code>: Postgres with row-level security, Auth, a private storage bucket for recordings, scheduled jobs, and Deno edge functions.</td></tr>
+  <tr><td>AI</td><td>Claude (Anthropic) splits transcripts into bits and runs the opportunity scout; Gemini Transcribe (Google) turns recordings into verbatim transcripts with word timings.</td></tr>
+  <tr><td>Hosting</td><td>GitLab Pages: <code>master</code> builds and deploys automatically. Work happens on <code>comedy-section</code> and is fast-forwarded to <code>master</code>.</td></tr>
+</table></div>
+
+<h2 id="architecture">Architecture</h2>
+<div class="arch" role="figure" aria-label="Three tiers: the app on the phone or desktop, Supabase, and outside services">
+  <section class="tier client"><h3>Phone / desktop</h3><ul>
+    <li>React app, installed as a PWA</li>
+    <li>Service worker: offline shell, Share Target for Google Recorder</li>
+    <li>IndexedDB: a share waiting to be filed</li>
+    <li>Talks only to Supabase, with the user's session</li>
+  </ul></section>
+  <section class="tier server"><h3>Supabase</h3><ul>
+    <li>Auth (magic link / code)</li>
+    <li>Postgres + RLS: sets, bits, versions, opportunities</li>
+    <li>Storage: <code>recordings</code> bucket (private)</li>
+    <li>pg_cron: daily listings import</li>
+    <li>Edge functions: <code>split-set</code>, <code>transcribe-set</code>, <code>import-denverstandup</code>, <code>scout-mcp</code></li>
+  </ul></section>
+  <section class="tier external"><h3>Outside services</h3><ul>
+    <li>Anthropic Messages API (bit splitting)</li>
+    <li>Claude Managed Agents (opportunity scout, twice a month)</li>
+    <li>Gemini API: Files + Interactions (transcription)</li>
+    <li>denverstandup.com (listings)</li>
+    <li>Google Recorder (source of recordings, via Android share)</li>
+  </ul></section>
+</div>
+<p>The browser never holds an AI key. Anything that needs a key runs in an edge function, which reads it from a Supabase secret. Functions that act for the user run with the user's own token, so the database's row-level security applies to them too.</p>
+
+<h2 id="dependencies">Dependencies</h2>
+<p>Every version is pinned exactly. Change a version here when you change it in code.</p>
+
+<h3>App runtime (<code>comedy/package.json</code>)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Package</th><th>Version</th><th>Used for</th></tr>
+  <tr><td><code>react</code>, <code>react-dom</code></td><td>19.3.1</td><td>UI</td></tr>
+  <tr><td><code>react-router-dom</code></td><td>7.18.7</td><td>Routing (hash router, so it works on static Pages hosting)</td></tr>
+  <tr><td><code>@supabase/supabase-js</code></td><td>2.120.0</td><td>Auth, database, storage and function calls</td></tr>
+</table></div>
+
+<h3>App build and test (dev dependencies)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Package</th><th>Version</th><th>Used for</th></tr>
+  <tr><td><code>vite</code></td><td>8.4.0</td><td>Dev server and build (four entry pages: landing, app, privacy, terms)</td></tr>
+  <tr><td><code>@vitejs/plugin-react</code></td><td>6.3.0</td><td>React support for Vite</td></tr>
+  <tr><td><code>typescript</code></td><td>7.0.2</td><td>Type checking (<code>tsc --noEmit</code> runs before every build)</td></tr>
+  <tr><td><code>vitest</code></td><td>5.1.2</td><td>Unit tests for the app and for the shared server code</td></tr>
+  <tr><td><code>@types/node</code>, <code>@types/react</code>, <code>@types/react-dom</code></td><td>22.20.7, 19.3.3, 19.3.0</td><td>Type definitions</td></tr>
+</table></div>
+
+<h3>Server functions (Deno, imported by npm specifier)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Import</th><th>Version</th><th>Used by</th></tr>
+  <tr><td><code>npm:@supabase/supabase-js</code></td><td>2.120.0</td><td>All four functions</td></tr>
+  <tr><td><code>npm:@anthropic-ai/sdk</code></td><td>1.16.0</td><td><code>split-set</code></td></tr>
+  <tr><td>Gemini REST API (no SDK)</td><td>v1beta</td><td><code>transcribe-set</code>, via <code>fetch</code></td></tr>
+</table></div>
+
+<h3>Services and models</h3>
+<div class="table-wrap"><table>
+  <tr><th>Service</th><th>Model / version</th><th>Settings</th></tr>
+  <tr><td>Anthropic Messages API</td><td><code>claude-opus-5-5</code></td><td>Effort low; structured output (JSON schema); server-side refusal fallback <code>fallbacks: "default"</code> with beta <code>server-side-fallback-2026-07-01</code></td></tr>
+  <tr><td>Claude Managed Agents</td><td><code>claude-opus-5-5</code></td><td>Effort medium; web search only; MCP server <code>scout-mcp</code>; scheduled 06:47 Denver on the 1st and 15th; $7 budget per run</td></tr>
+  <tr><td>Gemini API</td><td><code>gemini-transcribe-1</code></td><td>Verbatim mode, word timestamps, <code>en-US</code>, background job; audio uploaded through the Files API, then the file and job are deleted</td></tr>
+  <tr><td>Supabase</td><td>Postgres 17</td><td>Data API, Auth, Storage, pg_cron, pg_net, Vault, Edge Functions</td></tr>
+  <tr><td>GitLab Pages</td><td>CI image <code>node:22</code></td><td>Builds on push to <code>master</code></td></tr>
+</table></div>
+
+<h3>Tools (run by hand)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Tool</th><th>Version</th><th>Used for</th></tr>
+  <tr><td>Supabase CLI</td><td><code>npx supabase@3.6.0</code></td><td><code>db push</code>, <code>functions deploy</code>, <code>secrets set</code></td></tr>
+  <tr><td><code>ant</code> CLI</td><td>current</td><td>Applying the scout agent, environment, vault and deployment in <code>agents/opportunity-scout/</code></td></tr>
+  <tr><td>Node</td><td>22 (CI), Homebrew locally</td><td>Build and tests</td></tr>
+</table></div>
+
+<h3>Browser features the app relies on</h3>
+<p>Service Worker, Web Share Target (manifest <code>share_target</code>, POST multipart), IndexedDB, the Web App Manifest, <code>&lt;audio&gt;</code> seeking for clip playback, and <code>matchMedia</code> for the desktop layout (1024px and up).</p>
+
+<h2 id="frontend">Frontend app</h2>
+<h3>Screens (hash routes)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Route</th><th>Screen</th></tr>
+  <tr><td><code>/</code></td><td>Feed: activity heatmap and sets, newest first</td></tr>
+  <tr><td><code>/log</code></td><td>Log a set: pick a listing or enter by hand; also where Recorder shares land, with "Add it to a set you've logged"</td></tr>
+  <tr><td><code>/sets/:setId</code></td><td>Set: details, bit outline, recording with transcription status, transcript as labelled, collapsible stretches with play buttons and correction tools</td></tr>
+  <tr><td><code>/sets/:setId/edit</code></td><td>Edit a set, upload audio, paste a transcript</td></tr>
+  <tr><td><code>/bits</code>, <code>/bits/:bitId</code>, <code>/bits/:bitId/:versionId</code></td><td>Bits workspace: bits list (with lengths), a bit's versions (starred first), one version with its text, word diff, playback, edit, move and delete. Three panes on desktop, drill-down on a phone.</td></tr>
+  <tr><td><code>/opportunities</code></td><td>Opportunities found by the scout, with status tracking</td></tr>
+  <tr><td><code>/profile</code>, <code>/scout-log</code></td><td>Comedian profile and tapes the scout uses; the scout's run history</td></tr>
+</table></div>
+
+<h3>Main modules (<code>comedy/src/app/lib/</code>)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Module</th><th>Job</th></tr>
+  <tr><td><code>setsApi</code>, <code>bitsApi</code>, <code>bitVersionsApi</code>, <code>opportunitiesApi</code></td><td>All database access</td></tr>
+  <tr><td><code>autoSplit</code></td><td>Schedules a bit split 30 seconds after an outline change; flushes when the page hides</td></tr>
+  <tr><td><code>segments</code></td><td>The transcript as stretches: nudge, split, merge, relabel, and turning edits into a save plan</td></tr>
+  <tr><td><code>timing</code>, <code>useClipPlayer</code></td><td>Word timings to clip times; plays part of a recording</td></tr>
+  <tr><td><code>transcribeApi</code></td><td>Starts and checks Gemini transcriptions</td></tr>
+  <tr><td><code>sharedRecording</code>, <code>sharedStore</code>, <code>shareMatch</code></td><td>Reading a Recorder share, joining shares made close together, matching them to logged sets</td></tr>
+  <tr><td><code>bitVersions</code>, <code>diff</code>, <code>richText</code></td><td>Version ordering and comparison, word diff, bullet lists</td></tr>
+  <tr><td><code>bitPicker</code></td><td>Search and grouping for the bit picker (built for hundreds of bits)</td></tr>
+  <tr><td><code>heatmap</code>, <code>opportunities</code>, <code>profile</code>, <code>setForm</code>, <code>recorderLink</code></td><td>Feed heatmap, opportunity logic, profile and set form helpers</td></tr>
+</table></div>
+<p>Styling is plain CSS: design tokens in <code>comedy/src/styles/tokens.css</code> (light, true-black dark, and an 8-colour series palette for bit stretches), app styles in <code>comedy/src/app/app.css</code>.</p>
+
+<h2 id="database">Database</h2>
+<p>Every table is owned by the signed-in user: row-level security allows only rows where <code>owner_id = auth.uid()</code>. Migrations live in <code>supabase/migrations/</code> and are applied with <code>db push</code>.</p>
+<div class="table-wrap"><table>
+  <tr><th>Table / view</th><th>Holds</th></tr>
+  <tr><td><code>sets</code></td><td>Each performance: venue, kind, times, rating, notes, Recorder link, audio path, transcript, word timings (<code>transcript_words</code>), transcription status, bit-split status</td></tr>
+  <tr><td><code>venues</code>, <code>listings</code>, <code>listing_imports</code></td><td>Venues; mics and shows imported from denverstandup.com; import runs</td></tr>
+  <tr><td><code>bits</code></td><td>Bits and sub-bits (one level), with the starred version</td></tr>
+  <tr><td><code>set_bits</code></td><td>Each set's outline: which bits, in what order</td></tr>
+  <tr><td><code>bit_versions</code></td><td>Each telling or draft of a top-level bit: text, optional set, spans into the set's transcript, source (Claude or by hand), needs-review flag</td></tr>
+  <tr><td><code>bit_usage</code> (view)</td><td>Times run, first and last run, draft count per bit</td></tr>
+  <tr><td><code>comedian_profile</code>, <code>tapes</code>, <code>scout_runs</code>, <code>opportunities</code>, <code>submissions</code></td><td>Opportunity scout inputs, runs and results</td></tr>
+</table></div>
+<h3>Database functions</h3>
+<div class="table-wrap"><table>
+  <tr><th>Function</th><th>Does</th></tr>
+  <tr><td><code>save_set_bits</code></td><td>Replaces a set's outline in one transaction</td></tr>
+  <tr><td><code>set_split_hash</code>, <code>apply_bit_split</code></td><td>Detects whether a split is needed; saves Claude's split without touching hand-edited versions</td></tr>
+  <tr><td><code>save_set_segments</code>, <code>move_bit_version</code></td><td>Saves corrections to a split; moves a version to another bit (keeping the outline in step)</td></tr>
+  <tr><td><code>save_transcription</code></td><td>Saves a Gemini transcript and timings; clears versions that pointed into the old text</td></tr>
+  <tr><td><code>bit_version_times</code></td><td>Length of each timed telling, for the Bits tab</td></tr>
+  <tr><td><code>ensure_venue_for_listing</code></td><td>Creates a venue from a listing</td></tr>
+</table></div>
+<p>Triggers keep data consistent: owner checks on bits, outlines and versions; a starred version must belong to its bit; <code>updated_at</code> is touched on change; editing a transcript by hand drops its now-wrong word timings.</p>
+<p>Storage: the private <code>recordings</code> bucket, 50 MB per file, readable only by its owner (files under the owner's id folder). Scheduled job: pg_cron calls <code>import-denverstandup</code> daily at 13:23 UTC, with the URL and secret read from Vault.</p>
+
+<h2 id="functions">Server functions</h2>
+<div class="table-wrap"><table>
+  <tr><th>Function</th><th>Called by</th><th>Auth</th><th>Does</th></tr>
+  <tr><td><code>split-set</code></td><td>The app, after outline or transcript changes</td><td>User's token (RLS applies); 401 without a signed-in user</td><td>Sends the transcript, outline and bit library to Claude; cuts each bit's text from the transcript in code (always verbatim); saves versions</td></tr>
+  <tr><td><code>transcribe-set</code></td><td>The app, when audio is added or on request</td><td>User's token (RLS applies)</td><td><code>start</code>: uploads the recording to Gemini and starts a background job. <code>check</code>: when done, saves the transcript in sections at pauses, with word timings, then deletes the job and file at Google</td></tr>
+  <tr><td><code>import-denverstandup</code></td><td>pg_cron daily, or Sync now</td><td>Cron secret or the owner's token; deployed without JWT check</td><td>Fetches and parses listings, stores them</td></tr>
+  <tr><td><code>scout-mcp</code></td><td>The Managed Agents scout</td><td>Static bearer token (vault on the agent side); deployed without JWT check</td><td>MCP server with <code>get_scout_context</code> and <code>save_opportunities</code></td></tr>
+</table></div>
+<p>Shared, tested code is in <code>supabase/functions/_shared/</code> (transcript parsing, excerpting, split logic, MCP handling, CORS, key checks). The app's TypeScript build also type-checks it.</p>
+
+<h2 id="ai">AI services</h2>
+<h3>Claude: splitting a set into bits</h3>
+<p>Claude returns, for each bit in the outline, the verbatim opening and closing words of that bit, a confidence, or "not a bit" for crowd work. The function finds those words in the transcript and slices the text itself, so a version is always exactly what was said. Low-confidence results are flagged "Check". A hash of the transcript and outline avoids re-running when nothing changed; corrections made by hand are never overwritten.</p>
+<h3>Gemini Transcribe: recordings to text</h3>
+<p>Verbatim mode, with no clean-up. Word timestamps are turned into <code>[startChar, endChar, startMs, endMs]</code> per word, stored with the transcript. A new section starts at any pause of 1.5 seconds or more. Those timings drive the section times, the ▶ buttons on stretches and versions, and the bit lengths.</p>
+<h3>Managed Agents: opportunity scout</h3>
+<p>Defined in <code>agents/opportunity-scout/</code> (agent, environment, vault, scheduled deployment). It searches the web for festivals, showcases and open calls, reads the profile through <code>scout-mcp</code>, and saves what it finds.</p>
+
+<h2 id="flows">Key flows</h2>
+<h3>From a show to playable bits</h3>
+<ol class="flow">
+  <li>Share the recording (or link, or transcript) from Google Recorder to the app. The service worker stores it; shares within 30 minutes are joined.</li>
+  <li>File it onto a logged set from the last 60 days, or log a new set. Only missing pieces are filled in.</li>
+  <li>New audio with no transcript starts <code>transcribe-set</code>. The set page checks on it every 5 seconds.</li>
+  <li>The finished transcript triggers <code>split-set</code>, which creates a version of each bit in the outline (and adds bits it recognises from the library).</li>
+  <li>Correct anything on the set page: relabel with the bit picker, move boundaries a sentence at a time, split or merge. Corrections save as hand-edited versions.</li>
+  <li>On the Bits tab, compare tellings with the word diff, star the best one, and play any telling on its own.</li>
+</ol>
+
+<h2 id="security">Security and secrets</h2>
+<p class="note">Secret values never go in the repo, the chat, or any <code>VITE_*</code> variable. They are set by hand in a terminal, ideally with <code>read -s</code> so they stay out of shell history.</p>
+<div class="table-wrap"><table>
+  <tr><th>Name</th><th>Where</th><th>Used by</th></tr>
+  <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Supabase secret</td><td><code>split-set</code></td></tr>
+  <tr><td><code>GEMINI_API_KEY</code></td><td>Supabase secret (paid tier, so audio isn't used for training)</td><td><code>transcribe-set</code></td></tr>
+  <tr><td><code>OWNER_USER_ID</code>, <code>IMPORT_CRON_SECRET</code></td><td>Supabase secrets; cron secret and project URL also in Vault</td><td><code>import-denverstandup</code></td></tr>
+  <tr><td><code>SCOUT_MCP_TOKEN</code></td><td>Supabase secret, and the agent's vault credential</td><td><code>scout-mcp</code></td></tr>
+  <tr><td><code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Provided to functions by Supabase</td><td>All functions (service role only in <code>scout-mcp</code> and the import)</td></tr>
+  <tr><td><code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code></td><td>GitLab CI variables (public values)</td><td>The app build</td></tr>
+</table></div>
+<p>Function keys are checked before use: a key containing characters a request header can't carry (curly quotes, an ellipsis, a space) gets a clear error instead of a failed request.</p>
+
+<h2 id="build">Build, test and deploy</h2>
+<div class="table-wrap"><table>
+  <tr><th>Step</th><th>Command</th><th>Who</th></tr>
+  <tr><td>Test</td><td><code>cd comedy &amp;&amp; npm test</code></td><td>Claude, before every commit; also CI</td></tr>
+  <tr><td>Build</td><td><code>npm run build</code> (type-check, then Vite to <code>public/comedy/</code>)</td><td>Claude; also CI</td></tr>
+  <tr><td>Database change</td><td><code>npx supabase@3.6.0 db push --remote=fsebvjivkslnigiesxea</code></td><td>Blake</td></tr>
+  <tr><td>Function deploy</td><td><code>npx supabase@3.6.0 functions deploy &lt;name&gt; --use-api --project-ref fsebvjivkslnigiesxea</code> (add <code>--no-verify-jwt</code> only for <code>import-denverstandup</code> and <code>scout-mcp</code>)</td><td>Blake</td></tr>
+  <tr><td>Publish the app</td><td>Push <code>comedy-section</code>, fast-forward <code>master</code>, push; GitLab Pages deploys in about a minute</td><td>Claude, when Blake says push</td></tr>
+</table></div>
+<p>Order matters: apply database changes and deploy functions before publishing app code that uses them.</p>
+
+<h2 id="repo">Repository map</h2>
+<pre><code>comedy/                 the app and landing page (Vite project)
+  src/app/              tracker app: routes/, components/, lib/
+  src/landing/          landing page
+  src/styles/tokens.css design tokens
+  public/app/           service worker, manifest, icons
+supabase/
+  migrations/           database schema, in order
+  functions/            edge functions; _shared/ holds tested logic
+agents/opportunity-scout/  Managed Agents definitions
+docs/comedy/            plans, notes, and this overview
+public/                 built site that GitLab Pages serves (generated)</code></pre>
+
+<h2 id="changelog">Changelog</h2>
+<div class="table-wrap"><table>
+  <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-16</td><td>This overview created. Current features: desktop layout; bits and versions with automatic splitting, corrections, bullets, starring and diffs; Recorder shares filed onto existing sets; Gemini transcription with clip playback; searchable bit picker; collapsible stretches; bit lengths.</td></tr>
+</table></div>
+</main>
+</body>
+</html>
