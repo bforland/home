@@ -9,15 +9,15 @@
     "./agents/opportunity-scout/agent.md": {
       "kind": "agent",
       "id": "agent_01TSRGYsXMFhZf1KR6E9C3zv",
-      "version": "1",
-      "hash": "8c6072cbee98b98f9ca297a51d339beb",
-      "stamp": "1"
+      "version": "3",
+      "hash": "daeecdae1e62aeab1c35b36cc9e54848",
+      "stamp": "3"
     },
     "./agents/opportunity-scout/deployment-scout.md": {
       "kind": "deployment",
       "id": "depl_01R6LeahpHsq9a1u312bK6XD",
-      "hash": "044e2978b0a686cd8b6aacb1f05e3ce9",
-      "stamp": "2026-12-15T21:18:57.890815Z"
+      "hash": "07bcbcb063c756b6d28ba3b5c464bf44",
+      "stamp": "2026-12-16T00:41:03.892383Z"
     },
     "./agents/opportunity-scout/environment.yaml": {
       "kind": "environment",
