@@ -127,5 +127,5 @@ function SignOut() {
 }
 
 export function Profile() {
-  return <section><h1>Profile</h1><p>The scout reads this to decide what fits you. Nothing here is public.</p><ProfileForm /><Tapes /><SignOut /></section>
+  return <section><h1>Profile</h1><p><a className="public-profile-link" href="../" target="_blank" rel="noreferrer">Public profile ↗</a></p><p>The scout reads this to decide what fits you. None of it appears on your public profile.</p><ProfileForm /><Tapes /><SignOut /></section>
 }
