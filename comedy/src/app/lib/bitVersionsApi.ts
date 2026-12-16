@@ -38,6 +38,26 @@ export async function deleteVersion(versionId: string) {
   if (error) throw error
 }
 
+export interface SetVersion { id: string; bit_id: string; spans: [number, number][] | null; needs_review: boolean; source: 'claude' | 'manual' }
+
+export async function fetchVersionsForSet(setId: string) {
+  const { data, error } = await requireSupabase().from('bit_versions').select('id, bit_id, spans, needs_review, source').eq('set_id', setId)
+  if (error) throw error
+  return data as SetVersion[]
+}
+
+export async function saveSetSegments(setId: string, plan: { versions: unknown[]; add: string[]; remove: string[] }) {
+  const { error } = await requireSupabase().rpc('save_set_segments', { p_set_id: setId, p_versions: plan.versions, p_add_bits: plan.add, p_remove_bits: plan.remove })
+  if (error) throw error
+}
+
+// Returns the id of the version that now holds the text (it differs when merged into an existing one).
+export async function moveVersion(versionId: string, bitId: string) {
+  const { data, error } = await requireSupabase().rpc('move_bit_version', { p_version_id: versionId, p_bit_id: bitId })
+  if (error) throw error
+  return data as string
+}
+
 export interface LinkableSet { id: string; performed_at: string; venue: { name: string } | null; listing: { title: string } | null }
 
 export async function fetchLinkableSets() {

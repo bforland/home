@@ -13,9 +13,9 @@ export async function fetchBits() {
 
 export async function fetchSetBits(setId: string) {
   const { data, error } = await requireSupabase().from('set_bits')
-    .select('position, bit:bits(title, parent_id)').eq('set_id', setId).order('position')
+    .select('position, bit:bits(id, title, parent_id)').eq('set_id', setId).order('position')
   if (error) throw error
-  return data as unknown as { position: number; bit: { title: string; parent_id: string | null } | null }[]
+  return data as unknown as { position: number; bit: { id: string; title: string; parent_id: string | null } | null }[]
 }
 
 // Replaces the set's whole outline in one transaction; new titles become bits in the global list.

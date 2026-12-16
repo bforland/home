@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   defaultComparison, versionDate, versionKind, versionTitle, type BitVersionRow,
 } from '../lib/bitVersions'
-import { confirmVersion, deleteVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
+import { confirmVersion, deleteVersion, moveVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
 import { diffWords, wordCount } from '../lib/diff'
 import { BulletTextarea } from './BulletTextarea'
 import { FormattedText } from './FormattedText'
@@ -54,9 +54,35 @@ function EditVersion({ version, onDone, onCancel }: { version: BitVersionRow; on
 }
 
 // The right-hand pane: one version's text, its changes against another version, and its actions.
-export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, showBack, onChanged }: {
+// Move a version to the bit it really is. With a set, the set's outline follows.
+function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; otherBits: { id: string; title: string }[]; onMoved: (bitId: string, versionId: string) => Promise<void> }) {
+  const [target, setTarget] = useState('')
+  const [error, setError] = useState('')
+  const [moving, setMoving] = useState(false)
+  async function move(event: FormEvent) {
+    event.preventDefault()
+    if (!target) return
+    setMoving(true)
+    try { const id = await moveVersion(version.id, target); await onMoved(target, id) }
+    catch (moveError) { setError(moveError instanceof Error ? moveError.message : String(moveError)) } finally { setMoving(false) }
+  }
+  const sorted = [...otherBits].sort((left, right) => left.title.localeCompare(right.title))
+  return <form className="move-version" onSubmit={move} noValidate>
+    <label htmlFor={`move-${version.id}`}>Wrong bit? Move to</label>
+    <select id={`move-${version.id}`} value={target} onChange={event => setTarget(event.target.value)}>
+      <option value="">Choose a bit…</option>
+      {sorted.map(bit => <option key={bit.id} value={bit.id}>{bit.title}</option>)}
+    </select>
+    <button type="submit" disabled={!target || moving}>{moving ? 'Moving…' : 'Move'}</button>
+    {version.set && <p className="version-note">It comes off this set's outline here and goes on under the new bit. If that bit already has a version from this set, the two are joined.</p>}
+    {error && <p role="alert">{error}</p>}
+  </form>
+}
+
+export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, showBack, otherBits, onChanged }: {
   bitId: string
   bitTitle: string
+  otherBits: { id: string; title: string }[]
   version: BitVersionRow
   versions: BitVersionRow[]
   starredId: string | null
@@ -70,8 +96,10 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
   const [compareId, setCompareId] = useState(fallback?.id ?? '')
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
+    setMoving(false)
     setCompareId(defaultComparison(versions, version, starredId)?.id ?? '')
     setEditing(false)
     setConfirmDelete(false)
@@ -90,13 +118,14 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
     <div className="pane-head">
       {showBack && <Link className="pane-back" to={`/bits/${bitId}`}>← {bitTitle}</Link>}
       <h2>{starred && <span className="star" aria-label="Starred">★ </span>}{versionTitle(version)}</h2>
-      <p className="meta">{versionKind(version)} · {wordCount(version.body)} words · {sourceText(version)}</p>
+      <p className="meta">{versionKind(version)} · {wordCount(version.body)} word{wordCount(version.body) === 1 ? '' : 's'} · {sourceText(version)}</p>
       <div className="version-links">
         <button type="button" className="link-button" aria-pressed={starred} onClick={() => void run(() => setStarredVersion(bitId, starred ? null : version.id))}>
           {starred ? '★ Starred' : '☆ Star'}</button>
-        {version.set && <Link to={`/sets/${version.set.id}`}>Open set</Link>}
+        {version.set && <Link to={`/sets/${version.set.id}${version.spans ? `?bit=${bitId}` : ''}`}>{version.spans ? 'Show in recording' : 'Open set'}</Link>}
         {version.set?.recorder_share_url && <a href={version.set.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Recorder</a>}
         {!editing && <button type="button" className="link-button" onClick={() => setEditing(true)}>Edit</button>}
+        <button type="button" className="link-button" aria-expanded={moving} onClick={() => setMoving(!moving)}>Move</button>
         {confirmDelete
           ? <><button type="button" className="link-button danger" onClick={() => void run(async () => { await deleteVersion(version.id); navigate(`/bits/${bitId}`, { replace: true }) })}>Delete for good</button>
             <button type="button" className="link-button" onClick={() => setConfirmDelete(false)}>Keep it</button></>
@@ -105,9 +134,15 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
       {confirmDelete && <p role="note" className="version-note">{version.set && version.source === 'claude'
         ? 'The automatic split may bring this version back the next time this set\'s outline changes.'
         : 'This version will be gone for good.'}</p>}
+      {moving && <MoveVersion version={version} otherBits={otherBits} onMoved={async (newBitId, newVersionId) => {
+        await onChanged()
+        navigate(`/bits/${newBitId}/${newVersionId}`, { replace: true })
+      }} />}
       {version.needs_review && <div className="version-check" role="note">
         <p><strong>Check this one.</strong> Claude wasn't sure it's the right bit, or where it starts and ends.</p>
         <button type="button" onClick={() => void run(() => confirmVersion(version.id))}>Looks right</button>
+        <button type="button" onClick={() => setMoving(true)}>Wrong bit</button>
+        {version.set && version.spans && <Link to={`/sets/${version.set.id}?bit=${bitId}`}>Fix in the recording</Link>}
       </div>}
       {!editing && others.length > 0 && <div className="version-compare">
         <div className="segmented" role="group" aria-label="Show">

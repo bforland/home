@@ -1351,3 +1351,164 @@ button,
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
+
+/* Set page: the transcript as labelled stretches, with tools to correct the split. */
+.segment-review {
+  display: grid;
+  gap: 0;
+  margin-block: var(--space-4);
+}
+
+.segment-review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.segment-review-head h2 {
+  margin: 0;
+}
+
+.segment-help {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.segment {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--segment-colour, var(--color-border));
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.segment.not-a-bit {
+  border-left-style: dashed;
+  background: transparent;
+}
+
+.segment.not-a-bit .segment-text {
+  color: var(--color-muted);
+}
+
+.segment.highlight {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.segment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.segment-head select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding-block: 0;
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+.segment-open {
+  font-size: var(--type-small);
+}
+
+.segment-head .link-button:last-child {
+  margin-left: auto;
+}
+
+.segment-text {
+  margin: 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.segment-text.splitting {
+  white-space: normal;
+}
+
+.segment-hint {
+  margin: 0 0 var(--space-2);
+  color: var(--color-accent);
+  font-size: var(--type-small);
+}
+
+.segment-text .sentence {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  padding: 1px 2px;
+  border: 0;
+  border-left: 2px solid var(--color-accent);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+
+.segment-text .sentence:hover {
+  background: var(--color-highlight);
+}
+
+.segment-new-bit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.segment-new-bit input {
+  flex: 1 1 12em;
+  width: auto;
+}
+
+.segment-boundary {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-block: 4px;
+}
+
+.segment-boundary button {
+  min-width: 40px;
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.move-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.move-version label {
+  font-size: var(--type-small);
+}
+
+.move-version select {
+  flex: 1 1 12em;
+  width: auto;
+  min-height: 36px;
+  padding-block: 0;
+}
+
+.move-version .version-note,
+.move-version [role="alert"] {
+  flex-basis: 100%;
+}

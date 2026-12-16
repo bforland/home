@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { SetRow } from '../lib/database'
 import { KindBadge } from '../components/KindBadge'
 import { BitsEditor } from '../components/BitsEditor'
 import { deleteSet, fetchSet, getRecordingUrl } from '../lib/setsApi'
 import { splitScheduler } from '../lib/autoSplit'
-import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { SplitStatus } from '../components/SplitStatus'
+import { SegmentReview } from '../components/SegmentReview'
 
 export function SetDetail() {
   const { setId } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [setRow, setSetRow] = useState<SetRow | null>(null)
   const [recordingUrl, setRecordingUrl] = useState('')
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
-  const wide = useMediaQuery(WIDE_QUERY)
   const [outlineVersion, setOutlineVersion] = useState(0)
   const reloadOutline = useCallback(() => setOutlineVersion(version => version + 1), [])
   useEffect(() => {
@@ -61,7 +61,7 @@ export function SetDetail() {
     <aside className="set-detail-side">
     {setRow.recorder_share_url && <p><a href={setRow.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Google Recorder</a></p>}
     {setRow.audio_path && <section><h2>Recording</h2><p>{setRow.audio_path}</p>{recordingUrl && <audio controls src={recordingUrl}>Your browser does not support audio playback.</audio>}</section>}
-    {setRow.transcript && <details key={String(wide)} open={wide}><summary>Transcript</summary><div className="preserve-text">{setRow.transcript}</div></details>}
+    {setRow.transcript?.trim() && <SegmentReview key={outlineVersion} setId={setRow.id} transcript={setRow.transcript} highlightBitId={searchParams.get('bit')} onOutlineChanged={reloadOutline} />}
     </aside>
   </article>
 }
