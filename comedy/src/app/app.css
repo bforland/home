@@ -1549,3 +1549,103 @@ button,
   margin: var(--space-4) 0 0;
   color: var(--color-muted);
 }
+
+/* Transcription and playback. */
+.recording audio {
+  width: 100%;
+}
+
+.transcribe-status {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.transcribe-status p {
+  margin: 0;
+}
+
+.transcribe-status > button:not(.link-button) {
+  justify-self: start;
+}
+
+.spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.35em;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
+
+.play-clip {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.play-clip[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.version-play {
+  margin-top: var(--space-2);
+}
+
+.segment-text.timed {
+  display: grid;
+  gap: var(--space-2);
+  white-space: normal;
+}
+
+.segment-section {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.section-time {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  margin-right: 0.5em;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 0.1em;
+}
+
+.section-time:hover,
+.section-time:focus-visible {
+  background: var(--color-highlight);
+  color: var(--color-text);
+}
+
+p.transcribe-status {
+  display: block;
+}
+
+.play-clip[aria-pressed="true"] {
+  background: transparent;
+}

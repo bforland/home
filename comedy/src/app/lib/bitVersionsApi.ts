@@ -1,7 +1,7 @@
 import type { BitVersionRow } from './bitVersions'
 import { requireSupabase } from './supabase'
 
-const versionSelection = '*, set:sets(id, performed_at, kind, recorder_share_url, venue:venues(name), listing:listings(title))'
+const versionSelection = '*, set:sets(id, performed_at, kind, recorder_share_url, audio_path, transcript_words, venue:venues(name), listing:listings(title))'
 
 export async function fetchVersionsForBit(bitId: string) {
   const { data, error } = await requireSupabase().from('bit_versions').select(versionSelection).eq('bit_id', bitId)

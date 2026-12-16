@@ -4,6 +4,12 @@ import {
   defaultComparison, versionDate, versionKind, versionTitle, type BitVersionRow,
 } from '../lib/bitVersions'
 import { confirmVersion, deleteVersion, moveVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
+import { getRecordingUrl } from '../lib/setsApi'
+import { formatClock, spansTime } from '../lib/timing'
+import { useClipPlayer } from '../lib/useClipPlayer'
+
+// Signed recording links, kept for the session (they last an hour; a page rarely stays that long).
+const recordingUrls = new Map<string, string>()
 import { diffWords, wordCount } from '../lib/diff'
 import { BulletTextarea } from './BulletTextarea'
 import { FormattedText } from './FormattedText'
@@ -98,6 +104,7 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [moving, setMoving] = useState(false)
   const [error, setError] = useState('')
+  const clips = useClipPlayer()
   useEffect(() => {
     setMoving(false)
     setCompareId(defaultComparison(versions, version, starredId)?.id ?? '')
@@ -114,11 +121,27 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
     try { setError(''); await action(); await onChanged() } catch (actionError) { setError(actionError instanceof Error ? actionError.message : String(actionError)) }
   }
 
+  const clip = version.set?.audio_path ? spansTime(version.set.transcript_words, version.spans) : null
+  async function playClip() {
+    if (!clip || !version.set?.audio_path) return
+    try {
+      setError('')
+      const url = recordingUrls.get(version.set.audio_path) ?? await getRecordingUrl(version.set.audio_path)
+      recordingUrls.set(version.set.audio_path, url)
+      await clips.play(version.id, url, clip.startMs, clip.endMs)
+    } catch (playError) { setError(playError instanceof Error ? playError.message : String(playError)) }
+  }
+
   return <section className="pane version-pane" aria-label="Version">
     <div className="pane-head">
       {showBack && <Link className="pane-back" to={`/bits/${bitId}`}>← {bitTitle}</Link>}
       <h2>{starred && <span className="star" aria-label="Starred">★ </span>}{versionTitle(version)}</h2>
-      <p className="meta">{versionKind(version)} · {wordCount(version.body)} word{wordCount(version.body) === 1 ? '' : 's'} · {sourceText(version)}</p>
+      <p className="meta">{versionKind(version)} · {wordCount(version.body)} word{wordCount(version.body) === 1 ? '' : 's'}{clip ? ` · ${formatClock(clip.durationMs)}` : ''} · {sourceText(version)}</p>
+      {clip && <div className="version-play">
+        <button type="button" className="play-clip" aria-pressed={clips.playingKey === version.id} onClick={() => void playClip()}>
+          {clips.playingKey === version.id ? '❚❚ Pause' : `▶ Play this telling · ${formatClock(clip.durationMs)}`}</button>
+        <audio ref={clips.audioRef} preload="none" />
+      </div>}
       <div className="version-links">
         <button type="button" className="link-button" aria-pressed={starred} onClick={() => void run(() => setStarredVersion(bitId, starred ? null : version.id))}>
           {starred ? '★ Starred' : '☆ Star'}</button>

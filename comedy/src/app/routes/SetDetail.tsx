@@ -7,6 +7,8 @@ import { deleteSet, fetchSet, getRecordingUrl } from '../lib/setsApi'
 import { splitScheduler } from '../lib/autoSplit'
 import { SplitStatus } from '../components/SplitStatus'
 import { SegmentReview } from '../components/SegmentReview'
+import { Transcription } from '../components/Transcription'
+import { useClipPlayer } from '../lib/useClipPlayer'
 
 export function SetDetail() {
   const { setId } = useParams()
@@ -18,10 +20,12 @@ export function SetDetail() {
   const [deleting, setDeleting] = useState(false)
   const [outlineVersion, setOutlineVersion] = useState(0)
   const reloadOutline = useCallback(() => setOutlineVersion(version => version + 1), [])
+  const [reloadKey, setReloadKey] = useState(0)
+  const reloadSet = useCallback(() => setReloadKey(key => key + 1), [])
+  const clips = useClipPlayer()
   useEffect(() => {
     let active = true
-    setSetRow(null)
-    setRecordingUrl('')
+    if (!reloadKey) { setSetRow(null); setRecordingUrl('') }
     setError('')
     if (setId) void fetchSet(setId).then(async result => {
       if (!active) return
@@ -35,7 +39,7 @@ export function SetDetail() {
       }
     }).catch((loadError: unknown) => { if (active) setError(String(loadError)) })
     return () => { active = false }
-  }, [setId])
+  }, [setId, reloadKey])
 
   async function removeSet() {
     if (!setId || !window.confirm('Delete this set and its uploaded audio? This cannot be undone.')) return
@@ -60,8 +64,12 @@ export function SetDetail() {
     </div>
     <aside className="set-detail-side">
     {setRow.recorder_share_url && <p><a href={setRow.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Google Recorder</a></p>}
-    {setRow.audio_path && <section><h2>Recording</h2><p>{setRow.audio_path}</p>{recordingUrl && <audio controls src={recordingUrl}>Your browser does not support audio playback.</audio>}</section>}
-    {setRow.transcript?.trim() && <SegmentReview key={outlineVersion} setId={setRow.id} transcript={setRow.transcript} highlightBitId={searchParams.get('bit')} onOutlineChanged={reloadOutline} />}
+    {setRow.audio_path && <section className="recording"><h2>Recording</h2>
+      <audio ref={clips.audioRef} controls src={recordingUrl || undefined} preload="metadata">Your browser does not support audio playback.</audio>
+      <Transcription key={`${setRow.id}-${setRow.transcribed_at ?? ''}`} setRow={setRow} onDone={reloadSet} /></section>}
+    {setRow.transcript?.trim() && <SegmentReview key={`${outlineVersion}-${setRow.transcribed_at ?? ''}`} setId={setRow.id} transcript={setRow.transcript} highlightBitId={searchParams.get('bit')} onOutlineChanged={reloadOutline}
+      words={setRow.transcript_words ?? null} playingKey={clips.playingKey}
+      onPlay={recordingUrl ? (key, startMs, endMs) => void clips.play(key, recordingUrl, startMs, endMs).catch((playError: unknown) => setError(String(playError))) : undefined} />}
     </aside>
   </article>
 }

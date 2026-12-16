@@ -5,6 +5,7 @@ import { cleanTitle } from '../lib/bits'
 import { createBit, fetchBits, fetchSetBits } from '../lib/bitsApi'
 import { confirmVersion, fetchVersionsForSet, saveSetSegments, type SetVersion } from '../lib/bitVersionsApi'
 import { splitScheduler } from '../lib/autoSplit'
+import { formatClock, rangeTime, sectionsIn, type WordTiming } from '../lib/timing'
 import {
   colourSlots, mergeWithNext, nudge, planSave, reassign, segmentsFromVersions, sentencesOf, splitAt, type Segment,
 } from '../lib/segments'
@@ -14,8 +15,9 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
 // The set's transcript as labelled stretches, one per bit, with the tools to correct the split:
 // relabel a stretch, move a boundary a sentence at a time, split a stretch, or merge two.
-export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChanged }: {
+export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChanged, words = null, onPlay, playingKey = null }: {
   setId: string; transcript: string; highlightBitId: string | null; onOutlineChanged: () => void
+  words?: WordTiming[] | null; onPlay?: (key: string, startMs: number, endMs?: number) => void; playingKey?: string | null
 }) {
   const [segments, setSegments] = useState<Segment[]>([])
   const [versions, setVersions] = useState<SetVersion[]>([])
@@ -130,6 +132,12 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
               {others.length > 0 && <optgroup label="Other bits">{others.map(bit => <option key={bit.id} value={bit.id}>{bit.title}</option>)}</optgroup>}
               <option value={NEW_BIT}>+ New bit…</option>
             </select>
+            {onPlay && (() => {
+              const time = rangeTime(words, segment.start, segment.end)
+              const key = `segment-${segment.start}`
+              return time && <button type="button" className="play-clip" aria-pressed={playingKey === key} onClick={() => onPlay(key, time.startMs, time.endMs)}>
+                {playingKey === key ? '❚❚' : '▶'} {formatClock(time.durationMs)}</button>
+            })()}
             {needsCheck && <span className="chip check">Check</span>}
             {needsCheck && segment.bitId && <button type="button" className="link-button" onClick={() => {
               const version = versionOf(segment.bitId!)
@@ -153,7 +161,15 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
                 : <button type="button" key={sentence.start} className="sentence" onClick={() => change(splitAt(transcript, segments, index, sentence.start))}>
                   {transcript.slice(sentence.start, sentence.end)}</button>)}
             </div>
-            : <p className="segment-text">{transcript.slice(segment.start, segment.end).trim()}</p>}
+            : words?.length && onPlay
+              ? <div className="segment-text timed">{sectionsIn(transcript, segment.start, segment.end).map(section => {
+                const time = rangeTime(words, section.start, section.end)
+                return <p key={section.start} className="segment-section">
+                  {time && <button type="button" className="section-time" onClick={() => onPlay(`section-${section.start}`, time.startMs)}
+                    aria-label={`Play from ${formatClock(time.startMs)}`}>{formatClock(time.startMs)}</button>}
+                  {transcript.slice(section.start, section.end).trim()}</p>
+              })}</div>
+              : <p className="segment-text">{transcript.slice(segment.start, segment.end).trim()}</p>}
           <p className="visually-hidden">{titleOf(segment.bitId)}</p>
         </article>
         {index < segments.length - 1 && <div className="segment-boundary" role="group" aria-label="Boundary between stretches">

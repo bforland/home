@@ -5,6 +5,7 @@ import type { SetKind, VenueRow } from '../lib/database'
 import { draftToSetPayload, validateSetDraft, type SetDraft } from '../lib/setForm'
 import { isLikelyRecorderInput } from '../lib/recorderLink'
 import { createSet, fetchVenues, findOrCreateVenueByName, updateSet, uploadRecording } from '../lib/setsApi'
+import { startTranscriptionQuietly } from '../lib/transcribeApi'
 
 interface SetFormProps {
   initialDraft: SetDraft
@@ -59,6 +60,8 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
       if (audioFile) {
         const uploadedPath = await uploadRecording(savedSetId.current, audioFile, audioPath)
         await updateSet(savedSetId.current, { audio_path: uploadedPath })
+        // New audio and nothing typed or shared: have Gemini write the transcript.
+        if (!draft.transcript.trim()) await startTranscriptionQuietly(savedSetId.current)
       }
       await onSaved?.()
       navigate(`/sets/${savedSetId.current}`)

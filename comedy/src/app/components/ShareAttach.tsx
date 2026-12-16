@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { fetchRecentSets, type RecentSet, updateSet, uploadRecording } from '../lib/setsApi'
 import { listPieces, matchSets, type SetMatch, type SharedPrefill, setName, whenLabel } from '../lib/shareMatch'
 import { clearPendingShare } from '../lib/sharedStore'
+import { startTranscriptionQuietly } from '../lib/transcribeApi'
 
 // Offers the logged sets this share could belong to, so one tap fills in the missing pieces.
 // Pieces a set already has are kept as they are.
@@ -30,6 +31,7 @@ export function ShareAttach({ share }: { share: SharedPrefill }) {
       if (adds.includes('transcript') && share.transcript) payload.transcript = share.transcript
       if (adds.includes('audio') && share.audio) payload.audio_path = await uploadRecording(set.id, share.audio, set.audio_path)
       await updateSet(set.id, payload)
+      if (payload.audio_path && !set.transcript?.trim() && !payload.transcript) await startTranscriptionQuietly(set.id)
       await clearPendingShare()
       navigate(`/sets/${set.id}`)
     } catch (attachError) {

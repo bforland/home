@@ -74,6 +74,10 @@ export interface SetRow {
   bits_split_hash?: string | null
   bits_split_at?: string | null
   bits_split_error?: string | null
+  transcript_words?: [number, number, number, number][] | null
+  transcribe_status?: 'running' | 'failed' | null
+  transcribe_error?: string | null
+  transcribed_at?: string | null
   venue?: VenueRow | null
   listing?: Pick<ListingRow, 'title' | 'source_url'> | null
 }

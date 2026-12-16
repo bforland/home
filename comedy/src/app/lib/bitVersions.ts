@@ -9,6 +9,8 @@ export interface VersionSet {
   recorder_share_url: string | null
   venue: { name: string } | null
   listing: { title: string } | null
+  audio_path?: string | null
+  transcript_words?: [number, number, number, number][] | null
 }
 
 export interface BitVersionRow {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { formatClock, spansTime } from '../lib/timing'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { buildBitTree, cleanTitle, type BitRow, type BitTreeNode, type BitUsageRow, type BitWithUsage } from '../lib/bits'
 import { createBit, deleteBit, fetchBits, renameBit } from '../lib/bitsApi'
@@ -163,7 +164,8 @@ function SubBits({ parent, children, onChanged }: { parent: BitWithUsage; childr
 }
 
 function VersionRow({ bitId, version, versions, selected, starred }: { bitId: string; version: BitVersionRow; versions: BitVersionRow[]; selected: boolean; starred: boolean }) {
-  const notes = [versionPlace(version), version.set && version.source === 'manual' && 'edited'].filter(Boolean).join(' · ')
+  const clip = version.set?.audio_path ? spansTime(version.set.transcript_words, version.spans) : null
+  const notes = [versionPlace(version), clip && formatClock(clip.durationMs), version.set && version.source === 'manual' && 'edited'].filter(Boolean).join(' · ')
   return <li><Link className={`ws-item${selected ? ' selected' : ''}${starred ? ' starred' : ''}`} to={`/bits/${bitId}/${version.id}`} aria-current={selected ? 'page' : undefined}>
     <span className="v-row"><strong>{starred && <span className="star" aria-label="Starred">★ </span>}{versionDate(version)}</strong>
       <span className="v-chips">{version.needs_review && <span className="chip check">Check</span>}<span className={`chip${version.set ? '' : ' draft'}`}>{versionKind(version)}</span></span></span>
