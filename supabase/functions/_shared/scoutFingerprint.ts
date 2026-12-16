@@ -25,6 +25,7 @@ export function normalizeTitle(title: string): string {
 
 export interface FingerprintInput {
   title: string
+  type?: string
   submission_url?: string | null
   source_urls?: string[]
   event_start?: string | null
@@ -42,7 +43,12 @@ function eventYear(input: FingerprintInput): string {
   return 'unknown'
 }
 
+// Ongoing things (a weekly show, a producer, a club) are the same opportunity whatever date the
+// scout saw next, so their key ignores dates.
+const ONGOING_TYPES = new Set(['recurring_show', 'producer', 'booking'])
+
 export function computeFingerprint(input: FingerprintInput): string {
   const url = input.submission_url || input.source_urls?.[0] || ''
-  return `${registrableDomain(url)}|${normalizeTitle(input.title)}|${eventYear(input)}`
+  const period = input.type && ONGOING_TYPES.has(input.type) ? 'ongoing' : eventYear(input)
+  return `${registrableDomain(url)}|${normalizeTitle(input.title)}|${period}`
 }

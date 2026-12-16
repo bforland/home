@@ -34,4 +34,10 @@ describe('computeFingerprint', () => {
     expect(computeFingerprint({ title: 'Fest', submission_url: 'https://a.com/', deadline: '2027-01-02' })).toBe('a.com|fest|2027')
     expect(computeFingerprint({ title: 'Fest', submission_url: 'https://a.com/' })).toBe('a.com|fest|unknown')
   })
+  it('ignores dates for ongoing shows, producers and clubs', () => {
+    const show = { title: 'The Hai Comedy Show', type: 'recurring_show', submission_url: 'https://www.eventbrite.com/e/the-hai-comedy-show-1' }
+    expect(computeFingerprint({ ...show, event_start: '2026-12-20' })).toBe('eventbrite.com|hai comedy show|ongoing')
+    expect(computeFingerprint({ ...show, event_start: '2027-01-17' })).toBe(computeFingerprint({ ...show, event_start: '2026-12-20' }))
+    expect(computeFingerprint({ ...show, type: 'festival', event_start: '2027-01-17' })).toBe('eventbrite.com|hai comedy show|2027')
+  })
 })

@@ -1,6 +1,8 @@
 // Strict validation for save_opportunities. The JSON schema below is what the agent sees;
 // validateOpportunity enforces the same rules again in code.
-export const OPPORTUNITY_TYPES = ['festival', 'contest', 'showcase', 'booking', 'college', 'branded_open_call', 'other'] as const
+export const OPPORTUNITY_TYPES = ['festival', 'contest', 'recurring_show', 'producer', 'showcase', 'booking', 'college', 'branded_open_call', 'other'] as const
+export const CONTACT_METHODS = ['email', 'instagram', 'form', 'website', 'facebook', 'phone', 'in_person', 'other'] as const
+export type ContactMethod = typeof CONTACT_METHODS[number]
 export const DRAFT_KINDS = ['pitch_email', 'application_cheat_sheet'] as const
 export type OpportunityType = typeof OPPORTUNITY_TYPES[number]
 export type DraftKind = typeof DRAFT_KINDS[number]
@@ -28,6 +30,12 @@ export interface OpportunityInput {
   calendar_conflict: boolean
   draft_kind: DraftKind
   draft: string
+  contact_name: string | null
+  contact_role: string | null
+  contact_method: ContactMethod | null
+  contact_detail: string | null
+  how_to_get_booked: string | null
+  recurrence: string | null
 }
 
 const dateSchema = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'ISO date, YYYY-MM-DD' }
@@ -40,7 +48,10 @@ export const opportunityJsonSchema = {
   properties: {
     title: { type: 'string', minLength: 1, maxLength: 200 },
     organizer: { type: 'string', maxLength: 200 },
-    type: { type: 'string', enum: OPPORTUNITY_TYPES },
+    type: {
+      type: 'string', enum: OPPORTUNITY_TYPES,
+      description: 'festival: multi-day festival. contest: competition. recurring_show: an ongoing indie show (weekly, monthly...) with a booked lineup. producer: a person or company producing several shows. showcase: one-off or industry showcase. booking: a club or theater that books comics. college: college circuit. branded_open_call: a brand or network open call.',
+    },
     location: { type: 'string', maxLength: 200 },
     event_start: dateSchema,
     event_end: dateSchema,
@@ -64,6 +75,12 @@ export const opportunityJsonSchema = {
     calendar_conflict: { type: 'boolean' },
     draft_kind: { type: 'string', enum: DRAFT_KINDS },
     draft: { type: 'string', minLength: 1, maxLength: 6000 },
+    contact_name: { type: 'string', maxLength: 200, description: 'Best person to reach: the producer, host or booker' },
+    contact_role: { type: 'string', maxLength: 200, description: 'e.g. "Producer and host", "Talent buyer"' },
+    contact_method: { type: 'string', enum: CONTACT_METHODS, description: 'How to reach them' },
+    contact_detail: { type: 'string', maxLength: 300, description: 'Email address, @handle or URL for that method, exactly as published' },
+    how_to_get_booked: { type: 'string', maxLength: 1000, description: 'What the show says (or what you found) about getting booked, e.g. "DM a 5-min clip", "Hosts book from their mic"' },
+    recurrence: { type: 'string', maxLength: 200, description: 'For recurring shows: when it runs, e.g. "Every 2nd Thursday, 8 pm"' },
   },
 } as const
 
@@ -213,6 +230,12 @@ export function validateOpportunity(raw: unknown): Result<OpportunityInput> {
   if (raw.calendar_conflict !== undefined && typeof raw.calendar_conflict !== 'boolean') return fail('calendar_conflict must be a boolean')
   if (typeof raw.draft_kind !== 'string' || !(DRAFT_KINDS as readonly string[]).includes(raw.draft_kind)) return fail(`draft_kind must be one of ${DRAFT_KINDS.join(', ')}`)
   const draft = text(raw.draft, 'draft', 6000, true); if (!draft.ok) return draft
+  const contactName = text(raw.contact_name, 'contact_name', 200); if (!contactName.ok) return contactName
+  const contactRole = text(raw.contact_role, 'contact_role', 200); if (!contactRole.ok) return contactRole
+  if (raw.contact_method !== undefined && raw.contact_method !== null && (typeof raw.contact_method !== 'string' || !(CONTACT_METHODS as readonly string[]).includes(raw.contact_method))) return fail(`contact_method must be one of ${CONTACT_METHODS.join(', ')}`)
+  const contactDetail = text(raw.contact_detail, 'contact_detail', 300); if (!contactDetail.ok) return contactDetail
+  const howToGetBooked = text(raw.how_to_get_booked, 'how_to_get_booked', 1000); if (!howToGetBooked.ok) return howToGetBooked
+  const recurrence = text(raw.recurrence, 'recurrence', 200); if (!recurrence.ok) return recurrence
 
   return {
     ok: true,
@@ -223,6 +246,8 @@ export function validateOpportunity(raw: unknown): Result<OpportunityInput> {
       submission_url: submissionUrl, source_urls: sourceUrls, fit_score: raw.fit_score,
       fit_reasons: fitReasons.value, recommended_tape_id: recommendedTapeId, missing_assets: missingAssets.value,
       calendar_conflict: raw.calendar_conflict === true, draft_kind: raw.draft_kind as DraftKind, draft: draft.value as string,
+      contact_name: contactName.value, contact_role: contactRole.value, contact_method: (raw.contact_method ?? null) as ContactMethod | null,
+      contact_detail: contactDetail.value, how_to_get_booked: howToGetBooked.value, recurrence: recurrence.value,
     },
   }
 }

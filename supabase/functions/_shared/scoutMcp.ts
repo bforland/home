@@ -48,7 +48,7 @@ const tools = [
   },
   {
     name: 'save_opportunities',
-    description: 'Save up to 25 verified opportunities with fit scores and drafts. New ones are added; known ones are updated unless the comedian already acted on them. Nothing is submitted anywhere. Call once at the end with a summary, even if the list is empty.',
+    description: 'Save up to 25 verified opportunities per call with fit scores, contacts and drafts. Call it as often as you like during a run to save in batches; put the run summary on the last call, and call it at least once even if the list is empty. New ones are added; known ones are updated unless the comedian already acted on them. Nothing is submitted anywhere.',
     inputSchema: saveOpportunitiesInputSchema,
   },
 ]
@@ -89,6 +89,8 @@ function factualFields(input: OpportunityInput) {
     fit_score: input.fit_score, fit_reasons: input.fit_reasons, recommended_tape_id: input.recommended_tape_id,
     missing_assets: input.missing_assets, calendar_conflict: input.calendar_conflict,
     draft_kind: input.draft_kind, draft: input.draft,
+    contact_name: input.contact_name, contact_role: input.contact_role, contact_method: input.contact_method,
+    contact_detail: input.contact_detail, how_to_get_booked: input.how_to_get_booked, recurrence: input.recurrence,
   }
 }
 

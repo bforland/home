@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deadlineCountdown, inTab, sortOpportunities } from './opportunities'
+import { contactLink, deadlineCountdown, inTab, sortOpportunities } from './opportunities'
 
 describe('sortOpportunities', () => {
   it('orders by deadline, nulls last, then fit score', () => {
@@ -39,5 +39,18 @@ describe('inTab', () => {
     expect(inTab({ status: 'dismissed' }, 'archive')).toBe(true)
     expect(inTab({ status: 'accepted' }, 'applied')).toBe(true)
     expect(inTab({ status: 'new' }, 'interested')).toBe(false)
+  })
+})
+
+describe('contactLink', () => {
+  it('links emails, Instagram handles and https pages', () => {
+    expect(contactLink('email', 'book@show.example')).toEqual({ label: 'Email: book@show.example', href: 'mailto:book@show.example' })
+    expect(contactLink('instagram', '@rotatingtapcomedy')).toEqual({ label: 'Instagram: @rotatingtapcomedy', href: 'https://www.instagram.com/rotatingtapcomedy/' })
+    expect(contactLink('form', 'https://comiccents.com/contact')).toEqual({ label: 'Contact form: https://comiccents.com/contact', href: 'https://comiccents.com/contact' })
+  })
+  it('shows anything else as plain text', () => {
+    expect(contactLink('in_person', 'Talk to the host after the Tuesday mic')?.href).toBeNull()
+    expect(contactLink('website', 'javascript:alert(1)')?.href).toBeNull()
+    expect(contactLink('email', null)).toBeNull()
   })
 })

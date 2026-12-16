@@ -35,10 +35,23 @@ describe('validateOpportunity', () => {
     ['unknown requirement key', { tape_requirements: { minutes: 5, loud: true } }, /unknown key/],
     ['no urls', { submission_url: undefined }, /submission_url or/],
     ['long title', { title: 'x'.repeat(201) }, /title/],
+    ['bad contact method', { contact_method: 'carrier pigeon' }, /contact_method/],
+    ['long contact detail', { contact_detail: 'x'.repeat(301) }, /contact_detail/],
+    ['long recurrence', { recurrence: 'x'.repeat(201) }, /recurrence/],
   ])('rejects %s', (_name, patch, message) => {
     const result = validateOpportunity({ ...valid(), ...patch })
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.message).toMatch(message)
+  })
+  it('accepts a recurring show with a contact and no deadline', () => {
+    const result = validateOpportunity({
+      ...valid(), type: 'recurring_show', draft_kind: 'pitch_email', recurrence: 'Every 2nd Thursday, 8 pm',
+      contact_name: ' Sam Host ', contact_role: 'Producer', contact_method: 'instagram', contact_detail: '@samhostcomedy', how_to_get_booked: 'DM a 5-minute clip',
+    })
+    expect(result).toMatchObject({ ok: true, value: { type: 'recurring_show', contact_name: 'Sam Host', contact_method: 'instagram', recurrence: 'Every 2nd Thursday, 8 pm', deadline: null } })
+  })
+  it('defaults contact fields to null', () => {
+    expect(validateOpportunity(valid())).toMatchObject({ ok: true, value: { contact_name: null, contact_method: null, how_to_get_booked: null, recurrence: null } })
   })
   it('accepts a source url instead of a submission url', () => {
     expect(validateOpportunity({ ...valid(), submission_url: undefined, source_urls: ['https://a.example/'] }).ok).toBe(true)

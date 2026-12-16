@@ -76,7 +76,8 @@ export interface SetRow {
 }
 
 export type MaterialRating = 'clean' | 'mostly_clean' | 'dirty'
-export type OpportunityType = 'festival' | 'contest' | 'showcase' | 'booking' | 'college' | 'branded_open_call' | 'other'
+export type OpportunityType = 'festival' | 'contest' | 'recurring_show' | 'producer' | 'showcase' | 'booking' | 'college' | 'branded_open_call' | 'other'
+export type ContactMethod = 'email' | 'instagram' | 'form' | 'website' | 'facebook' | 'phone' | 'in_person' | 'other'
 export type OpportunityStatus = 'new' | 'interested' | 'dismissed' | 'applied' | 'accepted' | 'rejected' | 'expired'
 export type SubmissionResult = 'pending' | 'accepted' | 'rejected' | 'no_response'
 
@@ -132,6 +133,12 @@ export interface OpportunityRow {
   calendar_conflict: boolean
   draft_kind: 'pitch_email' | 'application_cheat_sheet' | null
   draft: string | null
+  contact_name: string | null
+  contact_role: string | null
+  contact_method: ContactMethod | null
+  contact_detail: string | null
+  how_to_get_booked: string | null
+  recurrence: string | null
   status: OpportunityStatus
   dismiss_reason: string | null
   created_at: string

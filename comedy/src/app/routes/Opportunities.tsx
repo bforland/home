@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import type { OpportunityRow, ScoutRunRow, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
+import type { OpportunityRow, OpportunityType, ScoutRunRow, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
 import {
-  deadlineCountdown, dismissReasons, inTab, localToday, opportunityTabs, sortOpportunities, type OpportunityTab,
+  categoryChip, contactLink, deadlineCountdown, dismissReasons, inTab, isOngoing, localToday, opportunityCategories, opportunityTabs, sortOpportunities, type OpportunityTab,
 } from '../lib/opportunities'
 import { describeLoadError } from '../lib/loadError'
 import {
@@ -82,11 +82,19 @@ function OpportunityCard({ opportunity, tapes, today, onChanged }: { opportunity
     try { await navigator.clipboard.writeText(opportunity.draft ?? ''); setCopied(true) } catch { setError('Could not copy. Select the draft text and copy it manually.') }
   }
   const active = opportunity.status === 'new' || opportunity.status === 'interested'
+  const ongoing = isOngoing(opportunity.type) && !opportunity.deadline
+  const contact = contactLink(opportunity.contact_method, opportunity.contact_detail)
+  const contactPerson = [opportunity.contact_name, opportunity.contact_role].filter(Boolean).join(', ')
   return <article className="panel opportunity-card">
     <h2>{opportunity.title}</h2>
-    <p><span className="kind-chip">{opportunity.type.replaceAll('_', ' ')}</span> {[opportunity.organizer, opportunity.location].filter(Boolean).join(' · ')}</p>
-    <p>{formatDates(opportunity)} · Fee: {opportunity.fee_usd === null ? 'unknown' : opportunity.fee_usd === 0 ? 'free' : `$${opportunity.fee_usd}`}</p>
-    <p className={countdown.urgent ? 'deadline urgent' : 'deadline'}>Deadline {opportunity.deadline ?? '—'}: {countdown.text}</p>
+    <p><span className="kind-chip">{categoryChip(opportunity.type)}</span> {[opportunity.organizer, opportunity.location].filter(Boolean).join(' · ')}</p>
+    {ongoing
+      ? <p>{opportunity.recurrence ?? 'Ongoing'}{opportunity.fee_usd ? ` · Fee: $${opportunity.fee_usd}` : ''}</p>
+      : <><p>{formatDates(opportunity)} · Fee: {opportunity.fee_usd === null ? 'unknown' : opportunity.fee_usd === 0 ? 'free' : `$${opportunity.fee_usd}`}</p>
+        <p className={countdown.urgent ? 'deadline urgent' : 'deadline'}>Deadline {opportunity.deadline ?? '—'}: {countdown.text}</p></>}
+    {(contactPerson || contact) && <p className="opportunity-contact"><strong>Contact:</strong> {contactPerson}{contactPerson && contact && ' · '}
+      {contact && (contact.href ? <a href={contact.href} target="_blank" rel="noreferrer">{contact.label}</a> : contact.label)}</p>}
+    {opportunity.how_to_get_booked && <p><strong>How to get booked:</strong> {opportunity.how_to_get_booked}</p>}
     {opportunity.fit_score !== null && <p><strong>Fit {opportunity.fit_score}/100</strong></p>}
     {opportunity.fit_reasons.length > 0 && <ul>{opportunity.fit_reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
     {opportunity.missing_assets.length > 0 && <p>Missing: {opportunity.missing_assets.join('; ')}</p>}
@@ -124,6 +132,7 @@ export function Opportunities() {
   const [run, setRun] = useState<ScoutRunRow | null>(null)
   const [profileMissing, setProfileMissing] = useState(false)
   const [tab, setTab] = useState<OpportunityTab>('new')
+  const [category, setCategory] = useState<OpportunityType | 'all'>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -136,8 +145,10 @@ export function Opportunities() {
   useEffect(() => { void load() }, [])
 
   const today = localToday()
-  const counts = Object.fromEntries(opportunityTabs.map(entry => [entry.id, opportunities.filter(row => inTab(row, entry.id)).length]))
-  const visible = sortOpportunities(opportunities.filter(row => inTab(row, tab)))
+  const inCategory = opportunities.filter(row => category === 'all' || row.type === category)
+  const counts = Object.fromEntries(opportunityTabs.map(entry => [entry.id, inCategory.filter(row => inTab(row, entry.id)).length]))
+  const visible = sortOpportunities(inCategory.filter(row => inTab(row, tab)))
+  const categoryCounts = new Map(opportunityCategories.map(entry => [entry.type, opportunities.filter(row => row.type === entry.type && inTab(row, tab)).length]))
   return <section><h1>Opportunities</h1>
     {profileMissing && !loading && <p role="note" className="panel">Fill in your profile so the scout can match opportunities. <Link to="/profile">Open profile</Link></p>}
     <p className="scout-run">{run
@@ -145,6 +156,11 @@ export function Opportunities() {
       : <>The scout hasn't run yet · </>}<Link to="/scout-log">Scout log</Link></p>
     <div role="tablist" aria-label="Opportunity status" className="actions">{opportunityTabs.map(entry =>
       <button role="tab" key={entry.id} aria-selected={tab === entry.id} aria-pressed={tab === entry.id} onClick={() => setTab(entry.id)}>{entry.label} ({counts[entry.id]})</button>)}</div>
+    <label className="category-filter">Category<select value={category} onChange={event => setCategory(event.target.value as OpportunityType | 'all')}>
+      <option value="all">All categories</option>
+      {opportunityCategories.filter(entry => entry.type === category || (categoryCounts.get(entry.type) ?? 0) > 0).map(entry =>
+        <option key={entry.type} value={entry.type}>{entry.label} ({categoryCounts.get(entry.type) ?? 0})</option>)}
+    </select></label>
     {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
     {!loading && !error && visible.length === 0 && <p>Nothing here.</p>}
     {visible.map(row => <OpportunityCard key={row.id} opportunity={row} tapes={tapes} today={today} onChanged={() => void load()} />)}
