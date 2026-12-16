@@ -12,8 +12,8 @@ budget:
   max_list_cost:
     amount: "600"
     currency: USD
-# Turn the schedule on only after manual runs look right (Mondays and Thursdays, 06:47 Denver):
-# schedule: {type: cron, expression: "47 6 * * 1,4", timezone: America/Denver}
+# Mondays, 06:47 Denver.
+schedule: {type: cron, expression: "47 6 * * 1", timezone: America/Denver}
 ---
 
 Run this week's opportunity scout.
