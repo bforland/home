@@ -1,7 +1,13 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { buildBitTree, cleanTitle, type BitRow, type BitUsageRow, type BitWithUsage } from '../lib/bits'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
+import { buildBitTree, cleanTitle, type BitRow, type BitTreeNode, type BitUsageRow, type BitWithUsage } from '../lib/bits'
 import { createBit, deleteBit, fetchBits, renameBit } from '../lib/bitsApi'
 import { describeLoadError } from '../lib/loadError'
+import { changeSummary, orderVersions, previousVersion, versionDate, versionKind, versionPlace, type BitVersionRow } from '../lib/bitVersions'
+import { fetchVersionsForBit } from '../lib/bitVersionsApi'
+import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
+import { BitVersionPane } from '../components/BitVersionPane'
+import { NewVersionForm } from '../components/NewVersionForm'
 
 const lastRun = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null
 const usageText = (bit: BitWithUsage) => bit.times_run === 0 ? 'Not run yet' : `${bit.times_run} set${bit.times_run === 1 ? '' : 's'} · last ${lastRun(bit.last_run_at)}`
@@ -61,57 +67,210 @@ function SubBitAdd({ parentId, autoFocus, onAdded }: { parentId: string; autoFoc
   </form>
 }
 
-export function Bits() {
-  const [bits, setBits] = useState<BitRow[]>([])
-  const [usage, setUsage] = useState<BitUsageRow[]>([])
-  const [query, setQuery] = useState('')
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
-  const [newTitle, setNewTitle] = useState('')
-  const [loading, setLoading] = useState(true)
+const shortDay = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
+
+export function bitMeta(bit: BitWithUsage) {
+  const drafts = bit.draft_count ?? 0
+  const parts = [bit.times_run > 0 && `Run ${bit.times_run}×`, drafts > 0 && `${drafts} draft${drafts === 1 ? '' : 's'}`,
+    bit.times_run > 0 ? `last ${shortDay(bit.last_run_at)}` : 'never run'].filter(Boolean)
+  return parts.join(' · ')
+}
+
+// Rename or delete the selected bit, from the top of its versions.
+function BitHeader({ bit, subBitCount, onChanged, onDeleted }: { bit: BitWithUsage; subBitCount: number; onChanged: () => void; onDeleted: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const [title, setTitle] = useState(bit.title)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState('')
-
-  async function load() {
-    try { const result = await fetchBits(); setBits(result.bits); setUsage(result.usage); setError('') }
-    catch (loadError) { setError(describeLoadError(loadError)) } finally { setLoading(false) }
+  useEffect(() => { setEditing(false); setConfirmDelete(false); setError(''); setTitle(bit.title) }, [bit.id, bit.title])
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    const cleaned = cleanTitle(title)
+    if (!cleaned) { setError('A bit needs a name.'); return }
+    try { if (cleaned !== bit.title) await renameBit(bit.id, cleaned); setEditing(false); setError(''); onChanged() }
+    catch (saveError) { setError(saveError instanceof Error ? saveError.message : String(saveError)) }
   }
-  useEffect(() => { void load() }, [])
+  async function remove() {
+    try { await deleteBit(bit.id); onDeleted() } catch (deleteError) { setError(String(deleteError)) }
+  }
+  if (!editing) return <div className="bit-header">
+    <h2>{bit.title}</h2>
+    <button type="button" className="link-button" onClick={() => setEditing(true)}>Rename or delete</button>
+  </div>
+  const warning = [bit.times_run > 0 && `it comes off ${bit.times_run} set${bit.times_run === 1 ? '' : 's'}`,
+    subBitCount > 0 && `its ${subBitCount} sub-bit${subBitCount === 1 ? '' : 's'} go too`, 'every version of it is deleted'].filter(Boolean).join(', ')
+  return <form className="bit-item editing" onSubmit={save} noValidate>
+    <label className="visually-hidden" htmlFor={`bit-header-${bit.id}`}>Bit name</label>
+    <input id={`bit-header-${bit.id}`} value={title} maxLength={200} autoFocus onChange={event => setTitle(event.target.value)} />
+    <div className="actions">
+      <button type="submit">Save</button><button type="button" onClick={() => { setEditing(false); setConfirmDelete(false); setError('') }}>Cancel</button>
+      {confirmDelete
+        ? <button type="button" className="danger" onClick={() => void remove()}>Delete for good</button>
+        : <button type="button" onClick={() => setConfirmDelete(true)}>Delete</button>}
+    </div>
+    {confirmDelete && <p role="note">Deleting it means {warning}.</p>}
+    {error && <p role="alert">{error}</p>}
+  </form>
+}
 
+function BitsPane({ tree, bits, query, setQuery, selectedId, onAdded, loading, error }: {
+  tree: BitTreeNode[]; bits: BitRow[]; query: string; setQuery: (query: string) => void; selectedId: string | undefined
+  onAdded: (bitId: string | null) => Promise<void>; loading: boolean; error: string
+}) {
+  const [newTitle, setNewTitle] = useState('')
+  const [addError, setAddError] = useState('')
   async function add(event: FormEvent) {
     event.preventDefault()
     const title = cleanTitle(newTitle)
     if (!title) return
-    try { await createBit(title); setNewTitle(''); await load() }
-    catch (addError) { setError(addError instanceof Error ? addError.message : String(addError)) }
+    try { await createBit(title); setNewTitle(''); setAddError(''); await onAdded(title) }
+    catch (createError) { setAddError(createError instanceof Error ? createError.message : String(createError)) }
   }
+  return <section className="pane bits-pane" aria-labelledby="bits-heading">
+    <div className="pane-head">
+      <h1 id="bits-heading">Bits</h1>
+      <label className="visually-hidden" htmlFor="bit-search">Search bits</label>
+      <input id="bit-search" type="search" value={query} placeholder="Search bits" onChange={event => setQuery(event.target.value)} />
+      <form className="bit-add-form" onSubmit={add} noValidate>
+        <label className="visually-hidden" htmlFor="bit-new">New bit</label>
+        <input id="bit-new" value={newTitle} maxLength={200} placeholder="+ New bit" enterKeyHint="done" onChange={event => setNewTitle(event.target.value)} />
+        {cleanTitle(newTitle) && <button type="submit">Add</button>}
+      </form>
+      {addError && <p role="alert">{addError}</p>}
+    </div>
+    <div className="pane-body">
+      {loading && <p className="pane-empty" role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
+      {!loading && !error && bits.length === 0 && <p className="pane-empty">No bits yet. Open a set and add the bits you ran, or add one above.</p>}
+      {!loading && bits.length > 0 && tree.length === 0 && <p className="pane-empty">No bits match "{query}".</p>}
+      <ul className="ws-list">{tree.map(node => <li key={node.id}>
+        <NavLink className={`ws-item${node.id === selectedId ? ' selected' : ''}`} to={`/bits/${node.id}`}>
+          <strong>{node.title}</strong><small>{bitMeta(node)}</small>
+        </NavLink>
+        {(node.id === selectedId || query.trim() !== '') && node.children.length > 0 && <ul className="ws-sub">
+          {node.children.map(child => <li key={child.id}>{child.title}</li>)}
+        </ul>}
+      </li>)}</ul>
+    </div>
+  </section>
+}
+
+function SubBits({ parent, children, onChanged }: { parent: BitWithUsage; children: BitWithUsage[]; onChanged: () => Promise<void> }) {
+  return <details className="sub-bits">
+    <summary>{children.length === 0 ? 'Sub-bits' : `${children.length} sub-bit${children.length === 1 ? '' : 's'}`}</summary>
+    <ul className="bit-tree-children">{children.map(child => <li key={child.id}><BitItem bit={child} onChanged={() => void onChanged()} /></li>)}
+      <li><SubBitAdd parentId={parent.id} autoFocus={false} onAdded={onChanged} /></li></ul>
+  </details>
+}
+
+function VersionRow({ bitId, version, versions, selected, starred }: { bitId: string; version: BitVersionRow; versions: BitVersionRow[]; selected: boolean; starred: boolean }) {
+  const notes = [versionPlace(version), version.set && version.source === 'manual' && 'edited'].filter(Boolean).join(' · ')
+  return <li><Link className={`ws-item${selected ? ' selected' : ''}${starred ? ' starred' : ''}`} to={`/bits/${bitId}/${version.id}`} aria-current={selected ? 'page' : undefined}>
+    <span className="v-row"><strong>{starred && <span className="star" aria-label="Starred">★ </span>}{versionDate(version)}</strong>
+      <span className="v-chips">{version.needs_review && <span className="chip check">Check</span>}<span className={`chip${version.set ? '' : ' draft'}`}>{versionKind(version)}</span></span></span>
+    <small>{notes}</small>
+    <span className="delta">{starred ? 'Starred version' : changeSummary(version, previousVersion(versions, version))}</span>
+  </Link></li>
+}
+
+function VersionsPane({ bit, children, versions, loading, selectedVersionId, starredId, showBack, onChanged, onDeleted }: {
+  bit: BitWithUsage & { draft_count?: number }; children: BitWithUsage[]; versions: BitVersionRow[]; loading: boolean
+  selectedVersionId: string | undefined; starredId: string | null; showBack: boolean; onChanged: () => Promise<void>; onDeleted: () => void
+}) {
+  const { starred, others } = orderVersions(versions, starredId)
+  const performances = versions.filter(version => version.set_id).length
+  const drafts = versions.length - performances
+  const firstRun = [...versions].filter(version => version.set_id).sort((left, right) => left.written_on.localeCompare(right.written_on))[0]
+  const meta = [`${performances} performance${performances === 1 ? '' : 's'}`, drafts > 0 && `${drafts} draft${drafts === 1 ? '' : 's'}`,
+    firstRun && `first run ${versionDate(firstRun)}`].filter(Boolean).join(' · ')
+  return <section className="pane versions-pane" aria-label={`Versions of ${bit.title}`}>
+    <div className="pane-head">
+      {showBack && <Link className="pane-back" to="/bits">← Bits</Link>}
+      <BitHeader bit={bit} subBitCount={children.length} onChanged={() => void onChanged()} onDeleted={onDeleted} />
+      <p className="meta">{loading ? 'Loading versions…' : meta}</p>
+      <SubBits parent={bit} children={children} onChanged={onChanged} />
+      <Link className="button-link" to={`/bits/${bit.id}/new`}>+ New version</Link>
+    </div>
+    <div className="pane-body">
+      {!loading && versions.length === 0 && <p className="pane-empty">No versions yet. They appear here when a set with a transcript includes this bit, or add one by hand.</p>}
+      <ul className="ws-list">
+        {starred && <VersionRow bitId={bit.id} version={starred} versions={versions} selected={starred.id === selectedVersionId} starred />}
+        {starred && others.length > 0 && <li className="ws-divider" aria-hidden="true">All versions</li>}
+        {others.map(version => <VersionRow key={version.id} bitId={bit.id} version={version} versions={versions} selected={version.id === selectedVersionId} starred={false} />)}
+      </ul>
+    </div>
+  </section>
+}
+
+export function Bits() {
+  const { bitId, versionId } = useParams()
+  const navigate = useNavigate()
+  const wide = useMediaQuery(WIDE_QUERY)
+  const [bits, setBits] = useState<BitRow[]>([])
+  const [usage, setUsage] = useState<BitUsageRow[]>([])
+  const [query, setQuery] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [versions, setVersions] = useState<BitVersionRow[]>([])
+  const [versionsFor, setVersionsFor] = useState<string | null>(null)
+  const [versionsError, setVersionsError] = useState('')
+
+  const loadBits = useCallback(async () => {
+    try { const result = await fetchBits(); setBits(result.bits); setUsage(result.usage); setError('') }
+    catch (loadError) { setError(describeLoadError(loadError)) } finally { setLoading(false) }
+  }, [])
+  const loadVersions = useCallback(async (id: string) => {
+    try { const rows = await fetchVersionsForBit(id); setVersions(rows); setVersionsFor(id); setVersionsError('') }
+    catch (loadError) { setVersionsError(describeLoadError(loadError)) }
+  }, [])
+  useEffect(() => { void loadBits() }, [loadBits])
+  useEffect(() => { if (bitId) void loadVersions(bitId) }, [bitId, loadVersions])
 
   const tree = buildBitTree(bits, usage, query)
-  // Collapsed by default; a search opens everything it matched so the hits are visible.
-  const isOpen = (bitId: string) => query.trim() !== '' || expanded.has(bitId)
-  const toggle = (bitId: string) => setExpanded(current => {
-    const next = new Set(current)
-    if (next.has(bitId)) next.delete(bitId); else next.add(bitId)
-    return next
-  })
-  const topLevelCount = bits.filter(bit => !bit.parent_id).length
-  return <section><h1>Bits</h1>
-    <p className="bits-intro">Every bit and sub-bit you've added to a set, most recently run first. Tap one to rename or delete it, or open it to add sub-bits.</p>
-    <form className="bit-add-form" onSubmit={add} noValidate>
-      <label>New bit<input value={newTitle} maxLength={200} onChange={event => setNewTitle(event.target.value)} placeholder="Name it" /></label>
-      <button type="submit" disabled={!cleanTitle(newTitle)}>Add</button>
-    </form>
-    {topLevelCount > 5 && <label>Search bits<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>}
-    {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
-    {!loading && !error && bits.length === 0 && <p>No bits yet. Open a set and add the bits you ran, or add one above.</p>}
-    {!loading && bits.length > 0 && tree.length === 0 && <p>No bits match "{query}".</p>}
-    <ul className="bit-tree">{tree.map(node => <li key={node.id}>
-      <BitItem bit={node} subBitCount={bits.filter(bit => bit.parent_id === node.id).length} onChanged={() => void load()}
-        toggle={<button type="button" className="sub-bit-toggle" aria-expanded={isOpen(node.id)} aria-controls={`sub-bits-${node.id}`}
-          onClick={() => toggle(node.id)}>{node.children.length > 0
-            ? <><span aria-hidden="true">{isOpen(node.id) ? '▾' : '▸'}</span> {node.children.length} sub-bit{node.children.length === 1 ? '' : 's'}</>
-            : isOpen(node.id) ? 'Close' : '+ sub-bit'}</button>} />
-      {isOpen(node.id) && <ul className="bit-tree-children" id={`sub-bits-${node.id}`}>{node.children.map(child => <li key={child.id}>
-        <BitItem bit={child} onChanged={() => void load()} /></li>)}
-        <li><SubBitAdd parentId={node.id} autoFocus={node.children.length === 0 && !query.trim()} onAdded={load} /></li></ul>}
-    </li>)}</ul>
-  </section>
+  const usageById = new Map(usage.map(row => [row.bit_id, row]))
+  const selectedRow = bits.find(bit => bit.id === bitId && !bit.parent_id)
+  const selected = selectedRow ? { ...selectedRow, times_run: usageById.get(selectedRow.id)?.times_run ?? 0, last_run_at: usageById.get(selectedRow.id)?.last_run_at ?? null, draft_count: usageById.get(selectedRow.id)?.draft_count ?? 0 } : null
+  const children = selected ? buildBitTree(bits, usage).find(node => node.id === selected.id)?.children ?? [] : []
+  const versionsReady = versionsFor === bitId
+  const shownVersions = versionsReady ? versions : []
+  const starredId = selectedRow?.starred_version_id ?? null
+  const version = shownVersions.find(candidate => candidate.id === versionId) ?? null
+
+  // On a wide screen, opening a bit shows its starred (or latest) version straight away.
+  useEffect(() => {
+    if (!wide || !bitId || versionId || !versionsReady) return
+    const { starred, others } = orderVersions(versions, starredId)
+    const first = starred ?? others[0]
+    if (first) navigate(`/bits/${bitId}/${first.id}`, { replace: true })
+  }, [wide, bitId, versionId, versionsReady, versions, starredId, navigate])
+
+  const reloadAll = useCallback(async () => {
+    await Promise.all([loadBits(), bitId ? loadVersions(bitId) : Promise.resolve()])
+  }, [loadBits, loadVersions, bitId])
+
+  async function afterAdd(title: string | null) {
+    const result = await fetchBits()
+    setBits(result.bits)
+    setUsage(result.usage)
+    const added = title && result.bits.find(bit => !bit.parent_id && bit.title.toLowerCase() === title.toLowerCase())
+    if (added) navigate(`/bits/${added.id}`)
+  }
+
+  const depth = versionId ? 'version' : bitId ? 'versions' : 'bits'
+  const show = (pane: typeof depth) => wide || depth === pane
+  const missingBit = bitId && !loading && !selected
+
+  return <div className="bits-workspace" data-depth={depth}>
+    {show('bits') && <BitsPane tree={tree} bits={bits} query={query} setQuery={setQuery} selectedId={bitId} onAdded={afterAdd} loading={loading} error={error} />}
+    {show('versions') && (selected
+      ? <VersionsPane bit={selected} children={children} versions={shownVersions} loading={!versionsReady} selectedVersionId={versionId}
+        starredId={starredId} showBack={!wide} onChanged={reloadAll} onDeleted={() => { navigate('/bits', { replace: true }); void loadBits() }} />
+      : <section className="pane versions-pane pane-placeholder"><p className="pane-empty">{missingBit ? 'That bit no longer exists.' : 'Pick a bit to see its versions.'}</p></section>)}
+    {show('version') && (selected && versionId === 'new'
+      ? <NewVersionForm bitId={selected.id} bitTitle={selected.title} versions={shownVersions} starredId={starredId} showBack={!wide} onCreated={reloadAll} />
+      : selected && version
+        ? <BitVersionPane bitId={selected.id} bitTitle={selected.title} version={version} versions={shownVersions} starredId={starredId} showBack={!wide} onChanged={reloadAll} />
+        : <section className="pane version-pane pane-placeholder"><p className="pane-empty">
+          {versionsError || (versionId && versionsReady ? 'That version no longer exists.' : selected && versionsReady && shownVersions.length === 0 ? 'No versions of this bit yet.' : selected ? '' : 'Versions show here.')}
+        </p></section>)}
+  </div>
 }

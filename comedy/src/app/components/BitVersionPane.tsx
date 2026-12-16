@@ -1,0 +1,131 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  defaultComparison, versionDate, versionKind, versionTitle, type BitVersionRow,
+} from '../lib/bitVersions'
+import { confirmVersion, deleteVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
+import { diffWords, wordCount } from '../lib/diff'
+
+type Mode = 'text' | 'changes'
+
+function sourceText(version: BitVersionRow) {
+  if (version.source === 'claude') return 'split by Claude'
+  return version.set ? 'edited by you' : 'written by you'
+}
+
+function Diff({ before, after }: { before: string; after: string }) {
+  const chunks = useMemo(() => diffWords(before, after), [before, after])
+  return <p className="version-text">{chunks.map((chunk, index) => <span key={index}>
+    {index > 0 && ' '}
+    {chunk.kind === 'same' ? chunk.text : chunk.kind === 'add'
+      ? <ins className="diff-add">{chunk.text}</ins>
+      : <del className="diff-del">{chunk.text}</del>}
+  </span>)}</p>
+}
+
+function EditVersion({ version, onDone, onCancel }: { version: BitVersionRow; onDone: () => Promise<void>; onCancel: () => void }) {
+  const [body, setBody] = useState(version.body)
+  const [label, setLabel] = useState(version.label ?? '')
+  const [writtenOn, setWrittenOn] = useState(version.written_on)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (!body.trim()) { setError('A version needs some text.'); return }
+    setSaving(true)
+    try {
+      await saveVersionEdits(version.id, version.set ? { body: body.trim() } : { body: body.trim(), label: label.trim() || null, written_on: writtenOn })
+      await onDone()
+    } catch (saveError) { setError(saveError instanceof Error ? saveError.message : String(saveError)) } finally { setSaving(false) }
+  }
+  return <form className="version-edit" onSubmit={save} noValidate>
+    {!version.set && <div className="version-edit-row">
+      <label>Label<input value={label} maxLength={120} placeholder="e.g. Tighter opener" onChange={event => setLabel(event.target.value)} /></label>
+      <label>Date<input type="date" value={writtenOn} onChange={event => setWrittenOn(event.target.value)} /></label>
+    </div>}
+    <label>Text<textarea value={body} rows={14} onChange={event => setBody(event.target.value)} /></label>
+    {version.source === 'claude' && <p className="version-note">Once you save, the automatic split won't change this version again.</p>}
+    <div className="actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
+    {error && <p role="alert">{error}</p>}
+  </form>
+}
+
+// The right-hand pane: one version's text, its changes against another version, and its actions.
+export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, showBack, onChanged }: {
+  bitId: string
+  bitTitle: string
+  version: BitVersionRow
+  versions: BitVersionRow[]
+  starredId: string | null
+  showBack: boolean
+  onChanged: () => Promise<void>
+}) {
+  const navigate = useNavigate()
+  const others = versions.filter(candidate => candidate.id !== version.id)
+  const fallback = defaultComparison(versions, version, starredId)
+  const [mode, setMode] = useState<Mode>('text')
+  const [compareId, setCompareId] = useState(fallback?.id ?? '')
+  const [editing, setEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    setCompareId(defaultComparison(versions, version, starredId)?.id ?? '')
+    setEditing(false)
+    setConfirmDelete(false)
+    setError('')
+    // Reset only when moving to a different version, not when the list reloads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version.id])
+  const compareWith = others.find(candidate => candidate.id === compareId) ?? fallback
+  const starred = starredId === version.id
+
+  async function run(action: () => Promise<unknown>) {
+    try { setError(''); await action(); await onChanged() } catch (actionError) { setError(actionError instanceof Error ? actionError.message : String(actionError)) }
+  }
+
+  return <section className="pane version-pane" aria-label="Version">
+    <div className="pane-head">
+      {showBack && <Link className="pane-back" to={`/bits/${bitId}`}>← {bitTitle}</Link>}
+      <h2>{starred && <span className="star" aria-label="Starred">★ </span>}{versionTitle(version)}</h2>
+      <p className="meta">{versionKind(version)} · {wordCount(version.body)} words · {sourceText(version)}</p>
+      <div className="version-links">
+        <button type="button" className="link-button" aria-pressed={starred} onClick={() => void run(() => setStarredVersion(bitId, starred ? null : version.id))}>
+          {starred ? '★ Starred' : '☆ Star'}</button>
+        {version.set && <Link to={`/sets/${version.set.id}`}>Open set</Link>}
+        {version.set?.recorder_share_url && <a href={version.set.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Recorder</a>}
+        {!editing && <button type="button" className="link-button" onClick={() => setEditing(true)}>Edit</button>}
+        {confirmDelete
+          ? <><button type="button" className="link-button danger" onClick={() => void run(async () => { await deleteVersion(version.id); navigate(`/bits/${bitId}`, { replace: true }) })}>Delete for good</button>
+            <button type="button" className="link-button" onClick={() => setConfirmDelete(false)}>Keep it</button></>
+          : <button type="button" className="link-button" onClick={() => setConfirmDelete(true)}>Delete</button>}
+      </div>
+      {confirmDelete && <p role="note" className="version-note">{version.set && version.source === 'claude'
+        ? 'The automatic split may bring this version back the next time this set\'s outline changes.'
+        : 'This version will be gone for good.'}</p>}
+      {version.needs_review && <div className="version-check" role="note">
+        <p><strong>Check this one.</strong> Claude wasn't sure it's the right bit, or where it starts and ends.</p>
+        <button type="button" onClick={() => void run(() => confirmVersion(version.id))}>Looks right</button>
+      </div>}
+      {!editing && others.length > 0 && <div className="version-compare">
+        <div className="segmented" role="group" aria-label="Show">
+          <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')}>Text</button>
+          <button type="button" aria-pressed={mode === 'changes'} onClick={() => setMode('changes')}>Changes</button>
+        </div>
+        {mode === 'changes' && <label className="compare-select">compared with
+          <select value={compareWith?.id ?? ''} onChange={event => setCompareId(event.target.value)}>
+            {others.map(candidate => <option key={candidate.id} value={candidate.id}>
+              {candidate.id === starredId ? '★ ' : ''}{versionDate(candidate)} · {versionTitle(candidate).split(' · ').slice(1).join(' · ')}</option>)}
+          </select></label>}
+        {mode === 'changes' && <p className="diff-legend"><ins className="diff-add">added</ins> <del className="diff-del">removed</del></p>}
+      </div>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+    <div className="pane-body version-body">
+      {editing
+        ? <EditVersion version={version} onCancel={() => setEditing(false)} onDone={async () => { setEditing(false); await onChanged() }} />
+        : mode === 'changes' && compareWith
+          ? <Diff before={compareWith.body} after={version.body} />
+          : <p className="version-text">{version.body}</p>}
+    </div>
+  </section>
+}

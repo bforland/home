@@ -3,7 +3,7 @@ import { requireSupabase } from './supabase'
 
 export async function fetchBits() {
   const [bits, usage] = await Promise.all([
-    requireSupabase().from('bits').select('id, title, parent_id, notes, created_at').order('title'),
+    requireSupabase().from('bits').select('id, title, parent_id, notes, created_at, starred_version_id').order('title'),
     requireSupabase().from('bit_usage').select('*'),
   ])
   if (bits.error) throw bits.error

@@ -113,6 +113,11 @@ Deno.serve(async request => {
   const setId = typeof body.set_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.set_id) ? body.set_id : null
   if (!setId) return json({ error: 'set_id is required' }, 400)
 
+  // Only a signed-in user may split; the public key alone gets a clear 401 instead of an RLS error.
+  const auth = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } })
+  const { data: userData, error: userError } = await auth.auth.getUser(authorization.replace(/^Bearer\s+/i, ''))
+  if (userError || !userData.user) return json({ error: 'Unauthorized' }, 401)
+
   try {
     const result = await splitSet(setId, { force: body.force === true }, createStore(supabaseUrl, anonKey, authorization), createAsk(apiKey))
     return json(result, 200)

@@ -1,8 +1,8 @@
 // Pure helpers for bits: the per-set outline editor and the global bit list.
 
-export interface BitRow { id: string; title: string; parent_id: string | null; notes: string | null; created_at: string }
-export interface BitUsageRow { bit_id: string; times_run: number; first_run_at: string | null; last_run_at: string | null }
-export interface BitWithUsage extends BitRow { times_run: number; last_run_at: string | null }
+export interface BitRow { id: string; title: string; parent_id: string | null; notes: string | null; created_at: string; starred_version_id?: string | null }
+export interface BitUsageRow { bit_id: string; times_run: number; first_run_at: string | null; last_run_at: string | null; draft_count?: number }
+export interface BitWithUsage extends BitRow { times_run: number; last_run_at: string | null; draft_count?: number }
 export interface BitTreeNode extends BitWithUsage { children: BitWithUsage[] }
 
 export type OutlineLevel = 0 | 1
@@ -66,7 +66,7 @@ export function suggestionsFor(bits: BitRow[], rows: OutlineRow[], index: number
 // The global list: bits with their sub-bits nested, most recently run first.
 export function buildBitTree(bits: BitRow[], usage: BitUsageRow[], query = ''): BitTreeNode[] {
   const usageById = new Map(usage.map(row => [row.bit_id, row]))
-  const withUsage = (bit: BitRow): BitWithUsage => ({ ...bit, times_run: usageById.get(bit.id)?.times_run ?? 0, last_run_at: usageById.get(bit.id)?.last_run_at ?? null })
+  const withUsage = (bit: BitRow): BitWithUsage => ({ ...bit, times_run: usageById.get(bit.id)?.times_run ?? 0, last_run_at: usageById.get(bit.id)?.last_run_at ?? null, draft_count: usageById.get(bit.id)?.draft_count ?? 0 })
   const recentFirst = (a: BitWithUsage, b: BitWithUsage) =>
     (b.last_run_at ?? '').localeCompare(a.last_run_at ?? '') || b.times_run - a.times_run || byTitle(a, b)
   const needle = query.trim().toLowerCase()

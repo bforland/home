@@ -20,6 +20,8 @@ export function App() {
     <Route path="/profile" element={<Profile />} />
     <Route path="/scout-log" element={<ScoutLog />} />
     <Route path="/bits" element={<Bits />} />
+    <Route path="/bits/:bitId" element={<Bits />} />
+    <Route path="/bits/:bitId/:versionId" element={<Bits />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></AppShell></AuthGate></HashRouter>
 }
