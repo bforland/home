@@ -1,3 +1,4 @@
+import type { VersionTime } from './timing'
 import type { BitRow, BitUsageRow, OutlineLevel } from './bits'
 import { requireSupabase } from './supabase'
 
@@ -41,4 +42,11 @@ export async function deleteBit(bitId: string) {
 
 function friendlyBitError(error: { code?: string; message: string }) {
   return new Error(error.code === '23505' ? 'There is already a bit with that name here.' : error.message)
+}
+
+// How long each timed telling ran (see bit_version_times in the database).
+export async function fetchVersionTimes() {
+  const { data, error } = await requireSupabase().rpc('bit_version_times')
+  if (error) throw error
+  return data as VersionTime[]
 }

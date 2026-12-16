@@ -47,3 +47,14 @@ export function formatClock(ms: number) {
   const seconds = String(total % 60).padStart(2, '0')
   return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`
 }
+
+export interface VersionTime { version_id: string; bit_id: string; performed_at: string; duration_ms: number }
+
+// The length to show for a bit: its starred version's, or else its most recent timed telling's.
+export function bitLength(times: VersionTime[], bitId: string, starredVersionId: string | null | undefined) {
+  const own = times.filter(time => time.bit_id === bitId)
+  const starred = starredVersionId ? own.find(time => time.version_id === starredVersionId) : undefined
+  if (starred) return { ms: starred.duration_ms, starred: true }
+  const latest = own.reduce<VersionTime | null>((best, time) => (!best || time.performed_at > best.performed_at ? time : best), null)
+  return latest ? { ms: latest.duration_ms, starred: false } : null
+}

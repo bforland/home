@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { formatClock, spansTime } from '../lib/timing'
+import { bitLength, formatClock, spansTime, type VersionTime } from '../lib/timing'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { buildBitTree, cleanTitle, type BitRow, type BitTreeNode, type BitUsageRow, type BitWithUsage } from '../lib/bits'
-import { createBit, deleteBit, fetchBits, renameBit } from '../lib/bitsApi'
+import { createBit, deleteBit, fetchBits, fetchVersionTimes, renameBit } from '../lib/bitsApi'
 import { describeLoadError } from '../lib/loadError'
 import { changeSummary, orderVersions, previousVersion, versionDate, versionKind, versionPlace, type BitVersionRow } from '../lib/bitVersions'
 import { fetchVersionsForBit } from '../lib/bitVersionsApi'
@@ -70,9 +70,9 @@ function SubBitAdd({ parentId, autoFocus, onAdded }: { parentId: string; autoFoc
 
 const shortDay = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
 
-export function bitMeta(bit: BitWithUsage) {
+export function bitMeta(bit: BitWithUsage, length?: { ms: number; starred: boolean } | null) {
   const drafts = bit.draft_count ?? 0
-  const parts = [bit.times_run > 0 && `Run ${bit.times_run}×`, drafts > 0 && `${drafts} draft${drafts === 1 ? '' : 's'}`,
+  const parts = [length && `${length.starred ? '★ ' : ''}${formatClock(length.ms)}`, bit.times_run > 0 && `Run ${bit.times_run}×`, drafts > 0 && `${drafts} draft${drafts === 1 ? '' : 's'}`,
     bit.times_run > 0 ? `last ${shortDay(bit.last_run_at)}` : 'never run'].filter(Boolean)
   return parts.join(' · ')
 }
@@ -114,8 +114,8 @@ function BitHeader({ bit, subBitCount, onChanged, onDeleted }: { bit: BitWithUsa
   </form>
 }
 
-function BitsPane({ tree, bits, query, setQuery, selectedId, onAdded, loading, error }: {
-  tree: BitTreeNode[]; bits: BitRow[]; query: string; setQuery: (query: string) => void; selectedId: string | undefined
+function BitsPane({ tree, bits, times, query, setQuery, selectedId, onAdded, loading, error }: {
+  tree: BitTreeNode[]; bits: BitRow[]; times: VersionTime[]; query: string; setQuery: (query: string) => void; selectedId: string | undefined
   onAdded: (bitId: string | null) => Promise<void>; loading: boolean; error: string
 }) {
   const [newTitle, setNewTitle] = useState('')
@@ -145,7 +145,7 @@ function BitsPane({ tree, bits, query, setQuery, selectedId, onAdded, loading, e
       {!loading && bits.length > 0 && tree.length === 0 && <p className="pane-empty">No bits match "{query}".</p>}
       <ul className="ws-list">{tree.map(node => <li key={node.id}>
         <NavLink className={`ws-item${node.id === selectedId ? ' selected' : ''}`} to={`/bits/${node.id}`}>
-          <strong>{node.title}</strong><small>{bitMeta(node)}</small>
+          <strong>{node.title}</strong><small>{bitMeta(node, bitLength(times, node.id, node.starred_version_id))}</small>
         </NavLink>
         {(node.id === selectedId || query.trim() !== '') && node.children.length > 0 && <ul className="ws-sub">
           {node.children.map(child => <li key={child.id}>{child.title}</li>)}
@@ -209,6 +209,7 @@ export function Bits() {
   const wide = useMediaQuery(WIDE_QUERY)
   const [bits, setBits] = useState<BitRow[]>([])
   const [usage, setUsage] = useState<BitUsageRow[]>([])
+  const [times, setTimes] = useState<VersionTime[]>([])
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -219,6 +220,8 @@ export function Bits() {
   const loadBits = useCallback(async () => {
     try { const result = await fetchBits(); setBits(result.bits); setUsage(result.usage); setError('') }
     catch (loadError) { setError(describeLoadError(loadError)) } finally { setLoading(false) }
+    // Lengths are a nice-to-have: a failure here shouldn't hide the bits.
+    try { setTimes(await fetchVersionTimes()) } catch (timesError) { console.warn('Could not load bit lengths', timesError) }
   }, [])
   const loadVersions = useCallback(async (id: string) => {
     try { const rows = await fetchVersionsForBit(id); setVersions(rows); setVersionsFor(id); setVersionsError('') }
@@ -262,7 +265,7 @@ export function Bits() {
   const missingBit = bitId && !loading && !selected
 
   return <div className="bits-workspace" data-depth={depth}>
-    {show('bits') && <BitsPane tree={tree} bits={bits} query={query} setQuery={setQuery} selectedId={bitId} onAdded={afterAdd} loading={loading} error={error} />}
+    {show('bits') && <BitsPane tree={tree} bits={bits} times={times} query={query} setQuery={setQuery} selectedId={bitId} onAdded={afterAdd} loading={loading} error={error} />}
     {show('versions') && (selected
       ? <VersionsPane bit={selected} children={children} versions={shownVersions} loading={!versionsReady} selectedVersionId={versionId}
         starredId={starredId} showBack={!wide} onChanged={reloadAll} onDeleted={() => { navigate('/bits', { replace: true }); void loadBits() }} />
