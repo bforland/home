@@ -4,7 +4,9 @@ const DB_NAME = 'comedy-tracker'
 const STORE = 'kv'
 const KEY = 'pending-share'
 
-export interface PendingShare { title: string; text: string; url: string; files: File[]; receivedAt: number }
+export interface SharedItem { title: string; text: string; url: string; files: File[]; receivedAt: number }
+// Shares made close together (the link, then the transcript) arrive as one, oldest in 'earlier'.
+export interface PendingShare extends SharedItem { earlier?: SharedItem[] }
 
 function openDatabase() {
   return new Promise<IDBDatabase>((resolve, reject) => {

@@ -2,7 +2,8 @@
 //  - Serves the app shell offline: network-first for page loads, cache-first for hashed assets.
 //  - Never touches Supabase or any other cross-origin request.
 //  - Receives "Share to Comedy tracker" POSTs (GitLab Pages can't), stashes them in IndexedDB
-//    under 'pending-share', and redirects into the app. Keep DB_NAME/STORE/KEY in step with
+//    under 'pending-share', and redirects into the app. Shares that arrive within half an hour of
+//    one still waiting (the link, then the transcript) are kept together under 'earlier'. Keep DB_NAME/STORE/KEY in step with
 //    src/app/lib/sharedStore.ts.
 const VERSION = 'v1'
 const SHELL_CACHE = `comedy-shell-${VERSION}`
@@ -11,6 +12,7 @@ const SHELL_URLS = ['./', './manifest.webmanifest', './icons/icon-192.png', './i
 const DB_NAME = 'comedy-tracker'
 const STORE = 'kv'
 const KEY = 'pending-share'
+const JOIN_WINDOW_MS = 30 * 60 * 1000
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()))
@@ -34,6 +36,17 @@ function openDatabase() {
   })
 }
 
+async function loadPendingShare() {
+  const database = await openDatabase()
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction(STORE, 'readonly').objectStore(STORE).get(KEY)
+      request.onsuccess = () => resolve(request.result ?? null)
+      request.onerror = () => reject(request.error)
+    })
+  } finally { database.close() }
+}
+
 async function storePendingShare(value) {
   const database = await openDatabase()
   await new Promise((resolve, reject) => {
@@ -50,11 +63,18 @@ async function handleShareTarget(request) {
   try {
     const form = await request.formData()
     const text = field => (typeof form.get(field) === 'string' ? form.get(field) : '')
-    await storePendingShare({
+    const share = {
       title: text('title'), text: text('text'), url: text('url'),
       files: form.getAll('files').filter(entry => typeof entry !== 'string'),
       receivedAt: Date.now(),
-    })
+    }
+    let waiting = null
+    try { waiting = await loadPendingShare() } catch (error) { console.warn('Could not read the waiting share', error) }
+    if (waiting && share.receivedAt - waiting.receivedAt < JOIN_WINDOW_MS) {
+      const { earlier = [], ...previous } = waiting
+      share.earlier = [...earlier, previous]
+    }
+    await storePendingShare(share)
   } catch (error) {
     console.error('Could not store shared item', error)
   }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ListingPicker } from '../components/ListingPicker'
 import { SetForm } from '../components/SetForm'
+import { ShareAttach } from '../components/ShareAttach'
 import type { SetKind } from '../lib/database'
 import { isShowKind } from '../lib/heatmap'
 import { emptySetDraft, type SetDraft } from '../lib/setForm'
+import { mergePrefills, type SharedPrefill } from '../lib/shareMatch'
 import { classifyShare, MAX_AUDIO_BYTES, sharedSummary } from '../lib/sharedRecording'
-import { clearPendingShare, loadPendingShare } from '../lib/sharedStore'
+import { clearPendingShare, loadPendingShare, type SharedItem } from '../lib/sharedStore'
 
 function titleFor(kind: SetKind | null) {
   if (kind === 'open_mic') return 'Log an open mic'
@@ -13,15 +15,19 @@ function titleFor(kind: SetKind | null) {
   return 'Log a set'
 }
 
-interface SharedPrefill { audio: File | null; audioTooLarge: boolean; transcript: string | null; recorderUrl: string | null; notes: string | null }
+async function prefillFrom(item: SharedItem): Promise<SharedPrefill> {
+  const found = classifyShare(item)
+  const transcript = found.transcriptFile ? await found.transcriptFile.text() : found.transcriptText
+  return { audio: found.audio, audioTooLarge: found.audioTooLarge, transcript: transcript?.trim() || null, recorderUrl: found.recorderUrl, notes: found.notes }
+}
 
-// Reads whatever Recorder shared to the installed app (stored by the service worker).
+// Reads whatever Recorder shared to the installed app (stored by the service worker), joining
+// shares made close together.
 async function readSharedPrefill(): Promise<SharedPrefill | null> {
   const pending = await loadPendingShare()
   if (!pending) return null
-  const found = classifyShare(pending)
-  const transcript = found.transcriptFile ? await found.transcriptFile.text() : found.transcriptText
-  return { audio: found.audio, audioTooLarge: found.audioTooLarge, transcript: transcript?.trim() || null, recorderUrl: found.recorderUrl, notes: found.notes }
+  const { earlier = [], ...latest } = pending
+  return mergePrefills(await Promise.all([...earlier, latest].map(prefillFrom)))
 }
 
 function applyShare(draft: SetDraft, share: SharedPrefill | null): SetDraft {
@@ -56,10 +62,10 @@ export function LogSet() {
     {share && <div className="panel share-banner" role="status">
       <strong>{summary || 'A shared item arrived, but nothing in it could be used.'}</strong>
       {share.audioTooLarge && <p role="alert">The shared audio is over {MAX_AUDIO_BYTES / 1048576} MB, so it was left out. Trim or export a smaller file.</p>}
-      {!draft && <p>Now pick your mic or show to attach it to.</p>}
       <button type="button" onClick={() => void discard()}>Discard</button>
     </div>}
     {shareError && <p role="alert">{shareError}</p>}
+    {share && !draft && <ShareAttach share={share} />}
     {draft ? <><button onClick={() => start(null)}>Back to listings</button><SetForm key={`${draft.listingId ?? 'manual'}-${share ? 'shared' : 'plain'}`} initialDraft={applyShare(draft, share)} onKindChange={setKind} initialAudioFile={share?.audio ?? null} onSaved={share ? clearPendingShare : undefined} /></>
       : <ListingPicker onPick={start} onManual={() => start(emptySetDraft(new Date()))} />}</section>
 }

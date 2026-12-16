@@ -32,6 +32,22 @@ export async function updateSet(setId: string, payload: Partial<SetPayload>) {
   if (error) throw error
 }
 
+// Sets near now that a share from Recorder could belong to.
+export async function fetchRecentSets(now: Date) {
+  const { data, error } = await requireSupabase().from('sets')
+    .select('id, performed_at, kind, recorder_share_url, audio_path, transcript, venue:venues(name), listing:listings(title)')
+    .gte('performed_at', new Date(now.getTime() - 7 * 86400000).toISOString())
+    .lte('performed_at', new Date(now.getTime() + 86400000).toISOString())
+    .order('performed_at', { ascending: false }).limit(20)
+  if (error) throw error
+  return data as unknown as RecentSet[]
+}
+
+export type RecentSet = Pick<SetRow, 'id' | 'performed_at' | 'kind' | 'recorder_share_url' | 'audio_path' | 'transcript'> & {
+  venue: { name: string } | null
+  listing: { title: string } | null
+}
+
 export async function deleteSet(setId: string) {
   const setRow = await fetchSet(setId)
   if (setRow.audio_path) {

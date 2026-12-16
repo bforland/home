@@ -1512,3 +1512,40 @@ button,
 .move-version [role="alert"] {
   flex-basis: 100%;
 }
+
+/* Log page: a share from Recorder can go onto a set that's already logged. */
+.share-attach h2 {
+  margin-block: var(--space-3) var(--space-2);
+}
+
+.share-offers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share-offer {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: 12px;
+  text-align: left;
+}
+
+.share-offer-title {
+  font-weight: 650;
+}
+
+.share-offer-meta {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: 400;
+}
+
+.share-or {
+  margin: var(--space-4) 0 0;
+  color: var(--color-muted);
+}
