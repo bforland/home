@@ -71,6 +71,9 @@ export interface SetRow {
   ticket_url: string | null
   created_at: string
   updated_at: string
+  bits_split_hash?: string | null
+  bits_split_at?: string | null
+  bits_split_error?: string | null
   venue?: VenueRow | null
   listing?: Pick<ListingRow, 'title' | 'source_url'> | null
 }

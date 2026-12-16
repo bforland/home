@@ -4,12 +4,14 @@ import {
   insertAfter, newRow, outlineToItems, removeAt, setBitsToOutline, setLevel, suggestionsFor, type BitRow, type OutlineRow,
 } from '../lib/bits'
 import { fetchBits, fetchSetBits, saveSetBits } from '../lib/bitsApi'
+import { splitScheduler } from '../lib/autoSplit'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
 // The bits run in a set, as a two-level outline that saves itself. Enter adds a line, Tab (or →)
 // makes it a sub-bit of the bit above, Backspace on an empty line removes it.
-export function BitsEditor({ setId }: { setId: string }) {
+// With autoSplit, each saved change schedules splitting the set's transcript into bit versions.
+export function BitsEditor({ setId, autoSplit = false }: { setId: string; autoSplit?: boolean }) {
   const [rows, setRows] = useState<OutlineRow[]>([])
   const [knownBits, setKnownBits] = useState<BitRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -36,6 +38,9 @@ export function BitsEditor({ setId }: { setId: string }) {
     return () => { active = false }
   }, [setId])
 
+  // Leaving the set runs any pending split now rather than dropping it.
+  useEffect(() => () => splitScheduler.flush(setId), [setId])
+
   useEffect(() => {
     if (focusIndex === null) return
     const input = inputs.current[focusIndex]
@@ -54,6 +59,7 @@ export function BitsEditor({ setId }: { setId: string }) {
       await saveSetBits(setId, items)
       savedJson.current = json
       setSaveState('saved')
+      if (autoSplit) splitScheduler.schedule(setId)
       setError('')
       void fetchBits().then(({ bits }) => setKnownBits(bits)).catch(() => undefined)
     } catch (saveError) {

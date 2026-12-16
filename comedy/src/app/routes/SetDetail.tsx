@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { SetRow } from '../lib/database'
 import { KindBadge } from '../components/KindBadge'
 import { BitsEditor } from '../components/BitsEditor'
 import { deleteSet, fetchSet, getRecordingUrl } from '../lib/setsApi'
+import { splitScheduler } from '../lib/autoSplit'
 import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
+import { SplitStatus } from '../components/SplitStatus'
 
 export function SetDetail() {
   const { setId } = useParams()
@@ -14,6 +16,8 @@ export function SetDetail() {
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
   const wide = useMediaQuery(WIDE_QUERY)
+  const [outlineVersion, setOutlineVersion] = useState(0)
+  const reloadOutline = useCallback(() => setOutlineVersion(version => version + 1), [])
   useEffect(() => {
     let active = true
     setSetRow(null)
@@ -22,6 +26,9 @@ export function SetDetail() {
     if (setId) void fetchSet(setId).then(async result => {
       if (!active) return
       setSetRow(result)
+      // Catch up on a split that never ran (the server skips unchanged sets). A failed split waits
+      // for the next outline change or a Retry, so a persistent failure doesn't spend on every visit.
+      if (result.transcript?.trim() && !result.bits_split_error) splitScheduler.schedule(result.id, 0)
       if (result.audio_path) {
         const signedUrl = await getRecordingUrl(result.audio_path)
         if (active) setRecordingUrl(signedUrl)
@@ -39,7 +46,8 @@ export function SetDetail() {
 
   if (!setRow) return <p role={error ? 'alert' : 'status'}>{error || 'Loading…'}</p>
   return <article className="set-detail"><div className="set-detail-main"><h1>{setRow.listing?.title ?? setRow.venue?.name ?? 'Set'}</h1><time dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
-    <BitsEditor setId={setRow.id} />
+    <BitsEditor key={outlineVersion} setId={setRow.id} autoSplit={Boolean(setRow.transcript?.trim())} />
+    {setRow.transcript?.trim() && <SplitStatus setId={setRow.id} initialError={setRow.bits_split_error ?? null} onOutlineChanged={reloadOutline} />}
     <dl><dt>Venue</dt><dd>{setRow.venue?.name ?? '—'}</dd><dt>City</dt><dd>{setRow.venue?.city ?? '—'}</dd>
       <dt>Kind</dt><dd><KindBadge kind={setRow.kind} /></dd><dt>Slot minutes</dt><dd>{setRow.slot_minutes ?? '—'}</dd><dt>Stage minutes</dt><dd>{setRow.stage_minutes ?? '—'}</dd>
       <dt>Rating</dt><dd>{setRow.rating ? `${'★'.repeat(setRow.rating)} (${setRow.rating}/5)` : '—'}</dd><dt>Crowd size</dt><dd>{setRow.crowd_size ?? '—'}</dd>
