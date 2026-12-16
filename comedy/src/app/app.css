@@ -1649,3 +1649,7 @@ p.transcribe-status {
 .play-clip[aria-pressed="true"] {
   background: transparent;
 }
+
+.share-more {
+  margin-top: var(--space-2);
+}

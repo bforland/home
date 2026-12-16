@@ -1,6 +1,8 @@
 // Matching a share from Recorder to a set that's already logged, so sharing fills in that set
 // instead of starting a new one.
 
+export const SHARE_WINDOW_DAYS = 60
+
 export type Piece = 'audio' | 'transcript' | 'link'
 
 export interface SharedPrefill { audio: File | null; audioTooLarge: boolean; transcript: string | null; recorderUrl: string | null; notes: string | null }
@@ -44,10 +46,11 @@ export function sharePieces(share: Pick<SharedPrefill, 'audio' | 'transcript' | 
 const has = (set: CandidateSet, piece: Piece) =>
   Boolean(piece === 'audio' ? set.audio_path : piece === 'transcript' ? set.transcript?.trim() : set.recorder_share_url)
 
-// Sets from the last few days (or later tonight) that this share could belong to. A set with a
+// Sets from the last two months (or later tonight) that this share could belong to, most recent
+// first, with the set that has the same Recorder link at the top. A set with a
 // different Recorder link is a different recording, so it's never offered.
 export function matchSets<T extends CandidateSet>(sets: T[], share: Pick<SharedPrefill, 'audio' | 'transcript' | 'recorderUrl'>, now: Date,
-  { windowDays = 4, futureHours = 12, limit = 3 } = {}) {
+  { windowDays = SHARE_WINDOW_DAYS, futureHours = 12 } = {}) {
   const pieces = sharePieces(share)
   const from = now.getTime() - windowDays * 86400000
   const to = now.getTime() + futureHours * 3600000
@@ -63,7 +66,7 @@ export function matchSets<T extends CandidateSet>(sets: T[], share: Pick<SharedP
   const recentFirst = (left: SetMatch<T>, right: SetMatch<T>) =>
     Number(right.sameRecording) - Number(left.sameRecording) || right.set.performed_at.localeCompare(left.set.performed_at)
   return {
-    offers: matches.filter(match => match.adds.length).sort(recentFirst).slice(0, limit),
+    offers: matches.filter(match => match.adds.length).sort(recentFirst),
     alreadyOn: matches.filter(match => match.sameRecording && !match.adds.length),
   }
 }

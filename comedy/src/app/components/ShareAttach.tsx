@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { fetchRecentSets, type RecentSet, updateSet, uploadRecording } from '../lib/setsApi'
-import { listPieces, matchSets, type SetMatch, type SharedPrefill, setName, whenLabel } from '../lib/shareMatch'
+import { listPieces, matchSets, SHARE_WINDOW_DAYS, type SetMatch, type SharedPrefill, setName, whenLabel } from '../lib/shareMatch'
 import { clearPendingShare } from '../lib/sharedStore'
 import { startTranscriptionQuietly } from '../lib/transcribeApi'
 
 // Offers the logged sets this share could belong to, so one tap fills in the missing pieces.
 // Pieces a set already has are kept as they are.
+const SUGGESTED = 3
+
 export function ShareAttach({ share }: { share: SharedPrefill }) {
   const navigate = useNavigate()
   const [sets, setSets] = useState<RecentSet[] | null>(null)
   const [attaching, setAttaching] = useState('')
+  const [showAll, setShowAll] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    void fetchRecentSets(new Date()).then(rows => { if (active) setSets(rows) })
+    void fetchRecentSets(new Date(), SHARE_WINDOW_DAYS).then(rows => { if (active) setSets(rows) })
       .catch((loadError: unknown) => { if (active) { setSets([]); setError(loadError instanceof Error ? loadError.message : String(loadError)) } })
     return () => { active = false }
   }, [])
@@ -47,7 +50,7 @@ export function ShareAttach({ share }: { share: SharedPrefill }) {
     {offers.length > 0 && <>
       <h2 id="share-attach-heading">Add it to a set you've logged</h2>
       <ul className="share-offers">
-        {offers.map(match => <li key={match.set.id}>
+        {(showAll ? offers : offers.slice(0, SUGGESTED)).map(match => <li key={match.set.id}>
           <button type="button" className="share-offer" disabled={Boolean(attaching)} onClick={() => void attach(match)}>
             <span className="share-offer-title">{whenLabel(match.set.performed_at, now)} · {setName(match.set)}</span>
             <span className="share-offer-meta">
@@ -57,6 +60,8 @@ export function ShareAttach({ share }: { share: SharedPrefill }) {
           </button>
         </li>)}
       </ul>
+      {offers.length > SUGGESTED && <button type="button" className="link-button share-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+        {showAll ? 'Show fewer' : `Show ${offers.length - SUGGESTED} more from the last ${SHARE_WINDOW_DAYS / 30} months`}</button>}
       <p className="share-or">Or log it as a new set:</p>
     </>}
     {error && <p role="alert">{error}</p>}

@@ -28,7 +28,7 @@ describe('matchSets', () => {
   it('offers recent sets missing what the share brings, newest first', () => {
     const sets = [set('old', '2026-12-01T20:00'), set('mon', '2026-12-14T20:00'), set('last', '2026-12-15T21:00'), set('full', '2026-12-15T19:00', { transcript: 'x' })]
     const { offers } = matchSets(sets, share({ transcript: 'Hello' }), now)
-    expect(offers.map(match => [match.set.id, match.adds])).toEqual([['last', ['transcript']], ['mon', ['transcript']]])
+    expect(offers.map(match => [match.set.id, match.adds])).toEqual([['last', ['transcript']], ['mon', ['transcript']], ['old', ['transcript']]])
   })
   it('puts the set with the same Recorder link first and skips other recordings', () => {
     const sets = [set('same', '2026-12-14T20:00', { recorder_share_url: LINK }), set('other', '2026-12-15T21:00', { recorder_share_url: 'https://recorder.google.com/b' }), set('bare', '2026-12-15T22:00')]
@@ -44,6 +44,10 @@ describe('matchSets', () => {
   it('notes pieces the set already has, which are kept', () => {
     const { offers } = matchSets([set('s', '2026-12-15T21:00', { transcript: 'mine' })], share({ transcript: 'new', recorderUrl: LINK }), now)
     expect(offers[0]).toMatchObject({ adds: ['link'], kept: ['transcript'] })
+  })
+  it('looks back two months, not further', () => {
+    const { offers } = matchSets([set('nov', '2026-11-01T20:00'), set('sep', '2026-09-01T20:00')], share({ recorderUrl: LINK }), now)
+    expect(offers.map(match => match.set.id)).toEqual(['nov'])
   })
   it('includes a set later today but not one next week', () => {
     const { offers } = matchSets([set('tonight', '2026-12-16T20:00'), set('next', '2026-12-23T20:00')], share({ recorderUrl: LINK }), now)

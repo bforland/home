@@ -32,15 +32,23 @@ export async function updateSet(setId: string, payload: Partial<SetPayload>) {
   if (error) throw error
 }
 
-// Sets near now that a share from Recorder could belong to.
-export async function fetchRecentSets(now: Date) {
-  const { data, error } = await requireSupabase().from('sets')
-    .select('id, performed_at, kind, recorder_share_url, audio_path, transcript, venue:venues(name), listing:listings(title)')
-    .gte('performed_at', new Date(now.getTime() - 7 * 86400000).toISOString())
-    .lte('performed_at', new Date(now.getTime() + 86400000).toISOString())
-    .order('performed_at', { ascending: false }).limit(20)
-  if (error) throw error
-  return data as unknown as RecentSet[]
+// Sets near now that a share from Recorder could belong to. Transcripts can be long, so only
+// whether a set has one is fetched.
+export async function fetchRecentSets(now: Date, days: number) {
+  const client = requireSupabase()
+  const from = new Date(now.getTime() - days * 86400000).toISOString()
+  const to = new Date(now.getTime() + 86400000).toISOString()
+  const [sets, transcribed] = await Promise.all([
+    client.from('sets').select('id, performed_at, kind, recorder_share_url, audio_path, venue:venues(name), listing:listings(title)')
+      .gte('performed_at', from).lte('performed_at', to).order('performed_at', { ascending: false }).limit(200),
+    client.from('sets').select('id').gte('performed_at', from).lte('performed_at', to)
+      .not('transcript', 'is', null).neq('transcript', '').limit(200),
+  ])
+  if (sets.error) throw sets.error
+  if (transcribed.error) throw transcribed.error
+  const withTranscript = new Set((transcribed.data as { id: string }[]).map(row => row.id))
+  return (sets.data as unknown as Omit<RecentSet, 'transcript'>[])
+    .map(set => ({ ...set, transcript: withTranscript.has(set.id) ? '(transcript)' : null }))
 }
 
 export type RecentSet = Pick<SetRow, 'id' | 'performed_at' | 'kind' | 'recorder_share_url' | 'audio_path' | 'transcript'> & {
