@@ -163,6 +163,6 @@ export function Opportunities() {
     </select></label>
     {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
     {!loading && !error && visible.length === 0 && <p>Nothing here.</p>}
-    {visible.map(row => <OpportunityCard key={row.id} opportunity={row} tapes={tapes} today={today} onChanged={() => void load()} />)}
+    {visible.length > 0 && <div className="opportunity-grid">{visible.map(row => <OpportunityCard key={row.id} opportunity={row} tapes={tapes} today={today} onChanged={() => void load()} />)}</div>}
   </section>
 }

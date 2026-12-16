@@ -4,6 +4,7 @@ import type { SetRow } from '../lib/database'
 import { KindBadge } from '../components/KindBadge'
 import { BitsEditor } from '../components/BitsEditor'
 import { deleteSet, fetchSet, getRecordingUrl } from '../lib/setsApi'
+import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 
 export function SetDetail() {
   const { setId } = useParams()
@@ -12,6 +13,7 @@ export function SetDetail() {
   const [recordingUrl, setRecordingUrl] = useState('')
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const wide = useMediaQuery(WIDE_QUERY)
   useEffect(() => {
     let active = true
     setSetRow(null)
@@ -36,7 +38,7 @@ export function SetDetail() {
   }
 
   if (!setRow) return <p role={error ? 'alert' : 'status'}>{error || 'Loading…'}</p>
-  return <article><h1>{setRow.listing?.title ?? setRow.venue?.name ?? 'Set'}</h1><time dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
+  return <article className="set-detail"><div className="set-detail-main"><h1>{setRow.listing?.title ?? setRow.venue?.name ?? 'Set'}</h1><time dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
     <BitsEditor setId={setRow.id} />
     <dl><dt>Venue</dt><dd>{setRow.venue?.name ?? '—'}</dd><dt>City</dt><dd>{setRow.venue?.city ?? '—'}</dd>
       <dt>Kind</dt><dd><KindBadge kind={setRow.kind} /></dd><dt>Slot minutes</dt><dd>{setRow.slot_minutes ?? '—'}</dd><dt>Stage minutes</dt><dd>{setRow.stage_minutes ?? '—'}</dd>
@@ -44,11 +46,14 @@ export function SetDetail() {
       <dt>Notes</dt><dd className="preserve-text">{setRow.notes || '—'}</dd>
       <dt>Created</dt><dd>{new Date(setRow.created_at).toLocaleString()}</dd><dt>Updated</dt><dd>{new Date(setRow.updated_at).toLocaleString()}</dd>
     </dl>
-    {setRow.recorder_share_url && <p><a href={setRow.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Google Recorder</a></p>}
-    {setRow.audio_path && <section><h2>Recording</h2><p>{setRow.audio_path}</p>{recordingUrl && <audio controls src={recordingUrl}>Your browser does not support audio playback.</audio>}</section>}
-    {setRow.transcript && <details><summary>Transcript</summary><div className="preserve-text">{setRow.transcript}</div></details>}
     {setRow.listing?.source_url && <p><a href={setRow.listing.source_url} target="_blank" rel="noopener noreferrer">View on DenverStandup</a></p>}
     <div className="actions"><Link to={`/sets/${setRow.id}/edit`}>Edit</Link><button disabled={deleting} onClick={() => void removeSet()}>{deleting ? 'Deleting…' : 'Delete'}</button></div>
     {error && <p role="alert">{error}</p>}
+    </div>
+    <aside className="set-detail-side">
+    {setRow.recorder_share_url && <p><a href={setRow.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Google Recorder</a></p>}
+    {setRow.audio_path && <section><h2>Recording</h2><p>{setRow.audio_path}</p>{recordingUrl && <audio controls src={recordingUrl}>Your browser does not support audio playback.</audio>}</section>}
+    {setRow.transcript && <details key={String(wide)} open={wide}><summary>Transcript</summary><div className="preserve-text">{setRow.transcript}</div></details>}
+    </aside>
   </article>
 }

@@ -771,3 +771,126 @@ button,
   flex-basis: 100%;
   margin: 0;
 }
+
+/* Desktop: the tab bar becomes a left sidebar and pages use the extra width. */
+.opportunity-grid {
+  display: grid;
+}
+
+@media (min-width: 1024px) {
+  .tracker {
+    max-width: none;
+    margin: 0;
+    padding: var(--space-5, 32px) 40px var(--space-6) calc(220px + 40px);
+  }
+
+  .tracker > * {
+    max-width: 1100px;
+  }
+
+  .tab-bar {
+    inset: 0 auto 0 0;
+    width: 220px;
+    max-width: none;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: calc(var(--space-4) + 56px) 12px var(--space-4);
+    border-top: 0;
+    border-right: 1px solid var(--color-border);
+  }
+
+  .tab-bar a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+  }
+
+  .tab-bar a:hover {
+    background: var(--color-background);
+    color: var(--color-text);
+  }
+
+  .tab-bar a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tab-bar .badge {
+    position: static;
+    margin-left: auto;
+  }
+
+  .app-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 11;
+    width: 220px;
+    padding: var(--space-4) 24px;
+  }
+
+  .heatmap-scroll svg {
+    max-width: 720px;
+  }
+
+  .sticky-save {
+    bottom: 0;
+  }
+
+  /* Forms and reading pages stay a comfortable line length. */
+  main > section:has(> form),
+  main > section:has(.listing-list),
+  .bit-tree,
+  .bits-intro,
+  .bit-add-form {
+    max-width: 760px;
+  }
+
+  .set-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    column-gap: 32px;
+    border-top: 0;
+  }
+
+  .set-row:hover,
+  .bit-item-title:hover {
+    color: var(--color-accent);
+  }
+
+  .opportunity-grid {
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: var(--space-3) var(--space-4);
+    align-items: start;
+  }
+
+  .opportunity-grid .opportunity-card {
+    margin-block: 0;
+  }
+
+  /* Set page: outline and details on the left, recording and transcript on the right. */
+  .set-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+
+  .set-detail-side {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - 2 * var(--space-4));
+    overflow-y: auto;
+    padding-top: var(--space-2);
+  }
+
+  .set-detail-side details > summary {
+    font-weight: 700;
+  }
+}
