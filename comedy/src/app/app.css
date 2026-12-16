@@ -20,7 +20,8 @@
   padding-bottom: var(--space-4);
 }
 
-.app-header > a {
+.app-header > a,
+.app-title {
   font-family: var(--type-display);
   font-size: var(--type-large);
   font-weight: 700;
@@ -587,4 +588,9 @@ button,
 
 .opportunity-contact a {
   overflow-wrap: anywhere;
+}
+
+.app-title {
+  margin: 0;
+  color: var(--color-accent);
 }
