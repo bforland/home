@@ -44,6 +44,7 @@ export function Bits() {
   const [bits, setBits] = useState<BitRow[]>([])
   const [usage, setUsage] = useState<BitUsageRow[]>([])
   const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [newTitle, setNewTitle] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -63,6 +64,13 @@ export function Bits() {
   }
 
   const tree = buildBitTree(bits, usage, query)
+  // Collapsed by default; a search opens everything it matched so the hits are visible.
+  const isOpen = (bitId: string) => query.trim() !== '' || expanded.has(bitId)
+  const toggle = (bitId: string) => setExpanded(current => {
+    const next = new Set(current)
+    if (next.has(bitId)) next.delete(bitId); else next.add(bitId)
+    return next
+  })
   const topLevelCount = bits.filter(bit => !bit.parent_id).length
   return <section><h1>Bits</h1>
     <p className="bits-intro">Every bit and sub-bit you've added to a set, most recently run first. Tap one to rename or delete it.</p>
@@ -76,7 +84,9 @@ export function Bits() {
     {!loading && bits.length > 0 && tree.length === 0 && <p>No bits match "{query}".</p>}
     <ul className="bit-tree">{tree.map(node => <li key={node.id}>
       <BitItem bit={node} subBitCount={bits.filter(bit => bit.parent_id === node.id).length} onChanged={() => void load()} />
-      {node.children.length > 0 && <ul className="bit-tree-children">{node.children.map(child => <li key={child.id}>
+      {node.children.length > 0 && <button type="button" className="sub-bit-toggle" aria-expanded={isOpen(node.id)} aria-controls={`sub-bits-${node.id}`}
+        onClick={() => toggle(node.id)}><span aria-hidden="true">{isOpen(node.id) ? '▾' : '▸'}</span> {node.children.length} sub-bit{node.children.length === 1 ? '' : 's'}</button>}
+      {node.children.length > 0 && isOpen(node.id) && <ul className="bit-tree-children" id={`sub-bits-${node.id}`}>{node.children.map(child => <li key={child.id}>
         <BitItem bit={child} onChanged={() => void load()} /></li>)}</ul>}
     </li>)}</ul>
   </section>
