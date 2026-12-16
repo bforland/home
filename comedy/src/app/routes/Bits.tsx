@@ -41,6 +41,26 @@ function BitItem({ bit, subBitCount = 0, toggle, onChanged }: { bit: BitWithUsag
   </form>
 }
 
+// Inline "add a sub-bit" line at the bottom of an open bit. Stays open after adding, for adding several in a row.
+function SubBitAdd({ parentId, autoFocus, onAdded }: { parentId: string; autoFocus: boolean; onAdded: () => Promise<void> }) {
+  const [title, setTitle] = useState('')
+  const [error, setError] = useState('')
+  async function add(event: FormEvent) {
+    event.preventDefault()
+    const cleaned = cleanTitle(title)
+    if (!cleaned) return
+    try { await createBit(cleaned, parentId); setTitle(''); setError(''); await onAdded() }
+    catch (addError) { setError(addError instanceof Error ? addError.message : String(addError)) }
+  }
+  return <form className="sub-bit-add" onSubmit={add} noValidate>
+    <label className="visually-hidden" htmlFor={`sub-bit-add-${parentId}`}>New sub-bit</label>
+    <input id={`sub-bit-add-${parentId}`} value={title} maxLength={200} placeholder="Add a sub-bit" enterKeyHint="done" autoFocus={autoFocus}
+      onChange={event => setTitle(event.target.value)} />
+    <button type="submit" disabled={!cleanTitle(title)}>Add</button>
+    {error && <p role="alert">{error}</p>}
+  </form>
+}
+
 export function Bits() {
   const [bits, setBits] = useState<BitRow[]>([])
   const [usage, setUsage] = useState<BitUsageRow[]>([])
@@ -74,7 +94,7 @@ export function Bits() {
   })
   const topLevelCount = bits.filter(bit => !bit.parent_id).length
   return <section><h1>Bits</h1>
-    <p className="bits-intro">Every bit and sub-bit you've added to a set, most recently run first. Tap one to rename or delete it.</p>
+    <p className="bits-intro">Every bit and sub-bit you've added to a set, most recently run first. Tap one to rename or delete it, or open it to add sub-bits.</p>
     <form className="bit-add-form" onSubmit={add} noValidate>
       <label>New bit<input value={newTitle} maxLength={200} onChange={event => setNewTitle(event.target.value)} placeholder="Name it" /></label>
       <button type="submit" disabled={!cleanTitle(newTitle)}>Add</button>
@@ -85,10 +105,13 @@ export function Bits() {
     {!loading && bits.length > 0 && tree.length === 0 && <p>No bits match "{query}".</p>}
     <ul className="bit-tree">{tree.map(node => <li key={node.id}>
       <BitItem bit={node} subBitCount={bits.filter(bit => bit.parent_id === node.id).length} onChanged={() => void load()}
-        toggle={node.children.length > 0 && <button type="button" className="sub-bit-toggle" aria-expanded={isOpen(node.id)} aria-controls={`sub-bits-${node.id}`}
-        onClick={() => toggle(node.id)}><span aria-hidden="true">{isOpen(node.id) ? '▾' : '▸'}</span> {node.children.length} sub-bit{node.children.length === 1 ? '' : 's'}</button>} />
-      {node.children.length > 0 && isOpen(node.id) && <ul className="bit-tree-children" id={`sub-bits-${node.id}`}>{node.children.map(child => <li key={child.id}>
-        <BitItem bit={child} onChanged={() => void load()} /></li>)}</ul>}
+        toggle={<button type="button" className="sub-bit-toggle" aria-expanded={isOpen(node.id)} aria-controls={`sub-bits-${node.id}`}
+          onClick={() => toggle(node.id)}>{node.children.length > 0
+            ? <><span aria-hidden="true">{isOpen(node.id) ? '▾' : '▸'}</span> {node.children.length} sub-bit{node.children.length === 1 ? '' : 's'}</>
+            : isOpen(node.id) ? 'Close' : '+ sub-bit'}</button>} />
+      {isOpen(node.id) && <ul className="bit-tree-children" id={`sub-bits-${node.id}`}>{node.children.map(child => <li key={child.id}>
+        <BitItem bit={child} onChanged={() => void load()} /></li>)}
+        <li><SubBitAdd parentId={node.id} autoFocus={node.children.length === 0 && !query.trim()} onAdded={load} /></li></ul>}
     </li>)}</ul>
   </section>
 }
