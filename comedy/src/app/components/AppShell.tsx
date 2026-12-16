@@ -42,6 +42,7 @@ function SyncStatus() {
 const icons = {
   feed: <path d="M4 6h16M4 12h16M4 18h10" />,
   log: <><path d="M12 3v10" /><rect x="9" y="3" width="6" height="10" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" /></>,
+  bits: <><path d="M9 6h11M13 12h7M9 18h11" /><circle cx="5" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="5" cy="18" r="1" /></>,
   opportunities: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
 }
@@ -50,6 +51,7 @@ function TabBar({ newCount }: { newCount: number }) {
   const tabs = [
     { to: '/', label: 'Feed', icon: icons.feed, end: true },
     { to: '/log', label: 'Log', icon: icons.log },
+    { to: '/bits', label: 'Bits', icon: icons.bits },
     { to: '/opportunities', label: 'Opportunities', icon: icons.opportunities },
     { to: '/profile', label: 'Profile', icon: icons.profile },
   ]

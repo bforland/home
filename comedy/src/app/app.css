@@ -470,7 +470,7 @@ button,
   inset: auto 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -593,4 +593,151 @@ button,
 .app-title {
   margin: 0;
   color: var(--color-accent);
+}
+
+.tab-bar a span:not(.badge) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bits outline on a set: one line per bit, sub-bits indented. */
+.bits-editor {
+  margin-block: var(--space-3) var(--space-4);
+}
+
+.bits-editor-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.bits-editor-head h2 {
+  margin: 0;
+}
+
+.bits-editor-head a {
+  margin-left: auto;
+  font-size: var(--type-small);
+}
+
+.bits-save-state {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.bits-outline {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bit-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.bit-line input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.bit-line.sub-bit {
+  padding-left: var(--space-5, 2rem);
+  position: relative;
+}
+
+.bit-line.sub-bit::before {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  top: 0;
+  bottom: 50%;
+  width: 0.7rem;
+  border-left: 2px solid var(--color-border);
+  border-bottom: 2px solid var(--color-border);
+  border-bottom-left-radius: 4px;
+}
+
+.bit-line button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.bit-add {
+  justify-self: start;
+}
+
+/* The global bits list. */
+.bits-intro {
+  color: var(--color-muted);
+}
+
+.bit-add-form {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.bit-add-form label {
+  flex: 1;
+}
+
+.bit-tree,
+.bit-tree-children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bit-tree > li {
+  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-2);
+}
+
+.bit-tree-children {
+  margin-left: var(--space-4);
+  border-left: 2px solid var(--color-border);
+  padding-left: var(--space-3);
+}
+
+.bit-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.bit-item.editing {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bit-item-title {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bit-tree-children .bit-item-title {
+  font-weight: 400;
+}
+
+.bit-item-usage {
+  color: var(--color-muted);
+  font-size: var(--type-small);
 }

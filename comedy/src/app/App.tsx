@@ -8,6 +8,7 @@ import { EditSet } from './routes/EditSet'
 import { Opportunities } from './routes/Opportunities'
 import { Profile } from './routes/Profile'
 import { ScoutLog } from './routes/ScoutLog'
+import { Bits } from './routes/Bits'
 
 export function App() {
   return <HashRouter><AuthGate><AppShell><Routes>
@@ -18,6 +19,7 @@ export function App() {
     <Route path="/opportunities" element={<Opportunities />} />
     <Route path="/profile" element={<Profile />} />
     <Route path="/scout-log" element={<ScoutLog />} />
+    <Route path="/bits" element={<Bits />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></AppShell></AuthGate></HashRouter>
 }
