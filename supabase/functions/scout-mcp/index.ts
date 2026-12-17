@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
-import { handleScoutRequest, type KnownOpportunity, type ScoutStore } from '../_shared/scoutMcp.ts'
+import { handleScoutRequest, type KnownMic, type KnownOpportunity, type ListedOpenMicRow, type ScoutStore, type WatchVenue } from '../_shared/scoutMcp.ts'
 
 // Service-role client acting as the single owner. Every read and write sets owner_id explicitly.
 function createStore(ownerId: string): ScoutStore {
@@ -28,6 +28,29 @@ function createStore(ownerId: string): ScoutStore {
         date: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date(row.performed_at)),
         venue: row.venue?.name ?? null,
       }))
+    },
+    // Shared listings, not owner rows: the denverstandup.com import, open mics only. The tracker's
+    // own mics (source 'mics') reach the scout as known_mics instead.
+    async listListedOpenMics(fromIso, toIso) {
+      return check(await db.from('listings').select('title, venue_name, city, starts_at').eq('kind', 'open_mic').neq('source', 'mics')
+        .gte('starts_at', fromIso).lte('starts_at', toIso).order('starts_at').limit(1000)) as ListedOpenMicRow[]
+    },
+    async listMics() {
+      return check(await db.from('mic_series').select('id, fingerprint, title, venue_name, source, active, recurrence, weekday, week_of_month, on_date, start_time')
+        .eq('owner_id', ownerId).order('created_at')) as KnownMic[]
+    },
+    async insertMic(record) {
+      const row = check(await db.from('mic_series').insert({ ...record, owner_id: ownerId }).select('id').single())
+      return (row as { id: string }).id
+    },
+    async updateMic(id, record) {
+      check(await db.from('mic_series').update(record).eq('id', id).eq('owner_id', ownerId))
+    },
+    async listWatchVenues() {
+      return check(await db.from('mic_watch_venues').select('name, url, notes').eq('owner_id', ownerId).order('created_at')) as WatchVenue[]
+    },
+    async insertWatchVenue(record) {
+      check(await db.from('mic_watch_venues').insert({ ...record, owner_id: ownerId }))
     },
     async getLastRunStartedAt() {
       const row = check(await db.from('scout_runs').select('started_at').eq('owner_id', ownerId)

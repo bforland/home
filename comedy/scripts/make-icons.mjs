@@ -1,12 +1,26 @@
-// Generates the tracker's app icons (a microphone on the accent color) with Node built-ins only.
+// Generates the tracker's app icons (a gold microphone on the blue-violet-pink accent gradient) with
+// Node built-ins only. Colours match app.css: --grad-1..3 for the background, the dark-theme golds for the mic.
 // Usage: node scripts/make-icons.mjs   (writes public/app/icons/*.png)
 import { deflateSync } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const OUT_DIR = fileURLToPath(new URL('../public/app/icons/', import.meta.url))
-const ACCENT = [0xa3, 0x34, 0x1b]
-const CREAM = [0xff, 0xf9, 0xed]
+const hex = value => [1, 3, 5].map(index => parseInt(value.slice(index, index + 2), 16))
+const GRADIENT = ['#2f62d6', '#6b3fd4', '#b03a8c'].map(hex) // --grad-1, --grad-2, --grad-3
+const GOLD = ['#c4951a', '#ffe08a', '#e0ac2e', '#c4951a'].map(hex) // dark-theme --gold-3, --gold-2, --gold-1
+
+const mixColor = (from, to, t) => from.map((channel, index) => channel + (to[index] - channel) * t)
+// Evenly spaced colour stops, t from 0 to 1.
+function along(stops, t) {
+  const position = Math.min(Math.max(t, 0), 1) * (stops.length - 1)
+  const index = Math.min(Math.floor(position), stops.length - 2)
+  return mixColor(stops[index], stops[index + 1], position - index)
+}
+// Like CSS linear-gradient(110deg, ...): left to right, tilting slightly downward.
+const background = (u, v) => along(GRADIENT, 0.5 + ((u - 0.5) * 0.94 + (v - 0.5) * 0.34) / 1.28)
+// Metallic sheen across the mic: darker at the edges, a bright band just left of centre.
+const gold = (u, scale) => along(GOLD, 0.5 + (u - 0.5) / (0.5 * scale))
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n
@@ -61,7 +75,8 @@ function icon(size, scale) {
       if (inGlyph((px + (sx + 0.5) / samples) / size, (py + (sy + 0.5) / samples) / size, scale)) hits += 1
     }
     const mix = hits / (samples * samples)
-    return ACCENT.map((channel, index) => Math.round(channel * (1 - mix) + CREAM[index] * mix))
+    const u = (px + 0.5) / size, v = (py + 0.5) / size
+    return mixColor(background(u, v), gold(u, scale), mix).map(Math.round)
   })
 }
 

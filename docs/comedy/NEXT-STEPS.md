@@ -109,6 +109,22 @@ Works only on the live https site (`https://bforland.gitlab.io/home/comedy/app/`
 
 If "Comedy tracker" doesn't show in Recorder's Share sheet, uninstall and reinstall the app from Chrome so Android re-reads the manifest.
 
+## 4c. Your mics: open mics denverstandup.com doesn't list
+The code is on the branch: the migration `supabase/migrations/20261225120000_mic_series.sql`, the `/mics` page, the scout's `save_open_mics` tool and its updated instructions. Run these from the repo root, in your own terminal.
+
+1. **Create the tables:** `npx supabase@3.6.0 db push --remote=fsebvjivkslnigiesxea`. This also schedules the daily date refresh (pg_cron, 13:41 UTC).
+2. **Deploy the function:** `npx supabase@3.6.0 functions deploy scout-mcp --no-verify-jwt --use-api --remote=fsebvjivkslnigiesxea`.
+3. **Update the agent:** `ant apply --dry-run -v agents/opportunity-scout/agent.md`. It should show one update. Then run it without `--dry-run`.
+4. **Add what you already know** on **Log → Your mics**:
+   - Freak Train, The Bug Theatre: once a month, last Monday, 8 pm. Sign-up is at 7 in person, and the first 12 get 5 minutes. The link is https://www.bugtheatre.org/freak-train.
+   - Under "Places the scout checks every run", add The Bug Theatre and Spirit Hound Highlands. Cloudy Eyed Comedy runs one-off mics at Spirit Hound.
+5. **Run the scout once** (`ant beta:deployments run --deployment-id depl_01R6LeahpHsq9a1u312bK6XD`) and check **Your mics** for what it added.
+
+How it fits together:
+- **Imported mics:** The denverstandup.com import still runs daily and brings in every mic that site lists.
+- **Your mics:** Mics you add or the scout finds show in the Log picker on their dates, next to the imported ones. The page shows each mic's next date.
+- **What the scout won't touch:** It never changes a mic you added, and it never switches a mic back on after you switch it off.
+
 ## Notes for Claude on the new computer
 - Read `docs/comedy/PLAN.md` first. Phase plans live in `~/.claude/plans/` on the old machine; this folder has the master plan only.
 - Workflow: plan and review in Claude Code, and hand coding to the OpenCode agent in the right herdr pane through the `route-handoff` skill.

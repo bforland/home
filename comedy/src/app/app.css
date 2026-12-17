@@ -147,14 +147,18 @@
 form,
 fieldset,
 label,
-.listing-list {
+.listing-list,
+.mic-list,
+.mic-more {
   display: grid;
   gap: var(--space-2);
 }
 
 form,
 fieldset,
-.listing-list {
+.listing-list,
+.mic-list,
+.mic-more {
   gap: var(--space-4);
 }
 
@@ -204,7 +208,8 @@ button {
 }
 
 button[type="submit"],
-button[aria-pressed="true"] {
+button[aria-pressed="true"],
+button.primary {
   border-color: transparent;
   background: var(--color-accent);
   background-image: var(--accent-gradient);
@@ -2212,3 +2217,18 @@ p.transcribe-status {
 .segment-review-head .link-button {
   margin-left: auto;
 }
+
+/* Your mics */
+.mic-card h3,
+.mic-card p { margin: 0 0 0.35rem; }
+.mic-off { opacity: 0.6; }
+.mic-source { color: var(--color-muted); font-size: 0.875rem; }
+.mic-links { margin: 0.5rem 0; }
+.mic-list { margin-block: var(--space-4); }
+.mic-actions { margin-top: 0; }
+.mic-actions > button { flex: 1 1 0; }
+/* <details> puts its content in one internal box, so the fields get their gap from .mic-more. */
+.mic-more { margin-top: var(--space-4); }
+.mic-form details > summary { cursor: pointer; }
+.watch-list ul { padding-left: 1.2rem; }
+.watch-list li { margin-bottom: 0.5rem; }

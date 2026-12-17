@@ -1,4 +1,5 @@
 import type { SetKind } from '../../../../supabase/functions/_shared/denverstandup'
+import type { MicRecurrence } from '../../../../supabase/functions/_shared/micSchedule'
 
 export type { SetKind }
 
@@ -185,4 +186,38 @@ export interface ScoutRunRow {
   updated_count: number
   skipped_count: number
   summary: string | null
+}
+
+export interface MicSeriesRow {
+  id: string
+  owner_id: string
+  source: 'manual' | 'scout'
+  title: string
+  venue_name: string
+  address: string | null
+  city: string | null
+  state: string | null
+  recurrence: MicRecurrence
+  weekday: number | null
+  week_of_month: number | null
+  on_date: string | null
+  start_time: string
+  signup: string | null
+  source_url: string | null
+  notes: string | null
+  active: boolean
+  scout_run_id: number | null
+  fingerprint: string
+  created_at: string
+  updated_at: string
+}
+
+export interface MicWatchVenueRow {
+  id: string
+  owner_id: string
+  source: 'manual' | 'scout'
+  name: string
+  url: string | null
+  notes: string | null
+  created_at: string
 }

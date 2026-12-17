@@ -9,6 +9,7 @@ import { Opportunities } from './routes/Opportunities'
 import { Profile } from './routes/Profile'
 import { ScoutLog } from './routes/ScoutLog'
 import { Bits } from './routes/Bits'
+import { Mics } from './routes/Mics'
 
 export function App() {
   return <HashRouter><AuthGate><AppShell><Routes>
@@ -19,6 +20,7 @@ export function App() {
     <Route path="/opportunities" element={<Opportunities />} />
     <Route path="/profile" element={<Profile />} />
     <Route path="/scout-log" element={<ScoutLog />} />
+    <Route path="/mics" element={<Mics />} />
     <Route path="/bits" element={<Bits />} />
     <Route path="/bits/:bitId" element={<Bits />} />
     <Route path="/bits/:bitId/:versionId" element={<Bits />} />

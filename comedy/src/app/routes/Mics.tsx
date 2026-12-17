@@ -1,0 +1,161 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { describeSchedule, formatTime, WEEKDAY_NAMES } from '../../../../supabase/functions/_shared/micSchedule'
+import type { MicSeriesRow, MicWatchVenueRow } from '../lib/database'
+import { describeLoadError } from '../lib/loadError'
+import { draftFromMic, emptyMicDraft, sortMics, validateMicDraft, type MicDraft } from '../lib/mics'
+import {
+  addWatchVenue, deleteMic, deleteWatchVenue, fetchMics, fetchNextMicDates, fetchWatchVenues, saveMic, setMicActive,
+} from '../lib/micsApi'
+
+const message = (error: unknown) => error instanceof Error ? error.message : String(error)
+// Same style as describeSchedule ("Thu, Dec 17, 7:30 pm"), in the phone's time zone.
+function formatNext(iso: string) {
+  const date = new Date(iso)
+  const day = date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  return `${day}, ${formatTime(`${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`)}`
+}
+const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+
+function MicForm({ mic, onDone, onCancel }: { mic?: MicSeriesRow; onDone: () => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState<MicDraft>(mic ? draftFromMic(mic) : emptyMicDraft)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const change = <Field extends keyof MicDraft>(field: Field, value: MicDraft[Field]) => setDraft(current => ({ ...current, [field]: value }))
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const { error: validationError, payload } = validateMicDraft(draft)
+    setError(validationError ?? '')
+    if (validationError) return
+    setSaving(true)
+    try { await saveMic(payload, mic?.id); onDone() }
+    catch (saveError) { setError(message(saveError)) }
+    finally { setSaving(false) }
+  }
+  const { recurrence } = draft
+  return <form onSubmit={submit} noValidate className="panel mic-form">
+    <fieldset disabled={saving}><legend>{mic ? 'Edit mic' : 'Add a mic'}</legend>
+      <label>Name<input value={draft.title} placeholder="Freak Train" onChange={event => change('title', event.target.value)} /></label>
+      <label>Venue<input value={draft.venueName} placeholder="The Bug Theatre" onChange={event => change('venueName', event.target.value)} /></label>
+      <label>How often<select value={recurrence} onChange={event => change('recurrence', event.target.value as MicDraft['recurrence'])}>
+        <option value="once">One date only</option><option value="weekly">Every week</option>
+        <option value="biweekly">Every other week</option><option value="monthly">Once a month</option></select></label>
+      {recurrence === 'monthly' && <label>Which week<select value={draft.weekOfMonth} onChange={event => change('weekOfMonth', event.target.value)}>
+        <option value="1">First</option><option value="2">Second</option><option value="3">Third</option><option value="4">Fourth</option>
+        <option value="5">Fifth</option><option value="-1">Last</option></select></label>}
+      {(recurrence === 'weekly' || recurrence === 'monthly') && <label>Day<select value={draft.weekday} onChange={event => change('weekday', event.target.value)}>
+        <option value="">Pick a day</option>{WEEKDAY_NAMES.map((name, index) => <option key={name} value={index}>{name}</option>)}</select></label>}
+      {(recurrence === 'once' || recurrence === 'biweekly') && <label>{recurrence === 'once' ? 'Date' : 'One date it runs'}<input type="date" value={draft.onDate} onChange={event => change('onDate', event.target.value)} /></label>}
+      <label>Show starts<input type="time" value={draft.startTime} onChange={event => change('startTime', event.target.value)} /></label>
+      <details open={Boolean(mic)}><summary>More details</summary><div className="mic-more">
+        <label>Sign-up<input value={draft.signup} placeholder="List at 7 pm, first 12 get 5 min" onChange={event => change('signup', event.target.value)} /></label>
+        <label>Address<input value={draft.address} onChange={event => change('address', event.target.value)} /></label>
+        <label>City<input value={draft.city} onChange={event => change('city', event.target.value)} /></label>
+        <label>Link<input type="url" value={draft.sourceUrl} placeholder="https://" onChange={event => change('sourceUrl', event.target.value)} /></label>
+        <label>Notes<textarea value={draft.notes} onChange={event => change('notes', event.target.value)} /></label>
+      </div></details>
+      <div className="actions"><button type="submit">{saving ? 'Saving…' : mic ? 'Save mic' : 'Add mic'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
+    </fieldset>
+    {error && <p role="alert">{error}</p>}
+  </form>
+}
+
+function MicCard({ mic, next, onEdit, onChanged }: { mic: MicSeriesRow; next: string | undefined; onEdit: () => void; onChanged: () => void }) {
+  const [error, setError] = useState('')
+  const run = (action: () => Promise<void>) => void action().then(onChanged).catch((actionError: unknown) => setError(message(actionError)))
+  return <div className={`panel mic-card${mic.active ? '' : ' mic-off'}`}>
+    <h3>{mic.source_url ? <a href={mic.source_url} target="_blank" rel="noreferrer">{mic.title}</a> : mic.title}</h3>
+    <p>{[mic.venue_name, mic.city].filter(Boolean).join(' · ')}</p>
+    <p>{describeSchedule(mic)}{!mic.active ? ' · switched off' : !next ? (mic.recurrence === 'once' ? ' · past' : ' · no dates coming up')
+      : mic.recurrence === 'once' ? null : <> · next <strong>{formatNext(next)}</strong></>}</p>
+    {mic.signup && <p>Sign-up: {mic.signup}</p>}
+    {mic.notes && <p className="preserve-text">{mic.notes}</p>}
+    <p className="mic-source">{mic.source === 'scout' ? `Found by the scout ${formatDay(mic.created_at)}` : 'Added by you'}</p>
+    <div className="actions">
+      <button onClick={onEdit}>Edit</button>
+      <button onClick={() => run(() => setMicActive(mic.id, !mic.active))}>{mic.active ? 'Switch off' : 'Switch on'}</button>
+      <button onClick={() => { if (window.confirm(`Delete "${mic.title}"? Dates you already logged stay.`)) run(() => deleteMic(mic.id)) }}>Delete</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </div>
+}
+
+function PlaceForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState({ name: '', url: '', notes: '' })
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const name = draft.name.trim()
+    const url = draft.url.trim()
+    if (!name) { setError('Add the venue or producer.'); return }
+    if (url && !/^https?:\/\/\S+$/i.test(url)) { setError('The link must be a web address starting with https://.'); return }
+    setSaving(true)
+    try { await addWatchVenue({ name, url: url || null, notes: draft.notes.trim() || null }); onDone() }
+    catch (addError) { setError(message(addError)) }
+    finally { setSaving(false) }
+  }
+  return <form onSubmit={submit} noValidate className="panel"><fieldset disabled={saving}><legend>Add a place the scout checks</legend>
+      <label>Venue or producer<input value={draft.name} placeholder="Spirit Hound Highlands" onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+      <label>Page to check<input type="url" value={draft.url} placeholder="https://" onChange={event => setDraft({ ...draft, url: event.target.value })} /></label>
+      <label>What to look for<input value={draft.notes} onChange={event => setDraft({ ...draft, notes: event.target.value })} /></label>
+      <div className="actions"><button type="submit">{saving ? 'Saving…' : 'Add place'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
+    </fieldset>
+    {error && <p role="alert">{error}</p>}
+  </form>
+}
+
+function WatchList({ version }: { version: number }) {
+  const [venues, setVenues] = useState<MicWatchVenueRow[]>([])
+  const [error, setError] = useState('')
+  const reload = () => fetchWatchVenues().then(setVenues).catch((loadError: unknown) => setError(describeLoadError(loadError)))
+  useEffect(() => { void reload() }, [version])
+  return <section className="watch-list"><h2>Places the scout checks every run</h2>
+    <p>Venues and producers that put on mics. The scout opens each page first on every run and adds new mics and dates it finds.</p>
+    {venues.length === 0 && <p>None yet.</p>}
+    <ul>{venues.map(venue => <li key={venue.id}>
+      {venue.url ? <a href={venue.url} target="_blank" rel="noreferrer">{venue.name}</a> : venue.name}
+      {venue.notes && <> · <span>{venue.notes}</span></>}{venue.source === 'scout' && <span className="mic-source"> · added by the scout</span>}
+      {' '}<button className="link-button" onClick={() => void deleteWatchVenue(venue.id).then(reload).catch((deleteError: unknown) => setError(message(deleteError)))}>Remove</button>
+    </li>)}</ul>
+    {error && <p role="alert">{error}</p>}
+  </section>
+}
+
+export function Mics() {
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const fromLog = params.has('add')
+  const [mics, setMics] = useState<MicSeriesRow[]>([])
+  const [next, setNext] = useState(new Map<string, string>())
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  // 'new' and 'place' are the two add forms at the top; a mic id is that mic's inline edit form.
+  const [editing, setEditing] = useState<string | null>(params.get('add') ? 'new' : null)
+  const [watchVersion, setWatchVersion] = useState(0)
+  async function reload() {
+    try {
+      const [rows, dates] = await Promise.all([fetchMics(), fetchNextMicDates(new Date())])
+      setMics(rows); setNext(dates); setError('')
+    } catch (loadError) { setError(describeLoadError(loadError)) }
+    finally { setLoading(false) }
+  }
+  useEffect(() => { void reload() }, [])
+  const close = () => { setEditing(null); if (params.has('add')) setParams({}, { replace: true }) }
+  // Added from the Log picker: go straight back so the new mic is there to pick.
+  const done = () => { if (fromLog && editing === 'new') { navigate('/log'); return } close(); void reload() }
+  return <section><h1>Your mics</h1>
+    <p>Open mics denverstandup.com doesn't list, added by you or the scout. Each one shows up in the Log picker on its dates.</p>
+    <div className="mic-list">
+      {editing === 'new' ? <MicForm onDone={done} onCancel={close} />
+        : editing === 'place' ? <PlaceForm onDone={() => { setEditing(null); setWatchVersion(version => version + 1) }} onCancel={close} />
+        : <div className="actions mic-actions"><button className="primary" onClick={() => setEditing('new')}>Add a mic</button><button onClick={() => setEditing('place')}>Add place</button></div>}
+      {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
+      {!loading && !error && mics.length === 0 && <p>No mics yet.</p>}
+      {sortMics(mics, next, mic => mic.id).map(mic => editing === mic.id
+        ? <MicForm key={mic.id} mic={mic} onDone={done} onCancel={close} />
+        : <MicCard key={mic.id} mic={mic} next={next.get(mic.id)} onEdit={() => setEditing(mic.id)} onChanged={() => void reload()} />)}
+    </div>
+    <WatchList version={watchVersion} />
+  </section>
+}

@@ -73,7 +73,7 @@
 <main>
 <h1>Comedy tracker: technical overview</h1>
 <p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-17, at the "opportunity distance column" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="meta">Last updated 2026-12-17, at the "your mics and the scout's watch list" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -112,7 +112,7 @@
     <li>Auth (magic link / code)</li>
     <li>Postgres + RLS: sets, bits, versions, opportunities</li>
     <li>Storage: <code>recordings</code> bucket (private)</li>
-    <li>pg_cron: daily listings import</li>
+    <li>pg_cron: daily listings import; daily refresh of your mics' dates</li>
     <li>Edge functions: <code>split-set</code>, <code>transcribe-set</code>, <code>import-denverstandup</code>, <code>scout-mcp</code></li>
   </ul></section>
   <section class="tier external"><h3>Outside services</h3><ul>
@@ -180,7 +180,8 @@
 <div class="table-wrap"><table>
   <tr><th>Route</th><th>Screen</th></tr>
   <tr><td><code>/</code></td><td>Feed: activity heatmap and sets, newest first</td></tr>
-  <tr><td><code>/log</code></td><td>Log a set: pick a listing or enter by hand; also where Recorder shares land, with "Add it to a set you've logged"</td></tr>
+  <tr><td><code>/mics</code></td><td>Your mics: open mics denverstandup.com does not list, added by you or the scout (one-off, weekly, every other week, or the nth/last weekday of the month). Switch off, edit or delete; plus the places the scout checks every run. Reached from Log and Profile.</td></tr>
+  <tr><td><code>/log</code></td><td>Log a set: pick a listing (imported, or one of your mics) or enter by hand; also where Recorder shares land, with "Add it to a set you've logged"</td></tr>
   <tr><td><code>/sets/:setId</code></td><td>Set: details, bit outline, recording with transcription status, transcript as labelled, collapsible stretches with play buttons and correction tools</td></tr>
   <tr><td><code>/sets/:setId/edit</code></td><td>Edit a set, upload audio, paste a transcript</td></tr>
   <tr><td><code>/bits</code>, <code>/bits/:bitId</code>, <code>/bits/:bitId/:versionId</code></td><td>Bits workspace: bits list (with lengths), a bit's versions (starred first), one version with its text, word diff, playback, edit, move and delete. Three panes on desktop, drill-down on a phone.</td></tr>
@@ -191,7 +192,7 @@
 <h3>Main modules (<code>comedy/src/app/lib/</code>)</h3>
 <div class="table-wrap"><table>
   <tr><th>Module</th><th>Job</th></tr>
-  <tr><td><code>setsApi</code>, <code>bitsApi</code>, <code>bitVersionsApi</code>, <code>opportunitiesApi</code>, <code>goalsApi</code></td><td>All database access</td></tr>
+  <tr><td><code>setsApi</code>, <code>bitsApi</code>, <code>bitVersionsApi</code>, <code>opportunitiesApi</code>, <code>goalsApi</code>, <code>micsApi</code></td><td>All database access</td></tr>
   <tr><td><code>autoSplit</code></td><td>Schedules a bit split 30 seconds after an outline change; flushes when the page hides</td></tr>
   <tr><td><code>segments</code></td><td>The transcript as stretches: nudge, split, merge, relabel, and turning edits into a save plan</td></tr>
   <tr><td><code>timing</code>, <code>useClipPlayer</code></td><td>Word timings to clip times; plays part of a recording</td></tr>
@@ -199,7 +200,7 @@
   <tr><td><code>sharedRecording</code>, <code>sharedStore</code>, <code>shareMatch</code></td><td>Reading a Recorder share, joining shares made close together, matching them to logged sets</td></tr>
   <tr><td><code>bitVersions</code>, <code>diff</code>, <code>richText</code></td><td>Version ordering and comparison, word diff, bullet lists</td></tr>
   <tr><td><code>bitPicker</code></td><td>Search and grouping for the bit picker (built for hundreds of bits)</td></tr>
-  <tr><td><code>heatmap</code>, <code>opportunities</code>, <code>profile</code>, <code>setForm</code>, <code>recorderLink</code></td><td>Feed heatmap, opportunity logic, profile and set form helpers</td></tr>
+  <tr><td><code>heatmap</code>, <code>opportunities</code>, <code>profile</code>, <code>setForm</code>, <code>recorderLink</code>, <code>mics</code></td><td>Feed heatmap, opportunity logic, profile, set form and mic form helpers. Mic schedules come from the shared <code>supabase/functions/_shared/micSchedule.ts</code>, also used by <code>scout-mcp</code>.</td></tr>
 </table></div>
 <p>Styling is plain CSS. <code>comedy/src/styles/tokens.css</code> is the shared base: spacing, type, element defaults, the public page's warm palette (light and true-black dark) and an 8-colour series palette for bit stretches. The tracker's stylesheet, <code>comedy/src/app/app.css</code>, pulls that base in with <code>@import</code> on its first line and then redefines every colour (neutral greys, the blue-violet-pink gradient, gold), so the order is fixed in development and in the live build. <code>palette.test.ts</code> fails if the base is imported any other way or if the base gains a colour the tracker doesn't redefine.</p>
 
@@ -215,7 +216,10 @@
   <tr><td><code>bit_usage</code> (view)</td><td>Times run, first and last run, draft count per bit</td></tr>
   <tr><td><code>goals</code></td><td>Yearly goals: a checklist per year (text, position, when done), shown collapsed at the top of Profile</td></tr>
   <tr><td><code>comedian_profile</code>, <code>tapes</code>, <code>scout_runs</code>, <code>opportunities</code>, <code>submissions</code></td><td>Opportunity scout inputs, runs and results</td></tr>
+  <tr><td><code>mic_series</code></td><td>Your mics (source <code>manual</code> or <code>scout</code>): name, venue, schedule, start time, sign-up, link, on/off. A generated <code>fingerprint</code> (name and venue, case and punctuation ignored) keeps one row per mic.</td></tr>
+  <tr><td><code>mic_watch_venues</code></td><td>Venues and producers the scout checks first on every run</td></tr>
 </table></div>
+<p>The function <code>refresh_mic_listings</code> (security definer) writes each active mic's dates for the next 90 days into <code>listings</code> with source <code>mics</code>, and drops future dates that no longer apply. A trigger runs it when a mic changes; pg_cron runs it daily at 13:41 UTC to roll the window forward.</p>
 <h3>Database functions</h3>
 <div class="table-wrap"><table>
   <tr><th>Function</th><th>Does</th></tr>
@@ -235,7 +239,7 @@
   <tr><td><code>split-set</code></td><td>The app, after outline or transcript changes</td><td>User's token (RLS applies); 401 without a signed-in user</td><td>Sends the transcript, outline and bit library to Claude; cuts each bit's text from the transcript in code (always verbatim); saves versions</td></tr>
   <tr><td><code>transcribe-set</code></td><td>The app, when audio is added or on request</td><td>User's token (RLS applies)</td><td><code>start</code>: uploads the recording to Gemini and starts a background job. <code>check</code>: when done, saves the transcript in sections at pauses, with word timings, then deletes the job and file at Google</td></tr>
   <tr><td><code>import-denverstandup</code></td><td>pg_cron daily, or Sync now</td><td>Cron secret or the owner's token; deployed without JWT check</td><td>Fetches and parses listings, stores them</td></tr>
-  <tr><td><code>scout-mcp</code></td><td>The Managed Agents scout</td><td>Static bearer token (vault on the agent side); deployed without JWT check</td><td>MCP server with <code>get_scout_context</code> and <code>save_opportunities</code></td></tr>
+  <tr><td><code>scout-mcp</code></td><td>The Managed Agents scout</td><td>Static bearer token (vault on the agent side); deployed without JWT check</td><td>MCP server with <code>get_scout_context</code>, <code>save_opportunities</code> and <code>save_open_mics</code></td></tr>
 </table></div>
 <p>Shared, tested code is in <code>supabase/functions/_shared/</code> (transcript parsing, excerpting, split logic, MCP handling, CORS, key checks). The app's TypeScript build also type-checks it.</p>
 
@@ -245,7 +249,7 @@
 <h3>Gemini Transcribe: recordings to text</h3>
 <p>Verbatim mode, with no clean-up. Word timestamps are turned into <code>[startChar, endChar, startMs, endMs]</code> per word, stored with the transcript. A new section starts at any pause of 1.5 seconds or more. Those timings drive the section times, the ▶ buttons on stretches and versions, and the bit lengths.</p>
 <h3>Managed Agents: opportunity scout</h3>
-<p>Defined in <code>agents/opportunity-scout/</code> (agent, environment, vault, scheduled deployment). It searches the web for festivals, showcases and open calls, reads the profile through <code>scout-mcp</code>, and saves what it finds.</p>
+<p>Defined in <code>agents/opportunity-scout/</code> (agent, environment, vault, scheduled deployment). It searches the web for festivals, showcases and open calls, reads the profile through <code>scout-mcp</code>, and saves what it finds. It also fills the open-mic gap: it checks the watch list first, then looks for mics that are not in the denverstandup.com import (<code>listed_open_mics</code> in its context) or already saved (<code>known_mics</code>), and saves them with <code>save_open_mics</code>. It never changes a mic you added or switched off.</p>
 
 <h2 id="flows">Key flows</h2>
 <h3>From a show to playable bits</h3>
@@ -298,6 +302,7 @@ public/                 built site that GitLab Pages serves (generated)</code></
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-17</td><td>Your mics: new tables <code>mic_series</code> and <code>mic_watch_venues</code> (migration <code>20261225120000_mic_series.sql</code>), whose dates go into <code>listings</code> as source <code>mics</code>, so they show in the Log picker. New <code>/mics</code> page to add mics and manage the watch list. The scout gets <code>save_open_mics</code> and checks the watch list first on each run.</td></tr>
   <tr><td>2026-12-17</td><td>Opportunities get a <code>distance_miles</code> column, filled by the scout through <code>save_opportunities</code> (a save without one keeps the stored distance). The migration copied the miles out of existing location text; the app sorts by the column and only reads the text as a fallback.</td></tr>
   <tr><td>2026-12-17</td><td>Stylesheet order fixed at the source: <code>app.css</code> imports <code>tokens.css</code> itself instead of <code>main.tsx</code> importing it, so the live build can no longer load the shared colours last. The <code>:root:root</code> workaround is gone; <code>palette.test.ts</code> guards the order and checks that every shared colour is redefined.</td></tr>
   <tr><td>2026-12-17</td><td>Gold marquee title (shine, glow, limelight); the active tab and the heatmap's show days in the same gold; heatmap levels at 0%, 40% and 65% of the accent gradient (the first two at 50% and 75% opacity).</td></tr>
