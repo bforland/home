@@ -12,16 +12,62 @@ export function inTab(row: Pick<OpportunityRow, 'status'>, tab: OpportunityTab) 
   return opportunityTabs.find(entry => entry.id === tab)!.statuses.includes(row.status)
 }
 
-// Deadline ascending (no deadline last), then fit score descending.
-export function sortOpportunities<T extends Pick<OpportunityRow, 'deadline' | 'fit_score'>>(rows: T[]): T[] {
-  return [...rows].sort((a, b) => {
-    if (a.deadline !== b.deadline) {
-      if (!a.deadline) return 1
-      if (!b.deadline) return -1
-      return a.deadline < b.deadline ? -1 : 1
-    }
-    return (b.fit_score ?? -1) - (a.fit_score ?? -1)
-  })
+export type OpportunitySort = 'deadline' | 'date' | 'distance' | 'cost'
+export const opportunitySorts: { id: OpportunitySort; label: string }[] = [
+  { id: 'deadline', label: 'Deadline' },
+  { id: 'date', label: 'Date' },
+  { id: 'distance', label: 'Distance' },
+  { id: 'cost', label: 'Cost' },
+]
+
+// Miles from Denver, read from the scout's location text, such as "Boulder, CO (28 mi)".
+export function distanceMiles(location: string | null): number | null {
+  const match = location?.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:mi|miles?)\b/i)
+  return match ? Number(match[1].replaceAll(',', '')) : null
+}
+
+type Sortable = Pick<OpportunityRow, 'deadline' | 'fit_score' | 'event_start' | 'event_end' | 'location' | 'fee_usd'>
+
+// Ascending, with missing values last.
+function compareNullable<V extends string | number>(a: V | null, b: V | null) {
+  if (a === b) return 0
+  if (a === null) return 1
+  if (b === null) return -1
+  return a < b ? -1 : 1
+}
+
+const sortKey: Record<OpportunitySort, (row: Sortable) => string | number | null> = {
+  deadline: row => row.deadline,
+  date: row => row.event_start ?? row.event_end ?? row.deadline, // the date the collapsed card shows
+  distance: row => distanceMiles(row.location),
+  cost: row => row.fee_usd,
+}
+
+// By the chosen key ascending (missing values last), then fit score descending.
+export function sortOpportunities<T extends Sortable>(rows: T[], sort: OpportunitySort = 'deadline'): T[] {
+  const key = sortKey[sort]
+  return [...rows].sort((a, b) => compareNullable(key(a), key(b)) || (b.fit_score ?? -1) - (a.fit_score ?? -1))
+}
+
+// The one date line shown on a collapsed card.
+export function opportunityDate(row: Pick<OpportunityRow, 'type' | 'event_start' | 'event_end' | 'deadline' | 'recurrence'>) {
+  const { event_start: start, event_end: end } = row
+  if (start && end && start !== end) return `${start} to ${end}`
+  if (start ?? end) return (start ?? end)!
+  if (isOngoing(row.type)) return row.recurrence ?? 'Ongoing'
+  return row.deadline ? `Deadline ${row.deadline}` : 'Dates not listed'
+}
+
+// The active sort's value for a collapsed card, or null when the date line already shows it.
+export function sortValue(row: Sortable & Pick<OpportunityRow, 'type' | 'recurrence'>, sort: OpportunitySort): string | null {
+  if (sort === 'distance') { const miles = distanceMiles(row.location); return miles === null ? 'Distance unknown' : `${miles} mi` }
+  if (sort === 'cost') return row.fee_usd === null ? 'Fee unknown' : row.fee_usd === 0 ? 'Free' : `$${row.fee_usd}`
+  if (sort === 'deadline') {
+    if (!row.deadline && isOngoing(row.type)) return null
+    const text = row.deadline ? `Deadline ${row.deadline}` : 'No deadline'
+    return opportunityDate(row) === text ? null : text
+  }
+  return null
 }
 
 export function daysUntil(isoDate: string, today: string) {

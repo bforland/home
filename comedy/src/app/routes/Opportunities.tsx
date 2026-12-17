@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { OpportunityRow, OpportunityType, ScoutRunRow, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
 import {
-  categoryChip, contactLink, deadlineCountdown, dismissReasons, inTab, isOngoing, localToday, opportunityCategories, opportunityTabs, sortOpportunities, type OpportunityTab,
+  categoryChip, contactLink, deadlineCountdown, dismissReasons, inTab, isOngoing, localToday, opportunityCategories, opportunityDate, opportunitySorts,
+  opportunityTabs, sortOpportunities, sortValue, type OpportunitySort, type OpportunityTab,
 } from '../lib/opportunities'
 import { describeLoadError } from '../lib/loadError'
 import {
@@ -67,7 +68,15 @@ function ResultForm({ opportunity, submission, onDone }: { opportunity: Opportun
     <button type="submit">Save result</button>{error && <p role="alert">{error}</p>}</form>
 }
 
-function OpportunityCard({ opportunity, tapes, today, onChanged }: { opportunity: OpportunityRow; tapes: TapeRow[]; today: string; onChanged: () => void }) {
+const SORT_KEY = 'comedy.opportunitySort'
+function savedSort(): OpportunitySort {
+  try {
+    const saved = localStorage.getItem(SORT_KEY)
+    return opportunitySorts.some(entry => entry.id === saved) ? saved as OpportunitySort : 'deadline'
+  } catch { return 'deadline' }
+}
+
+function OpportunityCard({ opportunity, tapes, today, sort, onChanged }: { opportunity: OpportunityRow; tapes: TapeRow[]; today: string; sort: OpportunitySort; onChanged: () => void }) {
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<'apply' | 'dismiss' | 'result' | null>(null)
   const [error, setError] = useState('')
@@ -85,8 +94,12 @@ function OpportunityCard({ opportunity, tapes, today, onChanged }: { opportunity
   const ongoing = isOngoing(opportunity.type) && !opportunity.deadline
   const contact = contactLink(opportunity.contact_method, opportunity.contact_detail)
   const contactPerson = [opportunity.contact_name, opportunity.contact_role].filter(Boolean).join(', ')
-  return <article className="panel opportunity-card">
-    <h2>{opportunity.title}</h2>
+  const value = sortValue(opportunity, sort)
+  return <details className="panel opportunity-card">
+    <summary><h2>{opportunity.title}</h2>
+      <span className="opportunity-summary-meta">{opportunity.calendar_conflict && <span className="deadline urgent">Conflict · </span>}
+        {opportunityDate(opportunity)}{value && <> · <strong>{value}</strong></>}</span></summary>
+    <div className="opportunity-body">
     <p><span className="kind-chip">{categoryChip(opportunity.type)}</span> {[opportunity.organizer, opportunity.location].filter(Boolean).join(' · ')}</p>
     {ongoing
       ? <p>{opportunity.recurrence ?? 'Ongoing'}{opportunity.fee_usd ? ` · Fee: $${opportunity.fee_usd}` : ''}</p>
@@ -123,7 +136,8 @@ function OpportunityCard({ opportunity, tapes, today, onChanged }: { opportunity
         <button onClick={() => void copyDraft()}>{copied ? 'Copied' : 'Copy draft'}</button></>}
     </div>}
     {error && <p role="alert">{error}</p>}
-  </article>
+    </div>
+  </details>
 }
 
 export function Opportunities() {
@@ -133,6 +147,7 @@ export function Opportunities() {
   const [profileMissing, setProfileMissing] = useState(false)
   const [tab, setTab] = useState<OpportunityTab>('new')
   const [category, setCategory] = useState<OpportunityType | 'all'>('all')
+  const [sort, setSort] = useState<OpportunitySort>(savedSort)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -147,7 +162,11 @@ export function Opportunities() {
   const today = localToday()
   const inCategory = opportunities.filter(row => category === 'all' || row.type === category)
   const counts = Object.fromEntries(opportunityTabs.map(entry => [entry.id, inCategory.filter(row => inTab(row, entry.id)).length]))
-  const visible = sortOpportunities(inCategory.filter(row => inTab(row, tab)))
+  const visible = sortOpportunities(inCategory.filter(row => inTab(row, tab)), sort)
+  function chooseSort(next: OpportunitySort) {
+    setSort(next)
+    try { localStorage.setItem(SORT_KEY, next) } catch { /* the choice just won't be remembered */ }
+  }
   const categoryCounts = new Map(opportunityCategories.map(entry => [entry.type, opportunities.filter(row => row.type === entry.type && inTab(row, tab)).length]))
   return <section><h1>Opportunities</h1>
     {profileMissing && !loading && <p role="note" className="panel">Fill in your profile so the scout can match opportunities. <Link to="/profile">Open profile</Link></p>}
@@ -156,13 +175,16 @@ export function Opportunities() {
       : <>The scout hasn't run yet · </>}<Link to="/scout-log">Scout log</Link></p>
     <div role="tablist" aria-label="Opportunity status" className="actions">{opportunityTabs.map(entry =>
       <button role="tab" key={entry.id} aria-selected={tab === entry.id} aria-pressed={tab === entry.id} onClick={() => setTab(entry.id)}>{entry.label} ({counts[entry.id]})</button>)}</div>
-    <label className="category-filter">Category<select value={category} onChange={event => setCategory(event.target.value as OpportunityType | 'all')}>
+    <div className="opportunity-filters"><label className="category-filter">Category<select value={category} onChange={event => setCategory(event.target.value as OpportunityType | 'all')}>
       <option value="all">All categories</option>
       {opportunityCategories.filter(entry => entry.type === category || (categoryCounts.get(entry.type) ?? 0) > 0).map(entry =>
         <option key={entry.type} value={entry.type}>{entry.label} ({categoryCounts.get(entry.type) ?? 0})</option>)}
     </select></label>
+    <label className="category-filter">Sort by<select value={sort} onChange={event => chooseSort(event.target.value as OpportunitySort)}>
+      {opportunitySorts.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+    </select></label></div>
     {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
     {!loading && !error && visible.length === 0 && <p>Nothing here.</p>}
-    {visible.length > 0 && <div className="opportunity-grid">{visible.map(row => <OpportunityCard key={row.id} opportunity={row} tapes={tapes} today={today} onChanged={() => void load()} />)}</div>}
+    {visible.length > 0 && <div className="opportunity-grid">{visible.map(row => <OpportunityCard key={row.id} opportunity={row} tapes={tapes} today={today} sort={sort} onChanged={() => void load()} />)}</div>}
   </section>
 }

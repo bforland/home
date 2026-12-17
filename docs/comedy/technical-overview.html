@@ -73,7 +73,7 @@
 <main>
 <h1>Comedy tracker: technical overview</h1>
 <p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-16, at the "bit lengths on the Bits tab" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="meta">Last updated 2026-12-17, at the "sort and collapse opportunities" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -184,7 +184,7 @@
   <tr><td><code>/sets/:setId</code></td><td>Set: details, bit outline, recording with transcription status, transcript as labelled, collapsible stretches with play buttons and correction tools</td></tr>
   <tr><td><code>/sets/:setId/edit</code></td><td>Edit a set, upload audio, paste a transcript</td></tr>
   <tr><td><code>/bits</code>, <code>/bits/:bitId</code>, <code>/bits/:bitId/:versionId</code></td><td>Bits workspace: bits list (with lengths), a bit's versions (starred first), one version with its text, word diff, playback, edit, move and delete. Three panes on desktop, drill-down on a phone.</td></tr>
-  <tr><td><code>/opportunities</code></td><td>Opportunities found by the scout, with status tracking</td></tr>
+  <tr><td><code>/opportunities</code></td><td>Opportunities found by the scout, with status tracking. Each one collapses to its name and date; sort by deadline, date, distance or cost (the choice is remembered on the device). Distance is read from the miles in the scout's location text, such as "Boulder, CO (28 mi)".</td></tr>
   <tr><td><code>/profile</code>, <code>/scout-log</code></td><td>Comedian profile and tapes the scout uses; the scout's run history</td></tr>
 </table></div>
 
@@ -297,6 +297,7 @@ public/                 built site that GitLab Pages serves (generated)</code></
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-17</td><td>Opportunities collapse to name and date, and sort by deadline, date, distance or cost. The scout writes miles from Denver into <code>location</code>.</td></tr>
   <tr><td>2026-12-16</td><td>Sidebar navigation, built from the headings, with the current section highlighted.</td></tr>
   <tr><td>2026-12-16</td><td>This overview created. Current features: desktop layout; bits and versions with automatic splitting, corrections, bullets, starring and diffs; Recorder shares filed onto existing sets; Gemini transcription with clip playback; searchable bit picker; collapsible stretches; bit lengths.</td></tr>
 </table></div>

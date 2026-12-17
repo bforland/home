@@ -225,9 +225,7 @@ summary {
 }
 
 .opportunity-card {
-  display: grid;
-  gap: var(--space-2);
-  margin-block: var(--space-3);
+  margin-block: var(--space-2);
 }
 
 .opportunity-card h2,
@@ -584,6 +582,74 @@ button,
 
 .category-filter {
   margin-block: var(--space-3);
+}
+
+.opportunity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.opportunity-filters .category-filter {
+  flex: 1 1 12rem;
+}
+
+/* Opportunities collapse to the name and date; tap to open the full card. */
+.opportunity-card {
+  display: block;
+  padding-block: var(--space-2);
+}
+
+.opportunity-card > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-3);
+  list-style: none;
+}
+
+.opportunity-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.opportunity-card > summary::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--color-muted);
+  border-bottom: 2px solid var(--color-muted);
+  transform: rotate(45deg);
+  transition: transform 150ms;
+}
+
+.opportunity-card[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.opportunity-card > summary h2 {
+  font-size: 1.05rem;
+}
+
+.opportunity-summary-meta {
+  grid-column: 1;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.opportunity-summary-meta strong {
+  color: var(--color-text);
+}
+
+.opportunity-body {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2) var(--space-3);
+}
+
+.opportunity-body p {
+  margin: 0;
 }
 
 .opportunity-contact a {
