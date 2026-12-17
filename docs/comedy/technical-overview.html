@@ -73,7 +73,7 @@
 <main>
 <h1>Comedy tracker: technical overview</h1>
 <p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-17, at the "gold marquee title and heatmap colours" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="meta">Last updated 2026-12-17, at the "fixed stylesheet order" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -201,7 +201,7 @@
   <tr><td><code>bitPicker</code></td><td>Search and grouping for the bit picker (built for hundreds of bits)</td></tr>
   <tr><td><code>heatmap</code>, <code>opportunities</code>, <code>profile</code>, <code>setForm</code>, <code>recorderLink</code></td><td>Feed heatmap, opportunity logic, profile and set form helpers</td></tr>
 </table></div>
-<p>Styling is plain CSS: design tokens in <code>comedy/src/styles/tokens.css</code> (light, true-black dark, and an 8-colour series palette for bit stretches), app styles in <code>comedy/src/app/app.css</code>.</p>
+<p>Styling is plain CSS. <code>comedy/src/styles/tokens.css</code> is the shared base: spacing, type, element defaults, the public page's warm palette (light and true-black dark) and an 8-colour series palette for bit stretches. The tracker's stylesheet, <code>comedy/src/app/app.css</code>, pulls that base in with <code>@import</code> on its first line and then redefines every colour (neutral greys, the blue-violet-pink gradient, gold), so the order is fixed in development and in the live build. <code>palette.test.ts</code> fails if the base is imported any other way or if the base gains a colour the tracker doesn't redefine.</p>
 
 <h2 id="database">Database</h2>
 <p>Every table is owned by the signed-in user: row-level security allows only rows where <code>owner_id = auth.uid()</code>. Migrations live in <code>supabase/migrations/</code> and are applied with <code>db push</code>.</p>
@@ -298,6 +298,7 @@ public/                 built site that GitLab Pages serves (generated)</code></
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-17</td><td>Stylesheet order fixed at the source: <code>app.css</code> imports <code>tokens.css</code> itself instead of <code>main.tsx</code> importing it, so the live build can no longer load the shared colours last. The <code>:root:root</code> workaround is gone; <code>palette.test.ts</code> guards the order and checks that every shared colour is redefined.</td></tr>
   <tr><td>2026-12-17</td><td>Gold marquee title (shine, glow, limelight); the active tab and the heatmap's show days in the same gold; heatmap levels at 0%, 40% and 65% of the accent gradient (the first two at 50% and 75% opacity).</td></tr>
   <tr><td>2026-12-17</td><td>Neutral grey lines and surfaces; the active bottom tab wears the gradient. Palette overrides use <code>:root:root</code> because the build loads <code>tokens.css</code> after <code>app.css</code>.</td></tr>
   <tr><td>2026-12-17</td><td>Tracker colour scheme: cool neutrals with a blue-violet-pink gradient accent (overrides at the top of <code>app.css</code>; the public page keeps the warm tokens). Claude and Gemini progress messages shimmer.</td></tr>

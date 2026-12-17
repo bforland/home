@@ -1,8 +1,14 @@
-/* Tracker palette: neutral greys with a blue-violet-pink gradient accent, in place of the
-   shared warm tokens (the public page keeps those). The doubled :root outranks tokens.css,
-   which the build can load after this file. Contrast checked: text on every surface and
-   ink on every gradient stop is 5.4:1 or better. */
-:root:root {
+/* The shared base (spacing, type, element defaults and the public page's warm colours) is
+   pulled in here, first, so the tracker's palette below always comes after it: the same order
+   in development and in the live build. When main.tsx imported it separately, the build loaded
+   it after this file and the old colours won. palette.test.ts keeps it this way. */
+@import '../styles/tokens.css';
+
+/* Tracker palette: neutral greys, a blue-violet-pink gradient accent and gold for the marquee,
+   in place of the shared warm colours (the public page keeps those). Every colour the shared
+   file defines is redefined here, in each theme; palette.test.ts fails if one is missed.
+   Contrast checked: text on every surface and ink on every gradient stop is 5.4:1 or better. */
+:root {
   --color-background: #f6f6f7;
   --color-surface: #ffffff;
   --color-text: #1c1c1f;
@@ -32,7 +38,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]) {
     --color-background: #000000;
     --color-surface: #131315;
     --color-text: #f2f2f4;
@@ -60,7 +66,7 @@
   }
 }
 
-:root:root[data-theme="dark"] {
+:root[data-theme="dark"] {
   --color-background: #000000;
   --color-surface: #131315;
   --color-text: #f2f2f4;
