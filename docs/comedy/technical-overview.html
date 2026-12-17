@@ -73,7 +73,7 @@
 <main>
 <h1>Comedy tracker: technical overview</h1>
 <p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-17, at the "yearly goals" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="meta">Last updated 2026-12-17, at the "gradient colour scheme" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -298,6 +298,7 @@ public/                 built site that GitLab Pages serves (generated)</code></
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-17</td><td>Tracker colour scheme: cool neutrals with a blue-violet-pink gradient accent (overrides at the top of <code>app.css</code>; the public page keeps the warm tokens). Claude and Gemini progress messages shimmer.</td></tr>
   <tr><td>2026-12-17</td><td>Yearly goals: an editable checklist collapsed at the top of Profile. A pasted list becomes one goal per line. New <code>goals</code> table.</td></tr>
   <tr><td>2026-12-17</td><td>Opportunities collapse to name and date, and sort by deadline, date, distance or cost. The scout writes miles from Denver into <code>location</code>.</td></tr>
   <tr><td>2026-12-16</td><td>Sidebar navigation, built from the headings, with the current section highlighted.</td></tr>

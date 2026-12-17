@@ -46,7 +46,7 @@ export function Transcription({ setRow, onDone }: { setRow: SetRow; onDone: () =
   const hasTimings = Boolean(setRow.transcript_words?.length)
 
   if (starting || status === 'running') return <p className="transcribe-status" role="status">
-    <span className="spinner" aria-hidden="true" /> Transcribing the recording with Gemini… This usually takes a minute or two; you can leave this page.
+    <span className="spinner" aria-hidden="true" /> <span className="thinking">Transcribing the recording with Gemini…</span> This usually takes a minute or two; you can leave this page.
   </p>
   if (status === 'failed') return <div className="transcribe-status" role="alert">
     <p>Transcription didn't work: {error || 'unknown error'}</p>

@@ -27,7 +27,7 @@ export function SplitStatus({ setId, initialError, onOutlineChanged }: { setId: 
     }
   }), [setId, onOutlineChanged])
 
-  if (state.kind === 'running') return <p className="split-status" role="status">Matching the transcript to your bits…</p>
+  if (state.kind === 'running') return <p className="split-status" role="status"><span className="thinking">Matching the transcript to your bits…</span></p>
   if (state.kind === 'failed') return <p className="split-status" role="alert">Couldn't split the transcript into bits: {state.message}{' '}
     <button type="button" onClick={() => splitScheduler.schedule(setId, 0)}>Retry</button></p>
   if (state.kind === 'done') {
