@@ -1,48 +1,54 @@
-/* Tracker palette: cool neutrals with a blue-violet-pink gradient accent, in place of the
-   shared warm tokens (the public page keeps those). Contrast checked: text on every surface and
+/* Tracker palette: neutral greys with a blue-violet-pink gradient accent, in place of the
+   shared warm tokens (the public page keeps those). The doubled :root outranks tokens.css,
+   which the build can load after this file. Contrast checked: text on every surface and
    ink on every gradient stop is 5.4:1 or better. */
-:root {
-  --color-background: #f6f5fb;
+:root:root {
+  --color-background: #f6f6f7;
   --color-surface: #ffffff;
-  --color-text: #1e1b2e;
-  --color-muted: #5d5873;
+  --color-text: #1c1c1f;
+  --color-muted: #5c5c66;
   --color-accent: #6b3fd4;
   --color-on-accent: #ffffff;
-  --color-border: #d8d2ea;
-  --color-highlight: #ece8f8;
-  --color-spotlight: #e2d9fb;
-  --accent-gradient: linear-gradient(110deg, #2f62d6, #6b3fd4 50%, #b03a8c);
-  --shimmer-gradient: linear-gradient(90deg, var(--color-muted) 0%, #2f62d6 35%, #8b4fe0 50%, #c4489a 65%, var(--color-muted) 100%);
+  --color-border: #c9c9ce;
+  --color-highlight: #ebebee;
+  --color-spotlight: #e6defb;
+  --grad-1: #2f62d6;
+  --grad-2: #6b3fd4;
+  --grad-3: #b03a8c;
+  --accent-gradient: linear-gradient(110deg, var(--grad-1), var(--grad-2) 50%, var(--grad-3));
+  --shimmer-gradient: linear-gradient(90deg, var(--color-muted) 0%, var(--grad-1) 35%, var(--grad-2) 50%, var(--grad-3) 65%, var(--color-muted) 100%);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:root:not([data-theme="light"]) {
     --color-background: #000000;
-    --color-surface: #12101a;
-    --color-text: #f2effa;
-    --color-muted: #b6aecb;
+    --color-surface: #131315;
+    --color-text: #f2f2f4;
+    --color-muted: #b4b4bc;
     --color-accent: #b6a0ff;
     --color-on-accent: #140d24;
-    --color-border: #3e3758;
-    --color-highlight: #231e35;
-    --color-spotlight: #1a1230;
-    --accent-gradient: linear-gradient(110deg, #8ab4ff, #b49cff 50%, #f28cc8);
-    --shimmer-gradient: linear-gradient(90deg, var(--color-muted) 0%, #8ab4ff 35%, #b49cff 50%, #f28cc8 65%, var(--color-muted) 100%);
+    --color-border: #3a3a40;
+    --color-highlight: #26262b;
+    --color-spotlight: #170f2b;
+    --grad-1: #8ab4ff;
+    --grad-2: #b49cff;
+    --grad-3: #f28cc8;
   }
 }
 
-:root[data-theme="dark"] {
+:root:root[data-theme="dark"] {
   --color-background: #000000;
-  --color-surface: #12101a;
-  --color-text: #f2effa;
-  --color-muted: #b6aecb;
+  --color-surface: #131315;
+  --color-text: #f2f2f4;
+  --color-muted: #b4b4bc;
   --color-accent: #b6a0ff;
   --color-on-accent: #140d24;
-  --color-border: #3e3758;
-  --color-highlight: #231e35;
-  --color-spotlight: #1a1230;
-  --accent-gradient: linear-gradient(110deg, #8ab4ff, #b49cff 50%, #f28cc8);
-  --shimmer-gradient: linear-gradient(90deg, var(--color-muted) 0%, #8ab4ff 35%, #b49cff 50%, #f28cc8 65%, var(--color-muted) 100%);
+  --color-border: #3a3a40;
+  --color-highlight: #26262b;
+  --color-spotlight: #170f2b;
+  --grad-1: #8ab4ff;
+  --grad-2: #b49cff;
+  --grad-3: #f28cc8;
 }
 
 .tracker {
@@ -544,6 +550,20 @@ button,
 .tab-bar a[aria-current="page"] {
   color: var(--color-accent);
   font-weight: 700;
+}
+
+/* The active tab wears the title's gradient: the icon through an SVG gradient, the label as clipped text. */
+.tab-bar a[aria-current="page"] svg {
+  stroke: url(#tab-active-gradient);
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .tab-bar a[aria-current="page"] span:not(.badge) {
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 .tab-bar .badge {
@@ -1840,7 +1860,7 @@ button,
   height: 0.9em;
   margin-right: 0.35em;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, var(--color-border) 0 40%, #2f62d6 60%, #8b4fe0 80%, #c4489a);
+  background: conic-gradient(from 0deg, var(--color-border) 0 40%, var(--grad-1) 60%, var(--grad-2) 80%, var(--grad-3));
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   vertical-align: -0.1em;

@@ -55,7 +55,12 @@ function TabBar({ newCount }: { newCount: number }) {
     { to: '/opportunities', label: 'Opportunities', icon: icons.opportunities },
     { to: '/profile', label: 'Profile', icon: icons.profile },
   ]
-  return <nav className="tab-bar" aria-label="Tracker tabs">{tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end}>
+  return <nav className="tab-bar" aria-label="Tracker tabs">
+    <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}><defs>
+      <linearGradient id="tab-active-gradient" gradientUnits="userSpaceOnUse" x1="2" y1="4" x2="22" y2="20">
+        <stop offset="0" stopColor="var(--grad-1)" /><stop offset="0.5" stopColor="var(--grad-2)" /><stop offset="1" stopColor="var(--grad-3)" />
+      </linearGradient></defs></svg>
+    {tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end}>
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg>
     <span>{tab.label}</span>{tab.to === '/opportunities' && newCount > 0 && <span className="badge" aria-label={`${newCount} new`}>{newCount}</span>}
   </NavLink>)}</nav>
