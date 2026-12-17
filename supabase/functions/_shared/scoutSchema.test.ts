@@ -31,6 +31,9 @@ describe('validateOpportunity', () => {
     ['bad type', { type: 'gig' }, /type/],
     ['bad draft kind', { draft_kind: 'tweet' }, /draft_kind/],
     ['negative fee', { fee_usd: -1 }, /fee_usd/],
+    ['negative distance', { distance_miles: -1 }, /distance_miles/],
+    ['distance past the limit', { distance_miles: 20001 }, /distance_miles/],
+    ['distance as text', { distance_miles: '28 mi' }, /distance_miles/],
     ['bad tape id', { recommended_tape_id: 'abc' }, /recommended_tape_id/],
     ['unknown requirement key', { tape_requirements: { minutes: 5, loud: true } }, /unknown key/],
     ['no urls', { submission_url: undefined }, /submission_url or/],
@@ -42,6 +45,11 @@ describe('validateOpportunity', () => {
     const result = validateOpportunity({ ...valid(), ...patch })
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.message).toMatch(message)
+  })
+  it('keeps distance_miles to one decimal, and leaves it null when not given', () => {
+    expect(validateOpportunity({ ...valid(), distance_miles: 28.46 })).toMatchObject({ ok: true, value: { distance_miles: 28.5 } })
+    expect(validateOpportunity({ ...valid(), distance_miles: 0 })).toMatchObject({ ok: true, value: { distance_miles: 0 } })
+    expect(validateOpportunity(valid())).toMatchObject({ ok: true, value: { distance_miles: null } })
   })
   it('accepts a recurring show with a contact and no deadline', () => {
     const result = validateOpportunity({

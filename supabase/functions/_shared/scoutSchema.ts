@@ -14,6 +14,7 @@ export interface OpportunityInput {
   organizer: string | null
   type: OpportunityType
   location: string | null
+  distance_miles: number | null
   event_start: string | null
   event_end: string | null
   deadline: string | null
@@ -52,7 +53,8 @@ export const opportunityJsonSchema = {
       type: 'string', enum: OPPORTUNITY_TYPES,
       description: 'festival: multi-day festival. contest: competition. recurring_show: an ongoing indie show (weekly, monthly...) with a booked lineup. producer: a person or company producing several shows. showcase: one-off or industry showcase. booking: a club or theater that books comics. college: college circuit. branded_open_call: a brand or network open call.',
     },
-    location: { type: 'string', maxLength: 200 },
+    location: { type: 'string', maxLength: 200, description: 'The place itself, e.g. "Boulder, CO"' },
+    distance_miles: { type: 'number', minimum: 0, maximum: 20000, description: "Driving distance in miles from the comedian's home city (0 for the city itself). Leave out for online opportunities." },
     event_start: dateSchema,
     event_end: dateSchema,
     deadline: { ...dateSchema, description: 'Soonest still-open deadline, ISO date' },
@@ -182,6 +184,12 @@ export function validateOpportunity(raw: unknown): Result<OpportunityInput> {
     feeUsd = raw.fee_usd
   }
 
+  let distanceMiles: number | null = null
+  if (raw.distance_miles !== undefined && raw.distance_miles !== null) {
+    if (typeof raw.distance_miles !== 'number' || !Number.isFinite(raw.distance_miles) || raw.distance_miles < 0 || raw.distance_miles > 20000) return fail('distance_miles must be a number of miles between 0 and 20000')
+    distanceMiles = Math.round(raw.distance_miles * 10) / 10 // the column keeps one decimal
+  }
+
   let tapeRequirements: OpportunityInput['tape_requirements'] = null
   if (raw.tape_requirements !== undefined && raw.tape_requirements !== null) {
     const requirements = raw.tape_requirements
@@ -240,7 +248,7 @@ export function validateOpportunity(raw: unknown): Result<OpportunityInput> {
   return {
     ok: true,
     value: {
-      title: title.value as string, organizer: organizer.value, type: raw.type as OpportunityType, location: location.value,
+      title: title.value as string, organizer: organizer.value, type: raw.type as OpportunityType, location: location.value, distance_miles: distanceMiles,
       event_start: eventStart.value, event_end: eventEnd.value, deadline: deadline.value, deadlines,
       fee_usd: feeUsd, tape_requirements: tapeRequirements, eligibility: eligibility.value,
       submission_url: submissionUrl, source_urls: sourceUrls, fit_score: raw.fit_score,

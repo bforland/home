@@ -134,6 +134,7 @@ export interface OpportunityRow {
   organizer: string | null
   type: OpportunityType
   location: string | null
+  distance_miles: number | null
   event_start: string | null
   event_end: string | null
   deadline: string | null

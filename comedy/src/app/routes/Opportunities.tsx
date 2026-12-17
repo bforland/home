@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { OpportunityRow, OpportunityType, ScoutRunRow, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
 import {
-  categoryChip, contactLink, deadlineCountdown, dismissReasons, inTab, isOngoing, localToday, opportunityCategories, opportunityDate, opportunitySorts,
+  categoryChip, contactLink, deadlineCountdown, dismissReasons, inTab, isOngoing, localToday, opportunityCategories, opportunityDate, opportunitySorts, placeLabel,
   opportunityTabs, sortOpportunities, sortValue, type OpportunitySort, type OpportunityTab,
 } from '../lib/opportunities'
 import { describeLoadError } from '../lib/loadError'
@@ -100,7 +100,7 @@ function OpportunityCard({ opportunity, tapes, today, sort, onChanged }: { oppor
       <span className="opportunity-summary-meta">{opportunity.calendar_conflict && <span className="deadline urgent">Conflict · </span>}
         {opportunityDate(opportunity)}{value && <> · <strong>{value}</strong></>}</span></summary>
     <div className="opportunity-body">
-    <p><span className="kind-chip">{categoryChip(opportunity.type)}</span> {[opportunity.organizer, opportunity.location].filter(Boolean).join(' · ')}</p>
+    <p><span className="kind-chip">{categoryChip(opportunity.type)}</span> {[opportunity.organizer, placeLabel(opportunity)].filter(Boolean).join(' · ')}</p>
     {ongoing
       ? <p>{opportunity.recurrence ?? 'Ongoing'}{opportunity.fee_usd ? ` · Fee: $${opportunity.fee_usd}` : ''}</p>
       : <><p>{formatDates(opportunity)} · Fee: {opportunity.fee_usd === null ? 'unknown' : opportunity.fee_usd === 0 ? 'free' : `$${opportunity.fee_usd}`}</p>

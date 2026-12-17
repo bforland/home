@@ -149,6 +149,23 @@ describe('save_opportunities', () => {
     expect(deps.opportunities.size).toBe(1)
     expect([...deps.opportunities.values()][0]).toMatchObject({ deadline: '2027-03-01', fee_usd: 40, status: 'new' })
   })
+  it('stores distance_miles, and a later save without one keeps the stored distance', async () => {
+    const deps = memoryStore()
+    await call(deps, 'get_scout_context', {})
+    await call(deps, 'save_opportunities', { run_id: 1, opportunities: [opportunity({ location: 'Boulder, CO', distance_miles: 28 })] })
+    const row = [...deps.opportunities.values()][0]
+    expect(row).toMatchObject({ location: 'Boulder, CO', distance_miles: 28 })
+    await call(deps, 'save_opportunities', { run_id: 1, opportunities: [opportunity({ location: 'Boulder, CO', fee_usd: 30 })] })
+    expect(row).toMatchObject({ fee_usd: 30, distance_miles: 28 })
+    await call(deps, 'save_opportunities', { run_id: 1, opportunities: [opportunity({ location: 'Boulder, CO', distance_miles: 29.5 })] })
+    expect(row.distance_miles).toBe(29.5)
+  })
+  it('leaves distance_miles out of a new row when the scout gives none', async () => {
+    const deps = memoryStore()
+    await call(deps, 'get_scout_context', {})
+    await call(deps, 'save_opportunities', { run_id: 1, opportunities: [opportunity()] })
+    expect([...deps.opportunities.values()][0]).not.toHaveProperty('distance_miles')
+  })
   it('updates an interested row without touching its status', async () => {
     const deps = memoryStore()
     await call(deps, 'save_opportunities', { run_id: (await call(deps, 'get_scout_context', {})).payload.run_id, opportunities: [opportunity()] })

@@ -83,6 +83,8 @@ const EDITABLE_STATUSES: OpportunityStatus[] = ['new', 'interested']
 function factualFields(input: OpportunityInput) {
   return {
     title: input.title, organizer: input.organizer, type: input.type, location: input.location,
+    // Left out when the scout gives none, so a later save never wipes a distance already stored.
+    ...(input.distance_miles === null ? {} : { distance_miles: input.distance_miles }),
     event_start: input.event_start, event_end: input.event_end, deadline: input.deadline, deadlines: input.deadlines,
     fee_usd: input.fee_usd, tape_requirements: input.tape_requirements, eligibility: input.eligibility,
     submission_url: input.submission_url, source_urls: input.source_urls,

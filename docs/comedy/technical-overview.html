@@ -73,7 +73,7 @@
 <main>
 <h1>Comedy tracker: technical overview</h1>
 <p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-17, at the "fixed stylesheet order" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="meta">Last updated 2026-12-17, at the "opportunity distance column" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -184,7 +184,7 @@
   <tr><td><code>/sets/:setId</code></td><td>Set: details, bit outline, recording with transcription status, transcript as labelled, collapsible stretches with play buttons and correction tools</td></tr>
   <tr><td><code>/sets/:setId/edit</code></td><td>Edit a set, upload audio, paste a transcript</td></tr>
   <tr><td><code>/bits</code>, <code>/bits/:bitId</code>, <code>/bits/:bitId/:versionId</code></td><td>Bits workspace: bits list (with lengths), a bit's versions (starred first), one version with its text, word diff, playback, edit, move and delete. Three panes on desktop, drill-down on a phone.</td></tr>
-  <tr><td><code>/opportunities</code></td><td>Opportunities found by the scout, with status tracking. Each one collapses to its name and date; sort by deadline, date, distance or cost (the choice is remembered on the device). Distance is read from the miles in the scout's location text, such as "Boulder, CO (28 mi)".</td></tr>
+  <tr><td><code>/opportunities</code></td><td>Opportunities found by the scout, with status tracking. Each one collapses to its name and date; sort by deadline, date, distance or cost (the choice is remembered on the device). Distance comes from each opportunity's <code>distance_miles</code> (driving miles from your home city, set by the scout); a row without one falls back to miles written in its location, such as "Boulder, CO (28 mi)".</td></tr>
   <tr><td><code>/profile</code>, <code>/scout-log</code></td><td>Yearly goals (collapsed checklist at the top), comedian profile and tapes the scout uses; the scout's run history</td></tr>
 </table></div>
 
@@ -298,6 +298,7 @@ public/                 built site that GitLab Pages serves (generated)</code></
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-17</td><td>Opportunities get a <code>distance_miles</code> column, filled by the scout through <code>save_opportunities</code> (a save without one keeps the stored distance). The migration copied the miles out of existing location text; the app sorts by the column and only reads the text as a fallback.</td></tr>
   <tr><td>2026-12-17</td><td>Stylesheet order fixed at the source: <code>app.css</code> imports <code>tokens.css</code> itself instead of <code>main.tsx</code> importing it, so the live build can no longer load the shared colours last. The <code>:root:root</code> workaround is gone; <code>palette.test.ts</code> guards the order and checks that every shared colour is redefined.</td></tr>
   <tr><td>2026-12-17</td><td>Gold marquee title (shine, glow, limelight); the active tab and the heatmap's show days in the same gold; heatmap levels at 0%, 40% and 65% of the accent gradient (the first two at 50% and 75% opacity).</td></tr>
   <tr><td>2026-12-17</td><td>Neutral grey lines and surfaces; the active bottom tab wears the gradient. Palette overrides use <code>:root:root</code> because the build loads <code>tokens.css</code> after <code>app.css</code>.</td></tr>

@@ -64,7 +64,7 @@ Categories (the `type` field):
 
 Colorado and Blake's travel radius come first. For `recurring_show`, `producer` and `booking`, be as thorough as you can across the Front Range: Denver, Boulder, Fort Collins, Colorado Springs, Golden, Lakewood, Aurora, Longmont, Greeley. National festivals and contests are fine when `willing_to_fly` is true; otherwise skip anything outside the radius.
 
-Write `location` as "City, ST (N mi)", where N is the driving miles from his home city (0 for the city itself). The app reads that number to sort by distance.
+Set `distance_miles` to the driving distance in miles from his home city (0 for the city itself) for anything held in person; leave it out for online opportunities. Keep `location` to the place itself, such as "Boulder, CO". The app sorts by distance using that number.
 
 Starting points, not an allow-list. Follow leads wherever they go:
 - Festival lists: There It Is (the monthly "festivals with open submissions" post), The Comedy Crowd, Stand Up Talent, FilmFreeway comedy, ComedyFinder, CrowdWork.

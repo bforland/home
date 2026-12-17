@@ -20,13 +20,27 @@ export const opportunitySorts: { id: OpportunitySort; label: string }[] = [
   { id: 'cost', label: 'Cost' },
 ]
 
-// Miles from Denver, read from the scout's location text, such as "Boulder, CO (28 mi)".
-export function distanceMiles(location: string | null): number | null {
+// Miles written into the location text, such as "Boulder, CO (28 mi)". The scout used to put them
+// there; it's now only a fallback for a row that has no distance_miles.
+export function milesInText(location: string | null): number | null {
   const match = location?.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:mi|miles?)\b/i)
   return match ? Number(match[1].replaceAll(',', '')) : null
 }
 
-type Sortable = Pick<OpportunityRow, 'deadline' | 'fit_score' | 'event_start' | 'event_end' | 'location' | 'fee_usd'>
+// Driving miles from the home city: the scout's distance_miles, else any miles in the location text.
+export function opportunityMiles(row: Pick<OpportunityRow, 'distance_miles' | 'location'>): number | null {
+  if (row.distance_miles !== null && row.distance_miles !== undefined) return Number(row.distance_miles)
+  return milesInText(row.location)
+}
+
+// The place on a card: the location, with the miles added when the text doesn't already carry them.
+export function placeLabel(row: Pick<OpportunityRow, 'distance_miles' | 'location'>): string | null {
+  const miles = opportunityMiles(row)
+  if (miles === null || milesInText(row.location) !== null) return row.location
+  return row.location ? `${row.location} (${miles} mi)` : `${miles} mi`
+}
+
+type Sortable = Pick<OpportunityRow, 'deadline' | 'fit_score' | 'event_start' | 'event_end' | 'location' | 'distance_miles' | 'fee_usd'>
 
 // Ascending, with missing values last.
 function compareNullable<V extends string | number>(a: V | null, b: V | null) {
@@ -39,7 +53,7 @@ function compareNullable<V extends string | number>(a: V | null, b: V | null) {
 const sortKey: Record<OpportunitySort, (row: Sortable) => string | number | null> = {
   deadline: row => row.deadline,
   date: row => row.event_start ?? row.event_end ?? row.deadline, // the date the collapsed card shows
-  distance: row => distanceMiles(row.location),
+  distance: row => opportunityMiles(row),
   cost: row => row.fee_usd,
 }
 
@@ -60,7 +74,7 @@ export function opportunityDate(row: Pick<OpportunityRow, 'type' | 'event_start'
 
 // The active sort's value for a collapsed card, or null when the date line already shows it.
 export function sortValue(row: Sortable & Pick<OpportunityRow, 'type' | 'recurrence'>, sort: OpportunitySort): string | null {
-  if (sort === 'distance') { const miles = distanceMiles(row.location); return miles === null ? 'Distance unknown' : `${miles} mi` }
+  if (sort === 'distance') { const miles = opportunityMiles(row); return miles === null ? 'Distance unknown' : `${miles} mi` }
   if (sort === 'cost') return row.fee_usd === null ? 'Fee unknown' : row.fee_usd === 0 ? 'Free' : `$${row.fee_usd}`
   if (sort === 'deadline') {
     if (!row.deadline && isOngoing(row.type)) return null
