@@ -58,7 +58,7 @@ function TabBar({ newCount }: { newCount: number }) {
   return <nav className="tab-bar" aria-label="Tracker tabs">
     <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}><defs>
       <linearGradient id="tab-active-gradient" gradientUnits="userSpaceOnUse" x1="2" y1="4" x2="22" y2="20">
-        <stop offset="0" stopColor="var(--grad-1)" /><stop offset="0.5" stopColor="var(--grad-2)" /><stop offset="1" stopColor="var(--grad-3)" />
+        <stop offset="0" stopColor="var(--gold-1)" /><stop offset="0.5" stopColor="var(--gold-2)" /><stop offset="1" stopColor="var(--gold-3)" />
       </linearGradient></defs></svg>
     {tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end}>
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg>
@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     void loadPendingShare().then(pending => { if (active) setHasShare(pending !== null) }).catch(() => { if (active) setHasShare(false) })
     return () => { active = false }
   }, [pathname])
-  return <div className="tracker"><header className="app-header"><p className="app-title">Comedy tracker</p></header>
+  return <div className="tracker"><header className="app-header"><p className="app-title"><span className="app-title-text">Comedy tracker</span></p></header>
     {hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">A recording from Recorder is waiting. <Link to="/log">Log it now</Link></p>}
     {(pathname === '/' || pathname === '/log') && <ActivityHeatmap />}{pathname === '/log' && <SyncStatus />}<main>{children}</main>
     <TabBar newCount={newCount} />

@@ -33,6 +33,9 @@ export function ActivityHeatmap() {
     {error && <p role="alert">{error}</p>}
     <div className="heatmap-scroll">
       <svg width="100%" viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Sets per day, last 12 months">
+        <defs><linearGradient id="heat-show-gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--gold-1)" /><stop offset="0.5" stopColor="var(--gold-2)" /><stop offset="1" stopColor="var(--gold-3)" />
+        </linearGradient></defs>
         {DAY_LABELS.map(dayNumber => <text key={dayNumber} x={LEFT + (dayNumber - 1) * PITCH + CELL / 2} y={9} textAnchor="middle" className="heatmap-label">{dayNumber}</text>)}
         {months.map((month, row) => <text key={month.key} x={0} y={TOP + row * PITCH + CELL - 2} className="heatmap-label">{month.label}</text>)}
         {months.map((month, row) => month.days.map((day, column) => {
