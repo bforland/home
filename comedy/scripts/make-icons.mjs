@@ -1,4 +1,4 @@
-// Generates the tracker's app icons (a gold microphone on the blue-violet-pink accent gradient) with
+// Generates the tracker's app icons (a gold microphone on the blue-violet-pink accent gradient, fading to black) with
 // Node built-ins only. Colours match app.css: --grad-1..3 for the background, the dark-theme golds for the mic.
 // Usage: node scripts/make-icons.mjs   (writes public/app/icons/*.png)
 import { deflateSync } from 'node:zlib'
@@ -17,8 +17,11 @@ function along(stops, t) {
   const index = Math.min(Math.floor(position), stops.length - 2)
   return mixColor(stops[index], stops[index + 1], position - index)
 }
-// Like CSS linear-gradient(110deg, ...): left to right, tilting slightly downward.
-const background = (u, v) => along(GRADIENT, 0.5 + ((u - 0.5) * 0.94 + (v - 0.5) * 0.34) / 1.28)
+// The accent gradient (like CSS linear-gradient(110deg, ...)) at the top, fading to black at the
+// bottom, like the app's dark page background: a purple glow at the top over true black.
+const BLACK = [0, 0, 0]
+const smoothstep = t => t * t * (3 - 2 * t)
+const background = (u, v) => mixColor(along(GRADIENT, 0.5 + ((u - 0.5) * 0.94 + (v - 0.5) * 0.34) / 1.28), BLACK, smoothstep(v))
 // Metallic sheen across the mic: darker at the edges, a bright band just left of centre.
 const gold = (u, scale) => along(GOLD, 0.5 + (u - 0.5) / (0.5 * scale))
 
@@ -52,18 +55,19 @@ function png(size, pixel) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))])
 }
 
-// Microphone glyph in unit coordinates, centred on (0.5, 0.5) and scaled by `scale`.
+// Microphone glyph in unit coordinates, centred on (0.5, 0.5) and scaled by `scale`. It spans
+// y 0.18-0.82, so it sits in the middle of the square.
 function inGlyph(u, v, scale) {
   const x = (u - 0.5) / scale + 0.5
   const y = (v - 0.5) / scale + 0.5
-  const capsule = (() => { // vertical capsule, x 0.39-0.61, y 0.20-0.50 (round ends)
+  const capsule = (() => { // vertical capsule, x 0.39-0.61, y 0.18-0.53 (round ends)
     const dx = Math.abs(x - 0.5)
-    const top = Math.hypot(dx, y - 0.31), bottom = Math.hypot(dx, y - 0.40)
-    return (y >= 0.31 && y <= 0.40 && dx <= 0.11) || top <= 0.11 || bottom <= 0.11
+    const top = Math.hypot(dx, y - 0.29), bottom = Math.hypot(dx, y - 0.42)
+    return (y >= 0.29 && y <= 0.42 && dx <= 0.11) || top <= 0.11 || bottom <= 0.11
   })()
-  const ring = Math.abs(Math.hypot(x - 0.5, y - 0.40) - 0.21) <= 0.022 && y >= 0.40
-  const stem = Math.abs(x - 0.5) <= 0.022 && y >= 0.60 && y <= 0.76
-  const base = Math.abs(x - 0.5) <= 0.12 && y >= 0.755 && y <= 0.80
+  const ring = Math.abs(Math.hypot(x - 0.5, y - 0.42) - 0.21) <= 0.022 && y >= 0.42
+  const stem = Math.abs(x - 0.5) <= 0.022 && y >= 0.62 && y <= 0.78
+  const base = Math.abs(x - 0.5) <= 0.12 && y >= 0.775 && y <= 0.82
   return capsule || ring || stem || base
 }
 
