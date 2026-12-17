@@ -117,6 +117,16 @@ export interface TapeRow {
   created_at: string
 }
 
+export interface GoalRow {
+  id: string
+  year: number
+  text: string
+  position: number
+  done_at: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface OpportunityRow {
   id: string
   fingerprint: string

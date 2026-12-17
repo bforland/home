@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Goals } from '../components/Goals'
 import { signOut } from '../lib/session'
 import type { TapeRow } from '../lib/database'
 import { deleteTape, fetchProfile, fetchTapes, saveProfile, saveTape } from '../lib/opportunitiesApi'
@@ -127,5 +128,5 @@ function SignOut() {
 }
 
 export function Profile() {
-  return <section><h1>Profile</h1><p><a className="public-profile-link" href="../" target="_blank" rel="noreferrer">Public profile ↗</a></p><p>The scout reads this to decide what fits you. None of it appears on your public profile.</p><ProfileForm /><Tapes /><SignOut /></section>
+  return <section><h1>Profile</h1><Goals /><p><a className="public-profile-link" href="../" target="_blank" rel="noreferrer">Public profile ↗</a></p><p>The scout reads this to decide what fits you. None of it appears on your public profile.</p><ProfileForm /><Tapes /><SignOut /></section>
 }
