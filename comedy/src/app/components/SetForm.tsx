@@ -5,7 +5,8 @@ import type { SetKind, VenueRow } from '../lib/database'
 import { draftToSetPayload, validateSetDraft, type SetDraft } from '../lib/setForm'
 import { isLikelyRecorderInput } from '../lib/recorderLink'
 import { createSet, fetchVenues, findOrCreateVenueByName, updateSet, uploadRecording } from '../lib/setsApi'
-import { startTranscriptionQuietly } from '../lib/transcribeApi'
+import { saveTimedTranscript, startTranscriptionQuietly } from '../lib/transcribeApi'
+import { formatDuration, readTranscriptFile, type TimedTranscript } from '../lib/captions'
 
 interface SetFormProps {
   initialDraft: SetDraft
@@ -30,6 +31,9 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
   const quick = !setId && Boolean(initialDraft.listingId)
   const [moreOpen, setMoreOpen] = useState(Boolean(initialAudioFile || initialDraft.recorderShareUrl || initialDraft.transcript))
   const [fileError, setFileError] = useState('')
+  // A caption file's transcript and word timings, kept until save. Editing the text afterwards
+  // makes the timings stale, so they're only saved while the text is unchanged.
+  const [timed, setTimed] = useState<TimedTranscript | null>(null)
   const savedSetId = useRef(setId)
   const navigate = useNavigate()
   useEffect(() => {
@@ -55,8 +59,16 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
     try {
       const venueId = draft.venueId || await findOrCreateVenueByName(draft.venueName)
       const payload = draftToSetPayload({ ...draft, venueId })
-      if (savedSetId.current) await updateSet(savedSetId.current, payload)
-      else savedSetId.current = await createSet(payload)
+      const timedTranscript = timed && timed.text === draft.transcript.trim() ? timed : null
+      // The timed transcript goes in before the plain update on an existing set, so the save sees
+      // the text change and clears bit versions that pointed into the old transcript.
+      if (savedSetId.current) {
+        if (timedTranscript) await saveTimedTranscript(savedSetId.current, timedTranscript)
+        await updateSet(savedSetId.current, payload)
+      } else {
+        savedSetId.current = await createSet(payload)
+        if (timedTranscript) await saveTimedTranscript(savedSetId.current, timedTranscript)
+      }
       if (audioFile) {
         const uploadedPath = await uploadRecording(savedSetId.current, audioFile, audioPath)
         await updateSet(savedSetId.current, { audio_path: uploadedPath })
@@ -100,10 +112,17 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
             else { setFileError(''); setAudioFile(selectedFile) }
           }} /></label>{fileError && <p role="alert">{fileError}</p>}
           <label>Transcript<textarea className="transcript-input" value={draft.transcript} onChange={event => changeField('transcript', event.target.value)} /></label>
-          <label>Load .txt<input type="file" accept=".txt,text/plain" onChange={event => {
+          <label>Load transcript (.txt, or YouTube captions: .srt, .vtt, .sbv)<input type="file" accept=".txt,.srt,.vtt,.sbv,text/plain,text/vtt,application/x-subrip" aria-describedby="transcript-file-note" onChange={event => {
             const transcriptFile = event.target.files?.[0]
-            if (transcriptFile) void transcriptFile.text().then(text => changeField('transcript', text)).catch((readError: unknown) => setSaveError(String(readError)))
+            if (transcriptFile) void transcriptFile.text().then(contents => {
+              const loaded = readTranscriptFile(transcriptFile.name, contents)
+              changeField('transcript', loaded.text)
+              setTimed(loaded.timed)
+            }).catch((readError: unknown) => setSaveError(String(readError)))
           }} /></label>
+          {timed && <p id="transcript-file-note" role="status">{timed.text === draft.transcript.trim()
+            ? `Captions loaded: ${timed.words.length} words with timings, ${formatDuration(timed.words[0]?.[2] ?? 0)} to ${formatDuration(timed.words[timed.words.length - 1]?.[3] ?? 0)}. They're saved with the transcript.`
+            : 'You edited the transcript after loading captions, so their timings won\'t be saved.'}</p>}
         </div>
       </details>
       <div className="sticky-save"><button type="submit">{saving ? 'Saving…' : 'Save set'}</button></div>

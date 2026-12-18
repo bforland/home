@@ -19,3 +19,11 @@ export const checkTranscription = (setId: string) => call(setId, 'check')
 export async function startTranscriptionQuietly(setId: string) {
   try { await startTranscription(setId) } catch (error) { console.warn('Could not start transcription', error) }
 }
+
+// Save a transcript that came with word timings (a caption file), the same way a finished Gemini
+// transcription is saved: text and timings together, and bit versions that pointed into a
+// different transcript are cleared so the next split makes them again.
+export async function saveTimedTranscript(setId: string, transcript: { text: string; words: [number, number, number, number][] }) {
+  const { error } = await requireSupabase().rpc('save_transcription', { p_set_id: setId, p_transcript: transcript.text, p_words: transcript.words })
+  if (error) throw error
+}
