@@ -2,12 +2,12 @@ import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties 
 import { Link } from 'react-router-dom'
 import type { BitRow } from '../lib/bits'
 import { createBit, fetchBits, fetchSetBits } from '../lib/bitsApi'
-import { confirmVersion, fetchVersionsForSet, saveSetSegments, type SetVersion } from '../lib/bitVersionsApi'
+import { confirmVersion, fetchSegmentBreaks, fetchVersionsForSet, saveSegmentBreaks, saveSetSegments, type SetVersion } from '../lib/bitVersionsApi'
 import { splitScheduler } from '../lib/autoSplit'
 import { BitPicker } from './BitPicker'
 import { formatClock, rangeTime, sectionsIn, type WordTiming } from '../lib/timing'
 import {
-  colourSlots, mergeWithNext, nudge, planSave, reassign, segmentsFromVersions, sentencesOf, splitAt, type Segment,
+  breaksOf, colourSlots, mergeWithNext, nudge, planSave, reassign, segmentsFromVersions, sentencesOf, splitAt, type Segment,
 } from '../lib/segments'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
@@ -36,12 +36,12 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
 
   const load = useCallback(async () => {
     try {
-      const [freshVersions, { bits: allBits, usage: allUsage }, outlineRows] = await Promise.all([fetchVersionsForSet(setId), fetchBits(), fetchSetBits(setId)])
+      const [freshVersions, { bits: allBits, usage: allUsage }, outlineRows, breaks] = await Promise.all([fetchVersionsForSet(setId), fetchBits(), fetchSetBits(setId), fetchSegmentBreaks(setId)])
       setVersions(freshVersions)
       setBits(allBits)
       setLastRun(new Map(allUsage.map(row => [row.bit_id, row.last_run_at])))
       setOutlineIds(new Set(outlineRows.map(row => row.bit?.id).filter((id): id is string => Boolean(id))))
-      setSegments(segmentsFromVersions(transcript, freshVersions))
+      setSegments(segmentsFromVersions(transcript, freshVersions, breaks))
       setError('')
     } catch (loadError) { setError(loadError instanceof Error ? loadError.message : String(loadError)) } finally { setLoaded(true) }
   }, [setId, transcript])
@@ -59,6 +59,8 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
     if (next === segments) return
     const before = segments
     const plan = planSave(transcript, before, next, versions, outlineIds)
+    const breaks = breaksOf(next)
+    const breaksChanged = JSON.stringify(breaks) !== JSON.stringify(breaksOf(before))
     setSegments(next)
     setSplitting(null)
     setSaveState('saving')
@@ -66,6 +68,7 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
     saveChain.current = saveChain.current.then(async () => {
       try {
         await saveSetSegments(setId, plan)
+        if (breaksChanged) await saveSegmentBreaks(setId, breaks)
         const fresh = await fetchVersionsForSet(setId)
         setVersions(fresh)
         if (plan.add.length || plan.remove.length) {

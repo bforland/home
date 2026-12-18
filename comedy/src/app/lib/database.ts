@@ -76,6 +76,7 @@ export interface SetRow {
   bits_split_at?: string | null
   bits_split_error?: string | null
   transcript_words?: [number, number, number, number][] | null
+  segment_breaks?: number[]
   transcribe_status?: 'running' | 'failed' | null
   transcribe_error?: string | null
   transcribed_at?: string | null

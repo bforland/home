@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  colourSlots, mergeWithNext, normalize, nudge, planSave, reassign, segmentsFromVersions, sentenceStarts, splitAt, type Segment,
+  breaksOf, colourSlots, mergeWithNext, normalize, nudge, planSave, reassign, segmentsFromVersions, sentenceStarts, splitAt, type Segment,
 } from './segments'
 
 const text = 'Hi Denver. So my dog has a groomer. She looks great. I flew here. TSA hated me. Fair. Thanks, goodnight!'
@@ -93,5 +93,39 @@ describe('planSave', () => {
 describe('colourSlots', () => {
   it('numbers bits in order of appearance', () => {
     expect([...colourSlots(base)]).toEqual([['dog', 0], ['tsa', 1]])
+  })
+})
+
+describe('unlabelled splits', () => {
+  // The whole transcript split into four unlabelled stretches.
+  const whole = segmentsFromVersions(text, [])
+  const four = [at('So my dog'), at('I flew'), at('Thanks')].reduceRight((current, offset) => splitAt(text, current, 0, offset), whole)
+
+  it('keeps every split when one stretch is labelled', () => {
+    expect(show(four)).toEqual(['-:Hi Denver.', '-:So my dog has a groomer. She looks great.', '-:I flew here. TSA hated me. Fair.', '-:Thanks, goodnight!'])
+    expect(show(reassign(text, four, 1, 'dog'))).toEqual(['-:Hi Denver.', 'dog:So my dog has a groomer. She looks great.', '-:I flew here. TSA hated me. Fair.', '-:Thanks, goodnight!'])
+  })
+
+  it('keeps them apart when a label is taken off or a boundary moves', () => {
+    const labelled = reassign(text, four, 1, 'dog')
+    expect(reassign(text, labelled, 1, null)).toHaveLength(4)
+    expect(show(nudge(text, four, 2, -1)).slice(2)).toEqual(['-:I flew here. TSA hated me.', '-:Fair. Thanks, goodnight!'])
+  })
+
+  it('joins two only when merged', () => {
+    expect(show(mergeWithNext(text, four, 2))).toEqual(['-:Hi Denver.', '-:So my dog has a groomer. She looks great.', '-:I flew here. TSA hated me. Fair. Thanks, goodnight!'])
+  })
+
+  it('saves the breaks between unlabelled stretches and restores them on load', () => {
+    const labelled = reassign(text, four, 1, 'dog')
+    const breaks = breaksOf(labelled)
+    expect(breaks).toEqual([at('Thanks')])
+    const versions = [{ bit_id: 'dog', spans: [[labelled[1].start, labelled[1].end] as [number, number]] }]
+    expect(segmentsFromVersions(text, versions, breaks)).toEqual(labelled)
+    expect(segmentsFromVersions(text, [], breaksOf(four))).toEqual(four)
+  })
+
+  it('ignores breaks that fall inside a labelled stretch', () => {
+    expect(show(segmentsFromVersions(text, [{ bit_id: 'dog', spans: [dog] }], [at('She looks')]))[1]).toBe('dog:So my dog has a groomer. She looks great.')
   })
 })

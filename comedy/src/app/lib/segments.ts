@@ -7,20 +7,22 @@ export interface SpanVersion { id?: string; bit_id: string; spans: [number, numb
 const isBlank = (text: string, segment: Segment) => !text.slice(segment.start, segment.end).trim()
 
 // Merge neighbours with the same bit and fold whitespace-only stretches into the one before.
+// Unlabelled neighbours stay apart: they were split on purpose, and only Merge joins them.
 export function normalize(text: string, segments: Segment[]): Segment[] {
   const out: Segment[] = []
   for (const segment of segments) {
     if (segment.end <= segment.start) continue
     const last = out[out.length - 1]
-    if (last && (last.bitId === segment.bitId || isBlank(text, segment))) { last.end = segment.end; continue }
+    if (last && ((last.bitId !== null && last.bitId === segment.bitId) || isBlank(text, segment))) { last.end = segment.end; continue }
     if (last && isBlank(text, last)) { out[out.length - 1] = { ...segment, start: last.start }; continue }
     out.push({ ...segment })
   }
   return out
 }
 
-// Lay every version's spans over the transcript and fill the gaps with "not a bit".
-export function segmentsFromVersions(text: string, versions: SpanVersion[]): Segment[] {
+// Lay every version's spans over the transcript and fill the gaps with "not a bit", split at the
+// saved breaks between unlabelled stretches.
+export function segmentsFromVersions(text: string, versions: SpanVersion[], breaks: number[] = []): Segment[] {
   const spans = versions.flatMap(version => (version.spans ?? []).map(([start, end]) => ({
     start: Math.max(0, Math.min(start, text.length)), end: Math.max(0, Math.min(end, text.length)), bitId: version.bit_id,
   }))).filter(span => span.end > span.start).sort((left, right) => left.start - right.start)
@@ -33,7 +35,19 @@ export function segmentsFromVersions(text: string, versions: SpanVersion[]): Seg
     cursor = span.end
   }
   if (cursor < text.length) segments.push({ start: cursor, end: text.length, bitId: null })
-  return normalize(text, segments)
+  const cuts = [...new Set(breaks)].sort((left, right) => left - right)
+  const split = segments.flatMap(segment => {
+    if (segment.bitId !== null) return [segment]
+    const inside = cuts.filter(offset => offset > segment.start && offset < segment.end)
+    const edges = [segment.start, ...inside, segment.end]
+    return edges.slice(0, -1).map((start, index) => ({ start, end: edges[index + 1], bitId: null }))
+  })
+  return normalize(text, split)
+}
+
+// The breaks to save: where one unlabelled stretch ends and another begins.
+export function breaksOf(segments: Segment[]): number[] {
+  return segments.filter((segment, index) => index > 0 && segment.bitId === null && segments[index - 1].bitId === null).map(segment => segment.start)
 }
 
 // Offsets where a sentence (or a line) starts strictly inside [start, end).

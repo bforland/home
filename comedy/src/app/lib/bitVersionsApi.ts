@@ -51,6 +51,20 @@ export async function saveSetSegments(setId: string, plan: { versions: unknown[]
   if (error) throw error
 }
 
+// Where the transcript is split between unlabelled stretches (see breaksOf in segments.ts).
+export async function fetchSegmentBreaks(setId: string) {
+  const { data, error } = await requireSupabase().from('sets').select('segment_breaks').eq('id', setId).maybeSingle()
+  // Before the segment_breaks migration is applied, the transcript still shows, without saved breaks.
+  if (error?.code === '42703') return []
+  if (error) throw error
+  return ((data as { segment_breaks?: number[] | null } | null)?.segment_breaks ?? []) as number[]
+}
+
+export async function saveSegmentBreaks(setId: string, breaks: number[]) {
+  const { error } = await requireSupabase().from('sets').update({ segment_breaks: breaks }).eq('id', setId)
+  if (error) throw error
+}
+
 // Returns the id of the version that now holds the text (it differs when merged into an existing one).
 export async function moveVersion(versionId: string, bitId: string) {
   const { data, error } = await requireSupabase().rpc('move_bit_version', { p_version_id: versionId, p_bit_id: bitId })
