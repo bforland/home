@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { Goals } from '../components/Goals'
 import { LoadingBar } from '../components/LoadingBar'
 import { readCache, useCached, writeCache } from '../lib/useCached'
@@ -11,6 +10,8 @@ import {
   type ProfileDraft, type TapeDraft,
 } from '../lib/profile'
 import { Icon } from '../components/Icon'
+import { TopAppBar } from '../components/TopAppBar'
+import { TransitionLink } from '../components/TransitionLink'
 
 function WordCount({ text, target }: { text: string; target: number }) {
   const { count, state } = bioStatus(text, target)
@@ -138,5 +139,5 @@ function SignOut() {
 }
 
 export function Profile() {
-  return <section><h1>Profile</h1><Goals /><p><a className="public-profile-link" href="../" target="_blank" rel="noreferrer">Public profile<Icon name="open_in_new" size="1em" /></a> · <Link to="/mics">Your mics and the scout's watch list</Link></p><p>The scout reads this to decide what fits you. None of it appears on your public profile.</p><ProfileForm /><Tapes /><SignOut /></section>
+  return <section><TopAppBar back="/" title="Profile" /><Goals /><p><a className="public-profile-link" href="../" target="_blank" rel="noreferrer">Public profile<Icon name="open_in_new" size="1em" /></a> · <TransitionLink kind="nav-forward" to="/mics">Your mics and the scout's watch list</TransitionLink></p><p>The scout reads this to decide what fits you. None of it appears on your public profile.</p><ProfileForm /><Tapes /><SignOut /></section>
 }

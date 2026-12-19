@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { KindBadge } from '../components/KindBadge'
 import { BitsEditor } from '../components/BitsEditor'
 import { LoadingBar } from '../components/LoadingBar'
@@ -11,6 +11,8 @@ import { Transcription } from '../components/Transcription'
 import { useClipPlayer } from '../lib/useClipPlayer'
 import { markStale, useCached } from '../lib/useCached'
 import { Icon } from '../components/Icon'
+import { TopAppBar } from '../components/TopAppBar'
+import { TransitionLink } from '../components/TransitionLink'
 
 // Signed recording links last an hour; reuse one for most of that.
 const recordingUrls = new Map<string, { url: string; at: number }>()
@@ -60,8 +62,13 @@ export function SetDetail() {
     catch (deleteError) { setError(String(deleteError)); setDeleting(false) }
   }
 
-  if (!setRow) return loadError ? <p role="alert">{loadError}</p> : <LoadingBar label="Loading the set" />
-  return <article className="set-detail"><div className="set-detail-main"><h1>{setRow.listing?.title ?? setRow.venue?.name ?? 'Set'}</h1><time dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
+  if (!setRow) return <><TopAppBar back="/" title="Set" />{loadError ? <p role="alert">{loadError}</p> : <LoadingBar label="Loading the set" />}</>
+  const title = setRow.listing?.title ?? setRow.venue?.name ?? 'Set'
+  return <><TopAppBar back="/" title={title} headline={title} actions={<>
+    <TransitionLink kind="nav-forward" className="icon-button" to={`/sets/${setRow.id}/edit`} aria-label="Edit set" title="Edit"><Icon name="edit" /></TransitionLink>
+    <button type="button" className="icon-button" aria-label="Delete set" title="Delete" disabled={deleting} onClick={() => void removeSet()}><Icon name="delete" /></button>
+  </>} />
+  <article className="set-detail"><div className="set-detail-main"><time className="set-time" dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
     <BitsEditor key={outlineVersion} setId={setRow.id} autoSplit={Boolean(setRow.transcript?.trim())} />
     {setRow.transcript?.trim() && <SplitStatus setId={setRow.id} initialError={setRow.bits_split_error ?? null} onOutlineChanged={reloadOutline} />}
     <dl><dt>Venue</dt><dd>{setRow.venue?.name ?? '—'}</dd><dt>City</dt><dd>{setRow.venue?.city ?? '—'}</dd>
@@ -71,7 +78,7 @@ export function SetDetail() {
       <dt>Created</dt><dd>{new Date(setRow.created_at).toLocaleString()}</dd><dt>Updated</dt><dd>{new Date(setRow.updated_at).toLocaleString()}</dd>
     </dl>
     {setRow.listing?.source_url && <p><a href={setRow.listing.source_url} target="_blank" rel="noopener noreferrer">View on DenverStandup</a></p>}
-    <div className="actions"><Link to={`/sets/${setRow.id}/edit`}>Edit</Link><button className="destructive" disabled={deleting} onClick={() => void removeSet()}>{deleting ? 'Deleting…' : 'Delete'}</button></div>
+    {deleting && <p role="status">Deleting…</p>}
     {(error || loadError) && <p role="alert">{error || loadError}</p>}
     </div>
     <aside className="set-detail-side">
@@ -83,5 +90,5 @@ export function SetDetail() {
       words={setRow.transcript_words ?? null} playingKey={clips.playingKey}
       onPlay={recordingUrl ? (key, startMs, endMs) => void clips.play(key, recordingUrl, startMs, endMs).catch((playError: unknown) => setError(String(playError))) : undefined} />}
     </aside>
-  </article>
+  </article></>
 }

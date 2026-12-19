@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ListingPicker } from '../components/ListingPicker'
 import { SetForm } from '../components/SetForm'
 import { ShareAttach } from '../components/ShareAttach'
+import { SyncStatus } from '../components/SyncStatus'
+import { TopAppBar } from '../components/TopAppBar'
 import type { SetKind } from '../lib/database'
 import { isShowKind } from '../lib/heatmap'
 import { emptySetDraft, type SetDraft } from '../lib/setForm'
@@ -58,7 +60,8 @@ export function LogSet() {
     try { await clearPendingShare(); setShare(null) } catch (clearError) { setShareError(String(clearError)) }
   }
 
-  return <section><h1>{titleFor(kind)}</h1>
+  return <section><TopAppBar back="/" title={titleFor(kind)} />
+    {!draft && <SyncStatus />}
     {share && <div className="panel share-banner" role="status">
       <strong>{summary || 'A shared item arrived, but nothing in it could be used.'}</strong>
       {share.audioTooLarge && <p role="alert">The shared audio is over {MAX_AUDIO_BYTES / 1048576} MB, so it was left out. Trim or export a smaller file.</p>}

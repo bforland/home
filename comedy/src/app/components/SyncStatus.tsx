@@ -1,0 +1,37 @@
+import { useEffect, useState } from 'react'
+import type { ListingImportRow } from '../lib/database'
+import { fetchLatestListingImport, triggerListingImport } from '../lib/setsApi'
+
+// When the listings were last pulled from denverstandup.com, with a button to pull them now.
+export function SyncStatus() {
+  const [latestImport, setLatestImport] = useState<ListingImportRow | null>(null)
+  const [error, setError] = useState('')
+  const [syncing, setSyncing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    let active = true
+    void fetchLatestListingImport().then(importRow => { if (active) setLatestImport(importRow) })
+      .catch((loadError: unknown) => { if (active) setError(String(loadError)) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  async function syncNow() {
+    setSyncing(true)
+    setError('')
+    try {
+      await triggerListingImport()
+      setLatestImport(await fetchLatestListingImport())
+    } catch (syncError) {
+      setError(syncError instanceof Error ? syncError.message : String(syncError))
+      try { setLatestImport(await fetchLatestListingImport()) } catch { /* Keep the actionable sync error. */ }
+    } finally { setSyncing(false) }
+  }
+
+  const hoursAgo = latestImport ? Math.max(0, Math.floor((Date.now() - new Date(latestImport.finished_at ?? latestImport.started_at).getTime()) / 3600000)) : 0
+  const status = loading ? 'Checking listings…' : !latestImport ? 'Never synced'
+    : latestImport.status === 'failed' ? `Last sync failed: ${latestImport.error ?? 'Unknown error'}`
+      : latestImport.status === 'running' ? 'Listings sync in progress'
+        : `Listings synced ${hoursAgo < 1 ? 'less than 1 h' : `${hoursAgo} h`} ago`
+  return <aside className="sync-status"><span role="status">{status}</span><button onClick={() => void syncNow()} disabled={syncing}>{syncing ? 'Syncing…' : 'Sync now'}</button>{error && <p role="alert">{error}</p>}</aside>
+}

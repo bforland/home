@@ -84,14 +84,12 @@ function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; 
   </form>
 }
 
-export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, showBack, otherBits, onChanged }: {
+export function BitVersionPane({ bitId, version, versions, starredId, otherBits, onChanged }: {
   bitId: string
-  bitTitle: string
   otherBits: PickerBit[]
   version: BitVersionRow
   versions: BitVersionRow[]
   starredId: string | null
-  showBack: boolean
   onChanged: () => Promise<void>
 }) {
   const navigate = useNavigate()
@@ -133,7 +131,6 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
 
   return <section className="pane version-pane" aria-label="Version">
     <div className="pane-head">
-      {showBack && <Link className="pane-back" to={`/bits/${bitId}`}><Icon name="arrow_back" size={18} />{bitTitle}</Link>}
       <h2>{starred && <Icon name="star" filled size="0.9em" className="star" label="Starred" />}{versionTitle(version)}</h2>
       <p className="meta">{versionKind(version)} · {wordCount(version.body)} word{wordCount(version.body) === 1 ? '' : 's'}{clip ? ` · ${formatClock(clip.durationMs)}` : ''} · {sourceText(version)}</p>
       {clip && <div className="version-play">

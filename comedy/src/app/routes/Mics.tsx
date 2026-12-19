@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { describeSchedule, formatTime, WEEKDAY_NAMES } from '../../../../supabase/functions/_shared/micSchedule'
 import type { MicSeriesRow, MicWatchVenueRow } from '../lib/database'
 import { LoadingBar } from '../components/LoadingBar'
+import { TopAppBar } from '../components/TopAppBar'
 import { useCached } from '../lib/useCached'
 import { draftFromMic, emptyMicDraft, sortMics, validateMicDraft, type MicDraft } from '../lib/mics'
 import {
@@ -138,7 +139,7 @@ export function Mics() {
   const close = () => { setEditing(null); if (params.has('add')) setParams({}, { replace: true }) }
   // Added from the Log picker: go straight back so the new mic is there to pick.
   const done = () => { if (fromLog && editing === 'new') { navigate('/log'); return } close(); void reload() }
-  return <section><h1>Your mics</h1>
+  return <section><TopAppBar back="/profile" title="Your mics" />
     <p>Open mics denverstandup.com doesn't list, added by you or the scout. Each one shows up in the Log picker on its dates.</p>
     <div className="mic-list">
       {editing === 'new' ? <MicForm onDone={done} onCancel={close} />

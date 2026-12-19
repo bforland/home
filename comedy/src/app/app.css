@@ -203,7 +203,7 @@
 .tracker {
   max-width: 760px;
   margin-inline: auto;
-  padding: var(--space-4) 16px var(--space-6);
+  padding: 0 16px var(--space-6);
 }
 
 .app-header,
@@ -737,9 +737,10 @@ button,
   font-weight: 700;
 }
 
-/* Bottom tab bar: the only navigation, at every width. */
+/* Navigation bar (Material 3): three destinations, 64dp tall. The current one gets a pill in
+   secondary-container that springs open behind its filled icon. */
 .tracker {
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: calc(64px + var(--space-5) + env(safe-area-inset-bottom));
 }
 
 .tab-bar {
@@ -747,11 +748,12 @@ button,
   inset: auto 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--md-sys-color-surface-container);
   max-width: 760px;
   margin-inline: auto;
+  view-transition-name: nav-bar;
 }
 
 .tab-bar a {
@@ -760,49 +762,68 @@ button,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 56px;
-  padding-block: var(--space-2);
-  color: var(--color-muted);
+  gap: 4px;
+  min-height: 64px;
+  padding-block: 6px 8px;
+  color: var(--md-sys-color-on-surface-variant);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1rem;
   text-decoration: none;
 }
 
-.tab-bar a[aria-current="page"] {
-  color: var(--color-accent);
-  font-weight: 700;
+.nav-pill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 32px;
+  border-radius: 16px;
 }
 
-/* The active tab wears the title's gold: the filled icon through an SVG gradient, the label as
-   clipped text. */
-.tab-bar a[aria-current="page"] svg {
-  fill: url(#tab-active-gradient);
+.nav-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--md-sys-color-secondary-container);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: transform 435ms var(--md-spring-default), opacity 150ms var(--md-ease-standard);
 }
 
-@supports (background-clip: text) or (-webkit-background-clip: text) {
-  .tab-bar a[aria-current="page"] span:not(.badge) {
-    background: var(--gold);
-    background-size: 160% 100%;
-    background-position: 30% 0;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+.nav-pill .icon {
+  position: relative;
+}
+
+.tab-bar a[aria-current] {
+  color: var(--md-sys-color-secondary);
+}
+
+.tab-bar a[aria-current] .nav-pill {
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.tab-bar a[aria-current] .nav-pill::before {
+  opacity: 1;
+  transform: none;
 }
 
 .tab-bar .badge {
   position: absolute;
   top: 4px;
-  left: calc(50% + 6px);
+  left: calc(50% + 4px);
+  min-width: 16px;
   margin: 0;
-  font-size: 0.7rem;
-  line-height: 1.4;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  text-align: center;
 }
 
 .sticky-save {
-  bottom: calc(56px + env(safe-area-inset-bottom));
+  bottom: calc(64px + env(safe-area-inset-bottom));
 }
 
 .scout-run {
@@ -1150,7 +1171,7 @@ button,
   .app-title-text.shine { animation: none; }
 }
 
-.tab-bar a span:not(.badge) {
+.tab-bar .nav-label {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1336,7 +1357,7 @@ button,
   .tracker {
     max-width: none;
     margin: 0;
-    padding: var(--space-5, 32px) 40px var(--space-6) calc(220px + 40px);
+    padding: 0 40px var(--space-6) calc(220px + 40px);
   }
 
   .tracker > * {
@@ -1360,15 +1381,25 @@ button,
     flex-direction: row;
     justify-content: flex-start;
     gap: 12px;
-    min-height: 48px;
-    padding: 0 12px;
-    border-radius: 8px;
-    font-size: 0.95rem;
+    min-height: 56px;
+    padding: 0 16px;
+    border-radius: 28px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 
-  .tab-bar a svg {
-    width: 20px;
-    height: 20px;
+  .tab-bar .nav-pill {
+    width: auto;
+    height: auto;
+  }
+
+  .tab-bar .nav-pill::before {
+    display: none;
+  }
+
+  .tab-bar a[aria-current] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
   }
 
   .tab-bar .badge {
@@ -1410,9 +1441,9 @@ button,
   }
 
   @media (hover: hover) {
-    .tab-bar a:hover {
-      background: var(--color-background);
-      color: var(--color-text);
+    .tab-bar a:not([aria-current]):hover {
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface);
     }
 
     .set-row:hover,
@@ -1441,8 +1472,8 @@ button,
 
   .set-detail-side {
     position: sticky;
-    top: var(--space-4);
-    max-height: calc(100vh - 2 * var(--space-4));
+    top: calc(64px + var(--space-2));
+    max-height: calc(100vh - 64px - 2 * var(--space-2));
     overflow-y: auto;
     padding-top: var(--space-2);
   }
@@ -1804,7 +1835,7 @@ button,
 
   .bits-workspace {
     grid-template-columns: 280px 320px minmax(0, 1fr);
-    height: calc(100dvh - var(--space-5) - var(--space-6));
+    height: calc(100dvh - 64px - var(--space-5));
     overflow: hidden;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
@@ -2621,4 +2652,300 @@ details[open]::details-content {
 
 @media (prefers-reduced-motion: reduce) {
   .segment-chevron { transition: none; }
+}
+
+/* Top app bar (components/TopAppBar.tsx): 64dp, back arrow, a left-aligned title (title-large)
+   and up to two actions. It's see-through until content scrolls under it, then takes the
+   surface-container tint. A large bar puts the title in a headline below, and the small title
+   fades in once that headline has scrolled under the bar. */
+.top-app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  margin-inline: -16px;
+  padding: env(safe-area-inset-top, 0px) 4px 0;
+  transition: background-color 150ms var(--md-ease-standard);
+  view-transition-name: app-bar;
+}
+
+.top-app-bar[data-scrolled] {
+  background: var(--md-sys-color-surface-container);
+}
+
+.top-app-bar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 12px 4px;
+  overflow: hidden;
+  font-family: var(--type-body);
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-app-bar.with-back .top-app-bar-title {
+  padding-inline-start: 0;
+}
+
+.top-app-bar.large .top-app-bar-title {
+  opacity: 0;
+  transition: opacity 150ms var(--md-ease-standard);
+}
+
+.top-app-bar.large[data-collapsed] .top-app-bar-title {
+  opacity: 1;
+}
+
+.top-app-bar-title.app-title {
+  display: block;
+  font-family: var(--type-display);
+  font-weight: 700;
+}
+
+.top-app-bar-title.app-title::before {
+  display: none;
+}
+
+.top-app-bar-actions {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.top-app-bar-headline {
+  margin: 0;
+  padding: 4px 0 var(--space-4);
+  font-family: var(--type-body);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 2.25rem;
+}
+
+.top-app-bar-headline.app-title {
+  display: block;
+  width: fit-content;
+  font-family: var(--type-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 2.5rem;
+}
+
+.top-app-bar + .share-banner,
+.top-app-bar-headline + .share-banner {
+  margin-top: 0;
+}
+
+/* Icon buttons: 48dp targets with a 40dp-looking circle. */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  text-decoration: none;
+}
+
+.top-app-bar > .icon-button:first-child {
+  color: var(--md-sys-color-on-surface);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.list-subheader {
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--md-sys-color-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.set-time {
+  display: block;
+  margin-top: calc(-1 * var(--space-3));
+}
+
+/* The Sets screen's main action: an extended FAB in the brand gradient that shrinks to its icon
+   while the list scrolls down. */
+.feed {
+  padding-bottom: 72px;
+}
+
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(64px + 16px + env(safe-area-inset-bottom));
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 20px 0 16px;
+  border-radius: 16px;
+  background: var(--color-accent);
+  background-image: var(--accent-gradient);
+  color: var(--color-on-accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  transition: padding 359ms var(--md-spring-fast), gap 359ms var(--md-spring-fast), box-shadow 150ms var(--md-ease-standard);
+  view-transition-name: fab;
+}
+
+.fab-label {
+  max-width: 8em;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 359ms var(--md-spring-fast), opacity 150ms var(--md-ease-standard);
+}
+
+.fab[data-shrunk] {
+  gap: 0;
+  padding: 0 16px;
+}
+
+.fab[data-shrunk] .fab-label {
+  max-width: 0;
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .fab:hover {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 8%, transparent), 0 2px 3px rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15);
+  }
+}
+
+.fab:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* On a phone the nav bar's press and hover layers sit on the pill, not the whole tab. */
+@media (max-width: 1023.98px) {
+  .tab-bar a:hover,
+  .tab-bar a:focus-visible {
+    box-shadow: none;
+  }
+
+  .tab-bar a:focus-visible {
+    outline: 0;
+  }
+
+  .tab-bar a:focus-visible .nav-pill {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .bits-workspace[data-depth="versions"] .bit-header h2 {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (max-width: 1023.98px) {
+  .tab-bar a:hover .nav-pill {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+
+@media (min-width: 1024px) {
+  .top-app-bar {
+    margin-inline: -16px;
+  }
+
+  .fab {
+    right: 32px;
+    bottom: 32px;
+  }
+
+  .app-header {
+    padding-top: 20px;
+  }
+}
+
+/* Screen transitions (lib/navigation.ts). Tabs fade through; opening something slides along the
+   shared axis; going back shrinks the screen toward 90% and crossfades at the 35% mark, like
+   Android's back. The app bar and nav bar have their own names so they hold still. */
+::view-transition-old(nav-bar) {
+  display: none;
+}
+
+::view-transition-new(nav-bar) {
+  animation: none;
+}
+
+::view-transition-group(app-bar) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--md-ease-standard);
+}
+
+::view-transition-old(.fade-through) {
+  animation: 90ms linear both vt-fade-out;
+}
+
+::view-transition-new(.fade-through) {
+  animation: 210ms 90ms var(--md-ease-standard) both vt-fade-in-grow;
+}
+
+::view-transition-old(.axis-forward) {
+  animation: 400ms var(--md-ease-emphasized-decelerate) both vt-axis-out;
+}
+
+::view-transition-new(.axis-forward) {
+  animation: 400ms var(--md-ease-emphasized-decelerate) both vt-axis-in;
+}
+
+::view-transition-old(.back),
+html[data-nav="back"]::view-transition-old(root) {
+  animation: 400ms cubic-bezier(0.1, 0.1, 0, 1) both vt-back-out;
+}
+
+::view-transition-new(.back),
+html[data-nav="back"]::view-transition-new(root) {
+  animation: 400ms cubic-bezier(0.1, 0.1, 0, 1) both vt-back-in;
+}
+
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in-grow { from { opacity: 0; transform: scale(0.92); } }
+@keyframes vt-axis-out { 0% { opacity: 1; transform: none; } 25% { opacity: 0; } 100% { opacity: 0; transform: translateX(-30px); } }
+@keyframes vt-axis-in { 0% { opacity: 0; transform: translateX(30px); } 25% { opacity: 0; } 100% { opacity: 1; transform: none; } }
+@keyframes vt-back-out { 0% { opacity: 1; transform: none; } 35% { opacity: 0; } 100% { opacity: 0; transform: scale(0.9); } }
+@keyframes vt-back-in { 0% { opacity: 0; transform: scale(1.1); } 35% { opacity: 0; } 100% { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .fab,
+  .fab-label,
+  .nav-pill::before,
+  .top-app-bar,
+  .top-app-bar-title {
+    transition: none;
+  }
 }

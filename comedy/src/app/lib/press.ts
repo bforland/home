@@ -3,7 +3,7 @@
 // corner morph. One delegated listener; see "Press feedback" in app.css for the looks.
 export const PRESSABLE = [
   'button', 'summary', '[role="tab"]', '.tab-bar a', '.set-row', '.ws-item', '.listing-card', '.button-link',
-  '.kind-option > span', '.pane-back', '.pressable',
+  '.kind-option > span', '.pane-back', '.fab', '.icon-button', '.pressable',
 ].join(', ')
 // On a touch screen, anything that scrolls with the page waits a beat before showing the press, so
 // starting a scroll doesn't flash it; Android's tap timeout does the same. Bars that never scroll
@@ -11,6 +11,7 @@ export const PRESSABLE = [
 const IMMEDIATE = '.tab-bar, .sticky-save, .top-app-bar, .fab, [data-press-now]'
 // Inline, text-like controls get the pressed state but no ripple.
 const NO_RIPPLE = '.section-time, .sentence, .segment-preview, [data-no-ripple]'
+const NARROW_QUERY = '(max-width: 1023.98px)'
 const TAP_TIMEOUT_MS = 80
 const MIN_PRESS_MS = 225
 
@@ -32,14 +33,16 @@ function startPress(event: PointerEvent) {
     shownAt = performance.now()
     host.classList.add('is-pressed')
     if (!withRipple) return
-    let layer = host.querySelector<HTMLSpanElement>(':scope > .state-layer')
+    // A nav bar tab ripples inside its pill, as Android's does.
+    const surface = (matchMedia(NARROW_QUERY).matches && host.querySelector<HTMLElement>(':scope > .nav-pill')) || host
+    let layer = surface.querySelector<HTMLSpanElement>(':scope > .state-layer')
     if (!layer) {
       layer = document.createElement('span')
       layer.className = 'state-layer'
       layer.setAttribute('aria-hidden', 'true')
-      host.append(layer)
+      surface.append(layer)
     }
-    const box = host.getBoundingClientRect()
+    const box = surface.getBoundingClientRect()
     const x = event.clientX - box.left
     const y = event.clientY - box.top
     const radius = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y))

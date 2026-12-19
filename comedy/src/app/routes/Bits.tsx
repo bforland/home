@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { bitLength, formatClock, spansTime, type VersionTime } from '../lib/timing'
 import { LoadingBar } from '../components/LoadingBar'
 import { useCached } from '../lib/useCached'
-import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { buildBitTree, cleanTitle, type BitRow, type BitTreeNode, type BitUsageRow, type BitWithUsage } from '../lib/bits'
 import { createBit, deleteBit, fetchBits, fetchVersionTimes, renameBit } from '../lib/bitsApi'
 import { changeSummary, orderVersions, previousVersion, versionDate, versionKind, versionPlace, type BitVersionRow } from '../lib/bitVersions'
@@ -11,6 +11,15 @@ import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { BitVersionPane } from '../components/BitVersionPane'
 import { NewVersionForm } from '../components/NewVersionForm'
 import { Icon } from '../components/Icon'
+import { TopAppBar } from '../components/TopAppBar'
+import { TransitionLink } from '../components/TransitionLink'
+import type { NavKind } from '../lib/navigation'
+
+// On a phone, opening a bit or a version is a new screen that slides in; on a wide screen it only
+// fills the next pane, so nothing moves.
+function useDrillKind(): NavKind | undefined {
+  return useMediaQuery(WIDE_QUERY) ? undefined : 'nav-forward'
+}
 
 const lastRun = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null
 const usageText = (bit: BitWithUsage) => bit.times_run === 0 ? 'Not run yet' : `${bit.times_run} set${bit.times_run === 1 ? '' : 's'} · last ${lastRun(bit.last_run_at)}`
@@ -129,9 +138,9 @@ function BitsPane({ tree, bits, times, query, setQuery, selectedId, onAdded, loa
     try { await createBit(title); setNewTitle(''); setAddError(''); await onAdded(title) }
     catch (createError) { setAddError(createError instanceof Error ? createError.message : String(createError)) }
   }
-  return <section className="pane bits-pane" aria-labelledby="bits-heading">
+  const drill = useDrillKind()
+  return <section className="pane bits-pane" aria-label="Bits">
     <div className="pane-head">
-      <h1 id="bits-heading">Bits</h1>
       <label className="visually-hidden" htmlFor="bit-search">Search bits</label>
       <input id="bit-search" type="search" value={query} placeholder="Search bits" onChange={event => setQuery(event.target.value)} />
       <form className="bit-add-form" onSubmit={add} noValidate>
@@ -146,9 +155,9 @@ function BitsPane({ tree, bits, times, query, setQuery, selectedId, onAdded, loa
       {!loading && !error && bits.length === 0 && <p className="pane-empty">No bits yet. Open a set and add the bits you ran, or add one above.</p>}
       {!loading && bits.length > 0 && tree.length === 0 && <p className="pane-empty">No bits match "{query}".</p>}
       <ul className="ws-list">{tree.map(node => <li key={node.id}>
-        <NavLink className={`ws-item${node.id === selectedId ? ' selected' : ''}`} to={`/bits/${node.id}`}>
+        <TransitionLink kind={drill} className={`ws-item${node.id === selectedId ? ' selected' : ''}`} to={`/bits/${node.id}`} aria-current={node.id === selectedId ? 'page' : undefined}>
           <strong>{node.title}</strong><small>{bitMeta(node, bitLength(times, node.id, node.starred_version_id))}</small>
-        </NavLink>
+        </TransitionLink>
         {(node.id === selectedId || query.trim() !== '') && node.children.length > 0 && <ul className="ws-sub">
           {node.children.map(child => <li key={child.id}>{child.title}</li>)}
         </ul>}
@@ -168,18 +177,20 @@ function SubBits({ parent, children, onChanged }: { parent: BitWithUsage; childr
 function VersionRow({ bitId, version, versions, selected, starred }: { bitId: string; version: BitVersionRow; versions: BitVersionRow[]; selected: boolean; starred: boolean }) {
   const clip = version.set?.audio_path ? spansTime(version.set.transcript_words, version.spans) : null
   const notes = [versionPlace(version), clip && formatClock(clip.durationMs), version.set && version.source === 'manual' && 'edited'].filter(Boolean).join(' · ')
-  return <li><Link className={`ws-item${selected ? ' selected' : ''}${starred ? ' starred' : ''}`} to={`/bits/${bitId}/${version.id}`} aria-current={selected ? 'page' : undefined}>
+  const drill = useDrillKind()
+  return <li><TransitionLink kind={drill} className={`ws-item${selected ? ' selected' : ''}${starred ? ' starred' : ''}`} to={`/bits/${bitId}/${version.id}`} aria-current={selected ? 'page' : undefined}>
     <span className="v-row"><strong>{starred && <Icon name="star" filled size="1.1em" className="star" label="Starred" />}{versionDate(version)}</strong>
       <span className="v-chips">{version.needs_review && <span className="chip check">Check</span>}<span className={`chip${version.set ? '' : ' draft'}`}>{versionKind(version)}</span></span></span>
     <small>{notes}</small>
     <span className="delta">{starred ? 'Starred version' : changeSummary(version, previousVersion(versions, version))}</span>
-  </Link></li>
+  </TransitionLink></li>
 }
 
-function VersionsPane({ bit, children, versions, loading, selectedVersionId, starredId, showBack, onChanged, onDeleted }: {
+function VersionsPane({ bit, children, versions, loading, selectedVersionId, starredId, onChanged, onDeleted }: {
   bit: BitWithUsage & { draft_count?: number }; children: BitWithUsage[]; versions: BitVersionRow[]; loading: boolean
-  selectedVersionId: string | undefined; starredId: string | null; showBack: boolean; onChanged: () => Promise<void>; onDeleted: () => void
+  selectedVersionId: string | undefined; starredId: string | null; onChanged: () => Promise<void>; onDeleted: () => void
 }) {
+  const drill = useDrillKind()
   const { starred, others } = orderVersions(versions, starredId)
   const performances = versions.filter(version => version.set_id).length
   const drafts = versions.length - performances
@@ -188,11 +199,10 @@ function VersionsPane({ bit, children, versions, loading, selectedVersionId, sta
     firstRun && `first run ${versionDate(firstRun)}`].filter(Boolean).join(' · ')
   return <section className="pane versions-pane" aria-label={`Versions of ${bit.title}`}>
     <div className="pane-head">
-      {showBack && <Link className="pane-back" to="/bits"><Icon name="arrow_back" size={18} />Bits</Link>}
       <BitHeader bit={bit} subBitCount={children.length} onChanged={() => void onChanged()} onDeleted={onDeleted} />
       <p className="meta">{loading ? 'Loading versions…' : meta}</p>
       <SubBits parent={bit} children={children} onChanged={onChanged} />
-      <Link className="button-link" to={`/bits/${bit.id}/new`}><Icon name="add" size={18} />New version</Link>
+      <TransitionLink kind={drill} className="button-link" to={`/bits/${bit.id}/new`}><Icon name="add" size={18} />New version</TransitionLink>
     </div>
     <div className="pane-body">
       {!loading && versions.length === 0 && <p className="pane-empty">No versions yet. They appear here when a set with a transcript includes this bit, or add one by hand.</p>}
@@ -262,19 +272,23 @@ export function Bits() {
   const show = (pane: typeof depth) => wide || depth === pane
   const missingBit = bitId && !loading && !selected
 
-  return <div className="bits-workspace" data-depth={depth}>
+  // A phone shows one pane at a time, so the bar names the bit and goes back up; a wide screen shows all three.
+  const barBack = wide || depth === 'bits' ? undefined : depth === 'versions' ? '/bits' : `/bits/${bitId}`
+  const barTitle = barBack === undefined ? 'Bits' : versionId === 'new' ? 'New version' : selected?.title ?? 'Bit'
+  return <><TopAppBar title={barTitle} back={barBack} avatar={barBack === undefined} />
+  <div className="bits-workspace" data-depth={depth}>
     {show('bits') && <BitsPane tree={tree} bits={bits} times={times} query={query} setQuery={setQuery} selectedId={bitId} onAdded={afterAdd} loading={loading} error={error} />}
     {show('versions') && (selected
       ? <VersionsPane bit={selected} children={children} versions={shownVersions} loading={!versionsReady} selectedVersionId={versionId}
-        starredId={starredId} showBack={!wide} onChanged={reloadAll} onDeleted={() => { navigate('/bits', { replace: true }); void loadBits() }} />
+        starredId={starredId} onChanged={reloadAll} onDeleted={() => { navigate('/bits', { replace: true }); void loadBits() }} />
       : <section className="pane versions-pane pane-placeholder"><p className="pane-empty">{missingBit ? 'That bit no longer exists.' : 'Pick a bit to see its versions.'}</p></section>)}
     {show('version') && (selected && versionId === 'new'
-      ? <NewVersionForm bitId={selected.id} bitTitle={selected.title} versions={shownVersions} starredId={starredId} showBack={!wide} onCreated={reloadAll} />
+      ? <NewVersionForm bitId={selected.id} versions={shownVersions} starredId={starredId} onCreated={reloadAll} />
       : selected && version
-        ? <BitVersionPane bitId={selected.id} bitTitle={selected.title} version={version} versions={shownVersions} starredId={starredId} showBack={!wide}
+        ? <BitVersionPane bitId={selected.id} version={version} versions={shownVersions} starredId={starredId}
           otherBits={bits.filter(bit => !bit.parent_id && bit.id !== selected.id).map(bit => ({ id: bit.id, title: bit.title, lastRunAt: usageById.get(bit.id)?.last_run_at ?? null }))} onChanged={reloadAll} />
         : <section className="pane version-pane pane-placeholder"><p className="pane-empty">
           {versionsError || (versionId && versionsReady ? 'That version no longer exists.' : selected && versionsReady && shownVersions.length === 0 ? 'No versions of this bit yet.' : selected ? '' : 'Versions show here.')}
         </p></section>)}
-  </div>
+  </div></>
 }

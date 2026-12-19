@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { LoadingBar } from '../components/LoadingBar'
+import { TopAppBar } from '../components/TopAppBar'
+import { TransitionLink } from '../components/TransitionLink'
 import type { OpportunityRow, OpportunityType, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
 import {
   categoryChip, contactLink, deadlineCountdown, dismissReasons, inTab, isOngoing, localToday, opportunityCategories, opportunityDate, opportunitySorts, placeLabel,
@@ -170,11 +172,11 @@ export function Opportunities() {
     try { localStorage.setItem(SORT_KEY, next) } catch { /* the choice just won't be remembered */ }
   }
   const categoryCounts = new Map(opportunityCategories.map(entry => [entry.type, opportunities.filter(row => row.type === entry.type && inTab(row, tab)).length]))
-  return <section><h1>Opportunities</h1>
+  return <section><TopAppBar title="Opportunities" avatar />
     {profileMissing && !loading && <p role="note" className="panel">Fill in your profile so the scout can match opportunities. <Link to="/profile">Open profile</Link></p>}
     <p className="scout-run">{run
       ? <>Last scout {new Date(run.finished_at ?? run.started_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · {run.saved_count} new · </>
-      : <>The scout hasn't run yet · </>}<Link to="/scout-log">Scout log</Link></p>
+      : <>The scout hasn't run yet · </>}<TransitionLink kind="nav-forward" to="/scout-log">Scout log</TransitionLink></p>
     <div role="tablist" aria-label="Opportunity status" className="actions">{opportunityTabs.map(entry =>
       <button role="tab" key={entry.id} aria-selected={tab === entry.id} aria-pressed={tab === entry.id} onClick={() => setTab(entry.id)}>{entry.label} ({counts[entry.id]})</button>)}</div>
     <div className="opportunity-filters"><label className="category-filter">Category<select value={category} onChange={event => setCategory(event.target.value as OpportunityType | 'all')}>
