@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { byDateDesc, type BitVersionRow } from '../lib/bitVersions'
 import { createVersion, fetchLinkableSets, saveVersionEdits, type LinkableSet } from '../lib/bitVersionsApi'
 import { BulletTextarea } from './BulletTextarea'
+import { Icon } from './Icon'
 
 const denverDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date(iso))
 const today = () => new Intl.DateTimeFormat('en-CA').format(new Date())
@@ -60,7 +61,7 @@ export function NewVersionForm({ bitId, bitTitle, versions, starredId, showBack,
 
   return <section className="pane version-pane" aria-label="New version">
     <div className="pane-head">
-      {showBack && <Link className="pane-back" to={`/bits/${bitId}`}>← {bitTitle}</Link>}
+      {showBack && <Link className="pane-back" to={`/bits/${bitId}`}><Icon name="arrow_back" size={18} />{bitTitle}</Link>}
       <h2>New version</h2>
       <p className="meta">A draft you've written, or the text of a performance.</p>
     </div>

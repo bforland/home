@@ -10,6 +10,7 @@ import { fetchVersionsForBit } from '../lib/bitVersionsApi'
 import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { BitVersionPane } from '../components/BitVersionPane'
 import { NewVersionForm } from '../components/NewVersionForm'
+import { Icon } from '../components/Icon'
 
 const lastRun = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null
 const usageText = (bit: BitWithUsage) => bit.times_run === 0 ? 'Not run yet' : `${bit.times_run} set${bit.times_run === 1 ? '' : 's'} · last ${lastRun(bit.last_run_at)}`
@@ -42,7 +43,7 @@ function BitItem({ bit, subBitCount = 0, toggle, onChanged }: { bit: BitWithUsag
       <button type="submit">Save</button><button type="button" onClick={() => { setEditing(false); setConfirmDelete(false); setError('') }}>Cancel</button>
       {confirmDelete
         ? <button type="button" className="danger" onClick={() => void remove()}>Delete for good</button>
-        : <button type="button" onClick={() => setConfirmDelete(true)}>Delete</button>}
+        : <button type="button" className="destructive" onClick={() => setConfirmDelete(true)}>Delete</button>}
     </div>
     {confirmDelete && <p role="note">{deleteWarning ? `Deleting it means ${deleteWarning}.` : 'Delete this bit?'}</p>}
     {error && <p role="alert">{error}</p>}
@@ -73,9 +74,9 @@ const shortDay = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(
 
 export function bitMeta(bit: BitWithUsage, length?: { ms: number; starred: boolean } | null) {
   const drafts = bit.draft_count ?? 0
-  const parts = [length && `${length.starred ? '★ ' : ''}${formatClock(length.ms)}`, bit.times_run > 0 && `Run ${bit.times_run}×`, drafts > 0 && `${drafts} draft${drafts === 1 ? '' : 's'}`,
+  const parts = [length && formatClock(length.ms), bit.times_run > 0 && `Run ${bit.times_run}×`, drafts > 0 && `${drafts} draft${drafts === 1 ? '' : 's'}`,
     bit.times_run > 0 ? `last ${shortDay(bit.last_run_at)}` : 'never run'].filter(Boolean)
-  return parts.join(' · ')
+  return <>{length?.starred && <Icon name="star" filled size="1.1em" className="star" label="Starred length" />}{parts.join(' · ')}</>
 }
 
 // Rename or delete the selected bit, from the top of its versions.
@@ -108,7 +109,7 @@ function BitHeader({ bit, subBitCount, onChanged, onDeleted }: { bit: BitWithUsa
       <button type="submit">Save</button><button type="button" onClick={() => { setEditing(false); setConfirmDelete(false); setError('') }}>Cancel</button>
       {confirmDelete
         ? <button type="button" className="danger" onClick={() => void remove()}>Delete for good</button>
-        : <button type="button" onClick={() => setConfirmDelete(true)}>Delete</button>}
+        : <button type="button" className="destructive" onClick={() => setConfirmDelete(true)}>Delete</button>}
     </div>
     {confirmDelete && <p role="note">Deleting it means {warning}.</p>}
     {error && <p role="alert">{error}</p>}
@@ -168,7 +169,7 @@ function VersionRow({ bitId, version, versions, selected, starred }: { bitId: st
   const clip = version.set?.audio_path ? spansTime(version.set.transcript_words, version.spans) : null
   const notes = [versionPlace(version), clip && formatClock(clip.durationMs), version.set && version.source === 'manual' && 'edited'].filter(Boolean).join(' · ')
   return <li><Link className={`ws-item${selected ? ' selected' : ''}${starred ? ' starred' : ''}`} to={`/bits/${bitId}/${version.id}`} aria-current={selected ? 'page' : undefined}>
-    <span className="v-row"><strong>{starred && <span className="star" aria-label="Starred">★ </span>}{versionDate(version)}</strong>
+    <span className="v-row"><strong>{starred && <Icon name="star" filled size="1.1em" className="star" label="Starred" />}{versionDate(version)}</strong>
       <span className="v-chips">{version.needs_review && <span className="chip check">Check</span>}<span className={`chip${version.set ? '' : ' draft'}`}>{versionKind(version)}</span></span></span>
     <small>{notes}</small>
     <span className="delta">{starred ? 'Starred version' : changeSummary(version, previousVersion(versions, version))}</span>
@@ -187,11 +188,11 @@ function VersionsPane({ bit, children, versions, loading, selectedVersionId, sta
     firstRun && `first run ${versionDate(firstRun)}`].filter(Boolean).join(' · ')
   return <section className="pane versions-pane" aria-label={`Versions of ${bit.title}`}>
     <div className="pane-head">
-      {showBack && <Link className="pane-back" to="/bits">← Bits</Link>}
+      {showBack && <Link className="pane-back" to="/bits"><Icon name="arrow_back" size={18} />Bits</Link>}
       <BitHeader bit={bit} subBitCount={children.length} onChanged={() => void onChanged()} onDeleted={onDeleted} />
       <p className="meta">{loading ? 'Loading versions…' : meta}</p>
       <SubBits parent={bit} children={children} onChanged={onChanged} />
-      <Link className="button-link" to={`/bits/${bit.id}/new`}>+ New version</Link>
+      <Link className="button-link" to={`/bits/${bit.id}/new`}><Icon name="add" size={18} />New version</Link>
     </div>
     <div className="pane-body">
       {!loading && versions.length === 0 && <p className="pane-empty">No versions yet. They appear here when a set with a transcript includes this bit, or add one by hand.</p>}

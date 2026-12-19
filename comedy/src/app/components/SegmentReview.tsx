@@ -11,6 +11,7 @@ import { formatClock, rangeTime, sectionsIn, type WordTiming } from '../lib/timi
 import {
   breaksOf, colourSlots, mergeWithNext, nudge, planSave, reassign, segmentsFromVersions, sentencesOf, splitAt, type Segment,
 } from '../lib/segments'
+import { Icon } from './Icon'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -114,7 +115,7 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
       {segments.length > 1 && <button type="button" className="link-button" onClick={() => { setAllOpen(!allOpen); setFlipped(new Set()) }}>
         {allOpen ? 'Collapse all' : 'Expand all'}</button>}
     </div>
-    <p className="segment-help">Each stretch is labelled with its bit; tap one to read it. Change a label, move a boundary with ↑ ↓, or split and merge stretches.</p>
+    <p className="segment-help">Each stretch is labelled with its bit; tap one to read it. Change a label, move a boundary up or down a sentence, or split and merge stretches.</p>
     {error && <p role="alert">{error}</p>}
     {!loaded && <LoadingBar label="Loading the transcript" />}
     {segments.map((segment, index) => {
@@ -131,14 +132,14 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
           ref={isHighlight ? element => { highlighted.current = element } : undefined}>
           <header className="segment-head">
             <button type="button" className="segment-toggle" aria-expanded={isOpen} aria-controls={textId} onClick={() => flip(segment.start)}
-              aria-label={isOpen ? 'Collapse this stretch' : 'Expand this stretch'}><span aria-hidden="true">{isOpen ? '▾' : '▸'}</span></button>
+              aria-label={isOpen ? 'Collapse this stretch' : 'Expand this stretch'}><Icon name="keyboard_arrow_down" className="segment-chevron" /></button>
             <BitPicker label="Which bit is this?" bits={pickerBits} value={segment.bitId} inSetIds={inSetIds} allowNone
               onPick={bitId => change(reassign(transcript, segments, index, bitId))} onCreate={title => addAndAssign(title, index)} />
             {onPlay && (() => {
               const time = rangeTime(words, segment.start, segment.end)
               const key = `segment-${segment.start}`
               return time && <button type="button" className="play-clip" aria-pressed={playingKey === key} onClick={() => onPlay(key, time.startMs, time.endMs)}>
-                {playingKey === key ? '❚❚' : '▶'} {formatClock(time.durationMs)}</button>
+                <Icon name={playingKey === key ? 'pause' : 'play_arrow'} filled size={20} />{formatClock(time.durationMs)}</button>
             })()}
             {needsCheck && <span className="chip check">Check</span>}
             {isOpen && needsCheck && segment.bitId && <button type="button" className="link-button" onClick={() => {
@@ -171,9 +172,9 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
           <p className="visually-hidden">{titleOf(segment.bitId)}</p>
         </article>
         {index < segments.length - 1 && (isOpen || nextOpen(segments[index + 1], index + 1)) && <div className="segment-boundary" role="group" aria-label="Boundary between stretches">
-          <button type="button" onClick={() => change(nudge(transcript, segments, index, -1))} aria-label="Move the boundary up one sentence" title="Move up a sentence">↑</button>
+          <button type="button" onClick={() => change(nudge(transcript, segments, index, -1))} aria-label="Move the boundary up one sentence" title="Move up a sentence"><Icon name="keyboard_arrow_up" size={20} /></button>
           <button type="button" onClick={() => change(mergeWithNext(transcript, segments, index))}>Merge</button>
-          <button type="button" onClick={() => change(nudge(transcript, segments, index, 1))} aria-label="Move the boundary down one sentence" title="Move down a sentence">↓</button>
+          <button type="button" onClick={() => change(nudge(transcript, segments, index, 1))} aria-label="Move the boundary down one sentence" title="Move down a sentence"><Icon name="keyboard_arrow_down" size={20} /></button>
         </div>}
       </Fragment>
     })}

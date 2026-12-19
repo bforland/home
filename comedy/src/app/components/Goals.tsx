@@ -4,6 +4,7 @@ import { defaultGoalYear, goalYears, goalsForYear, parseGoalLines } from '../lib
 import { addGoals, deleteGoal, fetchGoals, updateGoal } from '../lib/goalsApi'
 import { localToday } from '../lib/opportunities'
 import { useCached } from '../lib/useCached'
+import { Icon } from './Icon'
 
 // Grows a textarea to fit its text, so long goals wrap instead of being cut off.
 function useAutosize(value: string) {
@@ -40,7 +41,7 @@ function GoalItem({ goal, onChange, onDelete, onError }: { goal: GoalRow; onChan
     <input type="checkbox" checked={done} onChange={() => void toggle()} aria-label={`Done: ${goal.text}`} />
     <textarea ref={textRef} rows={1} className="goal-text" value={text} maxLength={300} aria-label="Goal" onChange={event => setText(event.target.value)}
       onBlur={() => void saveText()} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} />
-    <button type="button" className="goal-delete" aria-label={`Delete goal: ${goal.text}`} onClick={onDelete}>×</button>
+    <button type="button" className="goal-delete" aria-label={`Delete goal: ${goal.text}`} onClick={onDelete}><Icon name="close" size={20} /></button>
   </li>
 }
 

@@ -4,19 +4,49 @@
    it after this file and the old colours won. palette.test.ts keeps it this way. */
 @import '../styles/tokens.css';
 
-/* Tracker palette: neutral greys, a blue-violet-pink gradient accent and gold for the marquee,
-   in place of the shared warm colours (the public page keeps those). Every colour the shared
-   file defines is redefined here, in each theme; palette.test.ts fails if one is missed.
-   Contrast checked: text on every surface and ink on every gradient stop is 5.4:1 or better. */
+/* Tracker palette: Material 3 colour roles generated from the violet #6b3fd4 (primary), with the
+   gradient's pink as tertiary, near-neutral surfaces and a red error role; plus the blue-violet-pink
+   gradient and gold for the title, show markers and the heatmap. The shared --color-* names point
+   at the roles, so older rules follow them. Every colour the shared file defines is redefined here,
+   in each theme; palette.test.ts fails if one is missed. Text pairs are 4.5:1 or better. */
 :root {
-  --color-background: #f6f6f7;
+  --md-sys-color-primary: #6836d9;
+  --md-sys-color-on-primary: #f7f0ff;
+  --md-sys-color-primary-container: #ac8eff;
+  --md-sys-color-on-primary-container: #2a0070;
+  --md-sys-color-secondary: #7343a9;
+  --md-sys-color-on-secondary: #faefff;
+  --md-sys-color-secondary-container: #e3c6ff;
+  --md-sys-color-on-secondary-container: #5d2d93;
+  --md-sys-color-tertiary: #9d365d;
+  --md-sys-color-on-tertiary: #ffeff1;
+  --md-sys-color-tertiary-container: #ff8db2;
+  --md-sys-color-on-tertiary-container: #640332;
+  --md-sys-color-error: #b41340;
+  --md-sys-color-on-error: #ffefef;
+  --md-sys-color-error-container: #f74b6d;
+  --md-sys-color-on-error-container: #510017;
+  --md-sys-color-surface: #faf5f8;
+  --md-sys-color-on-surface: #302e31;
+  --md-sys-color-on-surface-variant: #5d5b5e;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f4eff3;
+  --md-sys-color-surface-container: #ece7eb;
+  --md-sys-color-surface-container-high: #e6e1e5;
+  --md-sys-color-surface-container-highest: #e0dbe0;
+  --md-sys-color-outline: #797679;
+  --md-sys-color-outline-variant: #b0acaf;
+  --md-sys-color-inverse-surface: #0f0e10;
+  --md-sys-color-inverse-on-surface: #9f9c9f;
+  --md-sys-color-inverse-primary: #9d79ff;
+  --color-background: #faf5f8;
   --color-surface: #ffffff;
-  --color-text: #1c1c1f;
-  --color-muted: #5c5c66;
-  --color-accent: #6b3fd4;
-  --color-on-accent: #ffffff;
-  --color-border: #c9c9ce;
-  --color-highlight: #ebebee;
+  --color-text: #302e31;
+  --color-muted: #5d5b5e;
+  --color-accent: #6836d9;
+  --color-on-accent: #f7f0ff;
+  --color-border: #b0acaf;
+  --color-highlight: #ece7eb;
   --color-spotlight: #e6defb;
   --grad-1: #2f62d6;
   --grad-2: #6b3fd4;
@@ -40,14 +70,43 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-background: #000000;
-    --color-surface: #131315;
-    --color-text: #f2f2f4;
-    --color-muted: #b4b4bc;
-    --color-accent: #b6a0ff;
-    --color-on-accent: #140d24;
-    --color-border: #3a3a40;
-    --color-highlight: #26262b;
+    --md-sys-color-primary: #b89fff;
+    --md-sys-color-on-primary: #37008e;
+    --md-sys-color-primary-container: #ac8eff;
+    --md-sys-color-on-primary-container: #2a0070;
+    --md-sys-color-secondary: #c492fe;
+    --md-sys-color-on-secondary: #3e0174;
+    --md-sys-color-secondary-container: #5d2c92;
+    --md-sys-color-on-secondary-container: #e2c5ff;
+    --md-sys-color-tertiary: #ff97b8;
+    --md-sys-color-on-tertiary: #6a0936;
+    --md-sys-color-tertiary-container: #fc81ab;
+    --md-sys-color-on-tertiary-container: #59002b;
+    --md-sys-color-error: #ff6e84;
+    --md-sys-color-on-error: #490013;
+    --md-sys-color-error-container: #a70138;
+    --md-sys-color-on-error-container: #ffb2b9;
+    --md-sys-color-surface: #0f0e10;
+    --md-sys-color-on-surface: #fffbff;
+    --md-sys-color-on-surface-variant: #aeaaad;
+    --md-sys-color-surface-container-lowest: #000000;
+    --md-sys-color-surface-container-low: #141316;
+    --md-sys-color-surface-container: #1a191c;
+    --md-sys-color-surface-container-high: #201f22;
+    --md-sys-color-surface-container-highest: #272529;
+    --md-sys-color-outline: #777477;
+    --md-sys-color-outline-variant: #49474a;
+    --md-sys-color-inverse-surface: #fdf8fb;
+    --md-sys-color-inverse-on-surface: #565457;
+    --md-sys-color-inverse-primary: #6c3add;
+    --color-background: #0f0e10;
+    --color-surface: #1a191c;
+    --color-text: #fffbff;
+    --color-muted: #aeaaad;
+    --color-accent: #b89fff;
+    --color-on-accent: #37008e;
+    --color-border: #49474a;
+    --color-highlight: #272529;
     --color-spotlight: #170f2b;
     --grad-1: #8ab4ff;
     --grad-2: #b49cff;
@@ -64,19 +123,48 @@
     --gold: linear-gradient(100deg, #a8781a 0%, #e0ac2e 18%, #ffe08a 34%, #fffbe6 42%, #f2c14e 52%, #b8860b 68%, #f3cf6a 84%, #a8781a 100%);
     --gold-glow: rgb(255 200 80 / 0.55);
     --limelight: rgb(255 210 110 / 0.16);
-  --marquee-glint: rgb(255 251 230 / 0.95);
+    --marquee-glint: rgb(255 251 230 / 0.95);
   }
 }
 
 :root[data-theme="dark"] {
-  --color-background: #000000;
-  --color-surface: #131315;
-  --color-text: #f2f2f4;
-  --color-muted: #b4b4bc;
-  --color-accent: #b6a0ff;
-  --color-on-accent: #140d24;
-  --color-border: #3a3a40;
-  --color-highlight: #26262b;
+  --md-sys-color-primary: #b89fff;
+  --md-sys-color-on-primary: #37008e;
+  --md-sys-color-primary-container: #ac8eff;
+  --md-sys-color-on-primary-container: #2a0070;
+  --md-sys-color-secondary: #c492fe;
+  --md-sys-color-on-secondary: #3e0174;
+  --md-sys-color-secondary-container: #5d2c92;
+  --md-sys-color-on-secondary-container: #e2c5ff;
+  --md-sys-color-tertiary: #ff97b8;
+  --md-sys-color-on-tertiary: #6a0936;
+  --md-sys-color-tertiary-container: #fc81ab;
+  --md-sys-color-on-tertiary-container: #59002b;
+  --md-sys-color-error: #ff6e84;
+  --md-sys-color-on-error: #490013;
+  --md-sys-color-error-container: #a70138;
+  --md-sys-color-on-error-container: #ffb2b9;
+  --md-sys-color-surface: #0f0e10;
+  --md-sys-color-on-surface: #fffbff;
+  --md-sys-color-on-surface-variant: #aeaaad;
+  --md-sys-color-surface-container-lowest: #000000;
+  --md-sys-color-surface-container-low: #141316;
+  --md-sys-color-surface-container: #1a191c;
+  --md-sys-color-surface-container-high: #201f22;
+  --md-sys-color-surface-container-highest: #272529;
+  --md-sys-color-outline: #777477;
+  --md-sys-color-outline-variant: #49474a;
+  --md-sys-color-inverse-surface: #fdf8fb;
+  --md-sys-color-inverse-on-surface: #565457;
+  --md-sys-color-inverse-primary: #6c3add;
+  --color-background: #0f0e10;
+  --color-surface: #1a191c;
+  --color-text: #fffbff;
+  --color-muted: #aeaaad;
+  --color-accent: #b89fff;
+  --color-on-accent: #37008e;
+  --color-border: #49474a;
+  --color-highlight: #272529;
   --color-spotlight: #170f2b;
   --grad-1: #8ab4ff;
   --grad-2: #b49cff;
@@ -226,13 +314,76 @@ button {
   cursor: pointer;
 }
 
+/* Type: Material 3's type scale in the system font (Roboto on Android). The serif is kept for the
+   title alone. h1 is headline-medium, h2 title-large, h3 title-medium, body text body-large and
+   buttons label-large; buttons that hold body text (cards, list options) stay at body size. */
+body {
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--type-body);
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 2.25rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.75rem;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+button,
+.button-link {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: 0.00625rem;
+}
+
+:is(.listing-card, .sentence, .segment-preview, .bit-option, .bit-item-title, .share-offer) {
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5rem;
+  letter-spacing: normal;
+}
+
+/* Colour roles: the screen's main action is filled in primary, selected things wear
+   secondary-container, and destructive actions and errors use the error role. */
 button[type="submit"],
-button[aria-pressed="true"],
 button.primary {
   border-color: transparent;
-  background: var(--color-accent);
-  background-image: var(--accent-gradient);
-  color: var(--color-on-accent);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+button.danger {
+  border-color: transparent;
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+/* A button that starts a delete: outlined, in the error colour. */
+button.destructive {
+  color: var(--md-sys-color-error);
 }
 
 button:disabled,
@@ -246,9 +397,12 @@ fieldset:disabled {
   outline-offset: 3px;
 }
 
-[role="alert"],
+[role="alert"] {
+  color: var(--md-sys-color-error);
+}
+
 [aria-invalid="true"] {
-  color: var(--color-accent);
+  border-color: var(--md-sys-color-error);
 }
 
 .set-card,
@@ -320,10 +474,10 @@ summary {
   margin-left: var(--space-1);
   padding: 0 var(--space-2);
   border-radius: var(--radius-card);
-  background: var(--color-accent);
-  background-image: var(--accent-gradient);
-  color: var(--color-on-accent);
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
   font-size: var(--type-small);
+  font-weight: 500;
 }
 
 .check-row {
@@ -336,7 +490,11 @@ summary {
   width: auto;
 }
 
-.over-limit,
+.over-limit {
+  color: var(--md-sys-color-error);
+  font-weight: 700;
+}
+
 .deadline.urgent {
   color: var(--color-accent);
   font-weight: 700;
@@ -504,9 +662,8 @@ summary {
 
 .kind-option input:checked + span {
   border-color: transparent;
-  background: var(--color-accent);
-  background-image: var(--accent-gradient);
-  color: var(--color-on-accent);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
 }
 
 .kind-option[data-show] input:checked + span {
@@ -529,8 +686,7 @@ summary {
    Android's minimum (smaller-looking controls get an invisible 48px hit area further down). */
 input,
 select,
-textarea,
-button {
+textarea {
   font-size: max(16px, 1rem);
 }
 
@@ -593,8 +749,7 @@ button,
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--md-sys-color-surface-container);
   max-width: 760px;
   margin-inline: auto;
 }
@@ -610,6 +765,8 @@ button,
   padding-block: var(--space-2);
   color: var(--color-muted);
   font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
   text-decoration: none;
 }
 
@@ -618,9 +775,10 @@ button,
   font-weight: 700;
 }
 
-/* The active tab wears the title's gold: the icon through an SVG gradient, the label as clipped text. */
+/* The active tab wears the title's gold: the filled icon through an SVG gradient, the label as
+   clipped text. */
 .tab-bar a[aria-current="page"] svg {
-  stroke: url(#tab-active-gradient);
+  fill: url(#tab-active-gradient);
 }
 
 @supports (background-clip: text) or (-webkit-background-clip: text) {
@@ -912,6 +1070,7 @@ button,
 
 .opportunity-card > summary h2 {
   font-size: 1.05rem;
+  font-weight: 500;
 }
 
 .opportunity-summary-meta {
@@ -1380,7 +1539,8 @@ button,
 
 .ws-item.selected {
   border-left-color: var(--color-accent);
-  background: var(--color-highlight);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
 }
 
 .ws-item.starred {
@@ -1486,6 +1646,7 @@ button,
 }
 
 .link-button.danger {
+  color: var(--md-sys-color-error);
   font-weight: 700;
 }
 
@@ -2410,4 +2571,54 @@ details[open]::details-content {
   details::details-content { transition: none; }
   .loading-bar::before,
   .loading-bar::after { animation-duration: 3600ms; }
+}
+
+/* Material Symbols (components/Icon.tsx). Icons beside text sit on its centre line. */
+.icon {
+  flex: none;
+  vertical-align: middle;
+}
+
+:where(button, .button-link, .pane-back, a, .play-clip) > .icon + *,
+:where(button, .button-link, .pane-back, a, .play-clip) > * + .icon {
+  margin-inline-start: 4px;
+}
+
+.pane-back,
+.play-clip,
+.bit-add,
+.button-link,
+.rating-buttons button,
+.version-links .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stars {
+  display: inline-flex;
+  color: var(--md-sys-color-primary);
+}
+
+.star.icon {
+  margin-inline-end: 4px;
+  vertical-align: -0.125em;
+}
+
+.public-profile-link .icon {
+  margin-inline-start: 2px;
+  vertical-align: -0.1em;
+}
+
+/* The stretch chevron points right when closed and springs down when open. */
+.segment-chevron {
+  transition: transform 359ms var(--md-spring-fast);
+}
+
+.segment-toggle[aria-expanded="false"] .segment-chevron {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment-chevron { transition: none; }
 }

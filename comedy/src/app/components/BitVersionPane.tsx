@@ -15,6 +15,7 @@ const recordingUrls = new Map<string, string>()
 import { diffWords, wordCount } from '../lib/diff'
 import { BulletTextarea } from './BulletTextarea'
 import { FormattedText } from './FormattedText'
+import { Icon } from './Icon'
 
 type Mode = 'text' | 'changes'
 
@@ -132,17 +133,17 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
 
   return <section className="pane version-pane" aria-label="Version">
     <div className="pane-head">
-      {showBack && <Link className="pane-back" to={`/bits/${bitId}`}>← {bitTitle}</Link>}
-      <h2>{starred && <span className="star" aria-label="Starred">★ </span>}{versionTitle(version)}</h2>
+      {showBack && <Link className="pane-back" to={`/bits/${bitId}`}><Icon name="arrow_back" size={18} />{bitTitle}</Link>}
+      <h2>{starred && <Icon name="star" filled size="0.9em" className="star" label="Starred" />}{versionTitle(version)}</h2>
       <p className="meta">{versionKind(version)} · {wordCount(version.body)} word{wordCount(version.body) === 1 ? '' : 's'}{clip ? ` · ${formatClock(clip.durationMs)}` : ''} · {sourceText(version)}</p>
       {clip && <div className="version-play">
         <button type="button" className="play-clip" aria-pressed={clips.playingKey === version.id} onClick={() => void playClip()}>
-          {clips.playingKey === version.id ? '❚❚ Pause' : `▶ Play this telling · ${formatClock(clip.durationMs)}`}</button>
+          {clips.playingKey === version.id ? <><Icon name="pause" filled size={20} />Pause</> : <><Icon name="play_arrow" filled size={20} />Play this telling · {formatClock(clip.durationMs)}</>}</button>
         <audio ref={clips.audioRef} preload="none" />
       </div>}
       <div className="version-links">
         <button type="button" className="link-button" aria-pressed={starred} onClick={() => void run(() => setStarredVersion(bitId, starred ? null : version.id))}>
-          {starred ? '★ Starred' : '☆ Star'}</button>
+          <Icon name="star" filled={starred} size={20} />{starred ? 'Starred' : 'Star'}</button>
         {version.set && <Link to={`/sets/${version.set.id}${version.spans ? `?bit=${bitId}` : ''}`}>{version.spans ? 'Show in recording' : 'Open set'}</Link>}
         {version.set?.recorder_share_url && <a href={version.set.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Recorder</a>}
         {!editing && <button type="button" className="link-button" onClick={() => setEditing(true)}>Edit</button>}
@@ -150,7 +151,7 @@ export function BitVersionPane({ bitId, bitTitle, version, versions, starredId, 
         {confirmDelete
           ? <><button type="button" className="link-button danger" onClick={() => void run(async () => { await deleteVersion(version.id); navigate(`/bits/${bitId}`, { replace: true }) })}>Delete for good</button>
             <button type="button" className="link-button" onClick={() => setConfirmDelete(false)}>Keep it</button></>
-          : <button type="button" className="link-button" onClick={() => setConfirmDelete(true)}>Delete</button>}
+          : <button type="button" className="link-button destructive" onClick={() => setConfirmDelete(true)}>Delete</button>}
       </div>
       {confirmDelete && <p role="note" className="version-note">{version.set && version.source === 'claude'
         ? 'The automatic split may bring this version back the next time this set\'s outline changes.'

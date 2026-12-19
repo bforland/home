@@ -73,7 +73,7 @@
 <main>
 <h1>Comedy tracker: technical overview</h1>
 <p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-19, at the "Android feel, stage 1" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="meta">Last updated 2026-12-19, at the "Android feel, stage 2" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -154,6 +154,12 @@
   <tr><td>Gemini REST API (no SDK)</td><td>v1beta</td><td><code>transcribe-set</code>, via <code>fetch</code></td></tr>
 </table></div>
 
+<h3>Copied in (not packages)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Asset</th><th>Version</th><th>Used for</th></tr>
+  <tr><td>Material Symbols Rounded (Google, Apache License 2.0)</td><td><code>@material-symbols/svg-400</code> 0.49.0</td><td>Icon paths pasted into <code>components/Icon.tsx</code>, outlined and filled; add a new icon there from the same version</td></tr>
+</table></div>
+
 <h3>Services and models</h3>
 <div class="table-wrap"><table>
   <tr><th>Service</th><th>Model / version</th><th>Settings</th></tr>
@@ -205,6 +211,7 @@
   <tr><td><code>heatmap</code>, <code>opportunities</code>, <code>profile</code>, <code>setForm</code>, <code>recorderLink</code>, <code>mics</code></td><td>Feed heatmap, opportunity logic, profile, set form and mic form helpers. Mic schedules come from the shared <code>supabase/functions/_shared/micSchedule.ts</code>, also used by <code>scout-mcp</code>.</td></tr>
 </table></div>
 <p>Styling is plain CSS. <code>comedy/src/styles/tokens.css</code> is the shared base: spacing, type, element defaults, the public page's warm palette (light and true-black dark) and an 8-colour series palette for bit stretches. The tracker's stylesheet, <code>comedy/src/app/app.css</code>, pulls that base in with <code>@import</code> on its first line and then redefines every colour (neutral greys, the blue-violet-pink gradient, gold), so the order is fixed in development and in the live build. <code>palette.test.ts</code> fails if the base is imported any other way or if the base gains a colour the tracker doesn't redefine.</p>
+<p>Colour, type and icons follow Material 3. <code>app.css</code> defines the colour roles (<code>--md-sys-color-primary</code>, <code>-secondary-container</code>, <code>-error</code>, the <code>surface-container</code> steps and so on, generated from the violet <code>#6b3fd4</code>) in each theme, and the shared <code>--color-*</code> names point at them. The screen's main action is filled in primary, selected things use secondary-container, deletes and errors use the error role; the gradient and gold stay for the title, show markers and the heatmap. Text uses the system font (Roboto on Android) on M3's type scale; the serif is for the title alone. Icons come from <code>components/Icon.tsx</code>, outlined at rest and filled when selected.</p>
 <p>Motion follows Material 3 Expressive: spring curves (<code>--md-spring-fast</code>, <code>--md-spring-default</code>, <code>--md-spring-effects</code>, sampled into CSS <code>linear()</code>) for pressed shapes, chevrons and sections that open, and an indeterminate progress bar (<code>LoadingBar</code>) instead of "Loading…" text. Touch targets are at least 48px, with an invisible hit area around controls drawn smaller; hover styles only apply to devices with a mouse. Reduced motion turns the movement off.</p>
 
 <h2 id="database">Database</h2>
@@ -305,6 +312,7 @@ public/                 built site that GitLab Pages serves (generated)</code></
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-19</td><td>Android feel, stage 2 of 4. Material 3 colour roles from the app's violet: a filled primary for the main action, a tonal colour for selected chips, tabs and ratings, red for errors, deletes and the new-opportunities badge, and surface steps that give dark mode depth (the dark background is now #0f0e10, not pure black). Headings and buttons use the system font on M3's type scale; the serif is kept for the title. Material Symbols replace the text glyphs (stars, play and pause, arrows, close, indent, chevrons) and the hand-drawn tab icons. Theme colour metas match the new surfaces.</td></tr>
   <tr><td>2026-12-19</td><td>Android feel, stage 1 of 4. Touch feedback: a ripple from the finger and pressed corners that spring back, with Android's short tap delay in scrolling lists; no grey tap flash, no text selection on app chrome. Every touch target is at least 48px. Screens keep their data in memory (<code>useCached</code>), so back is instant and lands at the same scroll position, with the same pages of sets loaded. Sections open on a spring; loading shows a progress bar. The title shines once on opening and after a set is logged instead of looping. Manifest: an <code>id</code>, a dark splash and long-press shortcuts to Log, Bits and Opportunities (icons from <code>make-icons.mjs</code>).</td></tr>
   <tr><td>2026-12-18</td><td>Splitting a set's transcript into unlabelled stretches now sticks. Labelling, unlabelling or moving a boundary no longer folds neighbouring unlabelled stretches together (only Merge joins them), and the split points are saved in the new <code>sets.segment_breaks</code> column (migration <code>20261226120000_segment_breaks.sql</code>) so they survive a reload.</td></tr>
   <tr><td>2026-12-18</td><td>The set form's Load transcript accepts YouTube Studio caption files (.srt, .vtt, .sbv) as well as .txt. <code>lib/captions.ts</code> strips cue numbers, times and markup, spreads each cue's time across its words, and starts a paragraph at pauses of 1.5 s or more; the form saves text and timings through <code>save_transcription</code>, so ▶ and bit lengths work as with Gemini. Editing the text after loading drops the timings.</td></tr>

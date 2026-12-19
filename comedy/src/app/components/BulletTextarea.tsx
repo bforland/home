@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { continueList, isBulletLineAt, shiftBullets, toggleBullets, type Edit } from '../lib/richText'
+import { Icon } from './Icon'
 
 // A textarea for version text with simple bullets: a toolbar button turns lines into bullets,
 // Enter continues a list, and Tab / Shift+Tab (or the arrow buttons, on a phone) nest them.
@@ -37,8 +38,8 @@ export function BulletTextarea({ id, value, onChange, rows = 10, autoFocus = fal
   return <div className="bullet-textarea">
     <div className="format-bar" role="toolbar" aria-label="Formatting" aria-controls={id}>
       <button type="button" onMouseDown={keepFocus} onClick={() => apply(toggleBullets(value, ...selection()))} title="Bullets">• List</button>
-      <button type="button" onMouseDown={keepFocus} onClick={() => apply(shiftBullets(value, ...selection(), -1))} aria-label="Outdent bullet" title="Outdent">⇤</button>
-      <button type="button" onMouseDown={keepFocus} onClick={() => apply(shiftBullets(value, ...selection(), 1))} aria-label="Indent bullet" title="Indent">⇥</button>
+      <button type="button" onMouseDown={keepFocus} onClick={() => apply(shiftBullets(value, ...selection(), -1))} aria-label="Outdent bullet" title="Outdent"><Icon name="format_indent_decrease" size={20} /></button>
+      <button type="button" onMouseDown={keepFocus} onClick={() => apply(shiftBullets(value, ...selection(), 1))} aria-label="Indent bullet" title="Indent"><Icon name="format_indent_increase" size={20} /></button>
     </div>
     <textarea id={id} ref={area} value={value} rows={rows} autoFocus={autoFocus} onKeyDown={keyDown} onChange={event => onChange(event.target.value)} />
   </div>

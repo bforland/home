@@ -75,7 +75,7 @@ function MicCard({ mic, next, onEdit, onChanged }: { mic: MicSeriesRow; next: st
     <div className="actions">
       <button onClick={onEdit}>Edit</button>
       <button onClick={() => run(() => setMicActive(mic.id, !mic.active))}>{mic.active ? 'Switch off' : 'Switch on'}</button>
-      <button onClick={() => { if (window.confirm(`Delete "${mic.title}"? Dates you already logged stay.`)) run(() => deleteMic(mic.id)) }}>Delete</button>
+      <button className="destructive" onClick={() => { if (window.confirm(`Delete "${mic.title}"? Dates you already logged stay.`)) run(() => deleteMic(mic.id)) }}>Delete</button>
     </div>
     {error && <p role="alert">{error}</p>}
   </div>

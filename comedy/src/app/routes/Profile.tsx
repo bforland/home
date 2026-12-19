@@ -10,6 +10,7 @@ import {
   bioStatus, draftFromProfile, draftFromTape, emptyProfileDraft, emptyTapeDraft, validateProfileDraft, validateTapeDraft,
   type ProfileDraft, type TapeDraft,
 } from '../lib/profile'
+import { Icon } from '../components/Icon'
 
 function WordCount({ text, target }: { text: string; target: number }) {
   const { count, state } = bioStatus(text, target)
@@ -125,7 +126,7 @@ function Tapes() {
         <h3><a href={tape.url} target="_blank" rel="noreferrer">{tape.title}</a></h3>
         <p>{[tape.minutes && `${tape.minutes} min`, tape.is_clean ? 'clean' : 'not clean', tape.is_unedited && 'unedited', tape.recorded_on].filter(Boolean).join(' · ')}</p>
         {tape.notes && <p className="preserve-text">{tape.notes}</p>}
-        <div className="actions"><button onClick={() => setEditingId(tape.id)}>Edit</button><button onClick={() => void remove(tape)}>Delete</button></div>
+        <div className="actions"><button onClick={() => setEditingId(tape.id)}>Edit</button><button className="destructive" onClick={() => void remove(tape)}>Delete</button></div>
       </div>)}
     <TapeForm onDone={() => void reload()} />
   </section>
@@ -137,5 +138,5 @@ function SignOut() {
 }
 
 export function Profile() {
-  return <section><h1>Profile</h1><Goals /><p><a className="public-profile-link" href="../" target="_blank" rel="noreferrer">Public profile ↗</a> · <Link to="/mics">Your mics and the scout's watch list</Link></p><p>The scout reads this to decide what fits you. None of it appears on your public profile.</p><ProfileForm /><Tapes /><SignOut /></section>
+  return <section><h1>Profile</h1><Goals /><p><a className="public-profile-link" href="../" target="_blank" rel="noreferrer">Public profile<Icon name="open_in_new" size="1em" /></a> · <Link to="/mics">Your mics and the scout's watch list</Link></p><p>The scout reads this to decide what fits you. None of it appears on your public profile.</p><ProfileForm /><Tapes /><SignOut /></section>
 }

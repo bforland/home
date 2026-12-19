@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { cleanTitle } from '../lib/bits'
 import { pickerSections, type PickerBit } from '../lib/bitPicker'
+import { Icon } from './Icon'
 
 // Choosing a bit from a list that may run to hundreds: a button that opens a searchable sheet.
 // It opens near the top of the screen so a phone keyboard doesn't cover the results.
@@ -66,7 +67,7 @@ export function BitPicker({ bits, value, onPick, onCreate, inSetIds, allowNone =
 
   return <>
     <button ref={triggerRef} type="button" className={`bit-picker-trigger${current ? '' : ' empty'}`} aria-haspopup="dialog" aria-label={`${label}: ${current?.title ?? (allowNone ? noneLabel : placeholder)}`} onClick={() => setOpen(true)}>
-      <span>{current?.title ?? (allowNone ? noneLabel : placeholder)}</span><span aria-hidden="true">▾</span>
+      <span>{current?.title ?? (allowNone ? noneLabel : placeholder)}</span><Icon name="arrow_drop_down" />
     </button>
     {open && createPortal(<div className="bit-sheet-backdrop" onClick={event => { if (event.target === event.currentTarget) close() }}>
       <div className="bit-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={event => { if (event.key === 'Escape') close() }}>

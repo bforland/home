@@ -5,6 +5,7 @@ import { useScrollMemory } from '../lib/useScrollMemory'
 import type { ListingImportRow } from '../lib/database'
 import { fetchLatestListingImport, triggerListingImport } from '../lib/setsApi'
 import { ActivityHeatmap } from './ActivityHeatmap'
+import { Icon, type IconName } from './Icon'
 import { fetchNewOpportunityCount } from '../lib/opportunitiesApi'
 import { loadPendingShare } from '../lib/sharedStore'
 
@@ -41,31 +42,24 @@ function SyncStatus() {
   return <aside className="sync-status"><span role="status">{status}</span><button onClick={() => void syncNow()} disabled={syncing}>{syncing ? 'Syncing…' : 'Sync now'}</button>{error && <p role="alert">{error}</p>}</aside>
 }
 
-const icons = {
-  feed: <path d="M4 6h16M4 12h16M4 18h10" />,
-  log: <><path d="M12 3v10" /><rect x="9" y="3" width="6" height="10" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" /></>,
-  bits: <><path d="M9 6h11M13 12h7M9 18h11" /><circle cx="5" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="5" cy="18" r="1" /></>,
-  opportunities: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
-  profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
-}
+const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/', label: 'Feed', icon: 'mic', end: true },
+  { to: '/log', label: 'Log', icon: 'add' },
+  { to: '/bits', label: 'Bits', icon: 'lightbulb' },
+  { to: '/opportunities', label: 'Opportunities', icon: 'local_activity' },
+  { to: '/profile', label: 'Profile', icon: 'person' },
+]
 
 function TabBar({ newCount }: { newCount: number }) {
-  const tabs = [
-    { to: '/', label: 'Feed', icon: icons.feed, end: true },
-    { to: '/log', label: 'Log', icon: icons.log },
-    { to: '/bits', label: 'Bits', icon: icons.bits },
-    { to: '/opportunities', label: 'Opportunities', icon: icons.opportunities },
-    { to: '/profile', label: 'Profile', icon: icons.profile },
-  ]
   return <nav className="tab-bar" aria-label="Tracker tabs">
     <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}><defs>
-      <linearGradient id="tab-active-gradient" gradientUnits="userSpaceOnUse" x1="2" y1="4" x2="22" y2="20">
+      <linearGradient id="tab-active-gradient" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="var(--gold-1)" /><stop offset="0.5" stopColor="var(--gold-2)" /><stop offset="1" stopColor="var(--gold-3)" />
       </linearGradient></defs></svg>
-    {tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end}>
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg>
-    <span>{tab.label}</span>{tab.to === '/opportunities' && newCount > 0 && <span className="badge" aria-label={`${newCount} new`}>{newCount}</span>}
-  </NavLink>)}</nav>
+    {TABS.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end}>{({ isActive }) => <>
+      <Icon name={tab.icon} filled={isActive} />
+      <span>{tab.label}</span>{tab.to === '/opportunities' && newCount > 0 && <span className="badge" aria-label={`${newCount} new`}>{newCount}</span>}
+    </>}</NavLink>)}</nav>
 }
 
 // The marquee shines once when the app opens and again after a set is logged; a new key restarts

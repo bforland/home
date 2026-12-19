@@ -7,6 +7,7 @@ import { fetchBits, fetchSetBits, saveSetBits } from '../lib/bitsApi'
 import { splitScheduler } from '../lib/autoSplit'
 import { LoadingBar } from './LoadingBar'
 import { markStale } from '../lib/useCached'
+import { Icon } from './Icon'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -117,11 +118,11 @@ export function BitsEditor({ setId, autoSplit = false }: { setId: string; autoSp
         <datalist id={listId(index)}>{suggestionsFor(knownBits, rows, index).map(title => <option key={title} value={title} />)}</datalist>
         <button type="button" className="bit-indent" disabled={index === 0}
           aria-label={row.level === 1 ? 'Make it a bit' : 'Make it a sub-bit'} title={row.level === 1 ? 'Make it a bit' : 'Make it a sub-bit'}
-          onClick={() => change(setLevel(rows, index, row.level === 1 ? 0 : 1), null, true)}>{row.level === 1 ? '←' : '→'}</button>
-        <button type="button" className="bit-remove" aria-label="Remove" title="Remove" onClick={() => change(removeAt(rows, index), null, true)}>×</button>
+          onClick={() => change(setLevel(rows, index, row.level === 1 ? 0 : 1), null, true)}><Icon name={row.level === 1 ? 'arrow_back' : 'arrow_forward'} size={20} /></button>
+        <button type="button" className="bit-remove" aria-label="Remove" title="Remove" onClick={() => change(removeAt(rows, index), null, true)}><Icon name="close" size={20} /></button>
       </li>)}
     </ol>}
-    {!loading && <button type="button" className="bit-add" onClick={() => addRow(rows.length - 1, 0)}>+ Add bit</button>}
+    {!loading && <button type="button" className="bit-add" onClick={() => addRow(rows.length - 1, 0)}><Icon name="add" size={18} />Add bit</button>}
     {error && <p role="alert">{error}</p>}
   </section>
 }

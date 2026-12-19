@@ -10,6 +10,7 @@ import { SegmentReview } from '../components/SegmentReview'
 import { Transcription } from '../components/Transcription'
 import { useClipPlayer } from '../lib/useClipPlayer'
 import { markStale, useCached } from '../lib/useCached'
+import { Icon } from '../components/Icon'
 
 // Signed recording links last an hour; reuse one for most of that.
 const recordingUrls = new Map<string, { url: string; at: number }>()
@@ -65,12 +66,12 @@ export function SetDetail() {
     {setRow.transcript?.trim() && <SplitStatus setId={setRow.id} initialError={setRow.bits_split_error ?? null} onOutlineChanged={reloadOutline} />}
     <dl><dt>Venue</dt><dd>{setRow.venue?.name ?? '—'}</dd><dt>City</dt><dd>{setRow.venue?.city ?? '—'}</dd>
       <dt>Kind</dt><dd><KindBadge kind={setRow.kind} /></dd><dt>Slot minutes</dt><dd>{setRow.slot_minutes ?? '—'}</dd><dt>Stage minutes</dt><dd>{setRow.stage_minutes ?? '—'}</dd>
-      <dt>Rating</dt><dd>{setRow.rating ? `${'★'.repeat(setRow.rating)} (${setRow.rating}/5)` : '—'}</dd><dt>Crowd size</dt><dd>{setRow.crowd_size ?? '—'}</dd>
+      <dt>Rating</dt><dd>{setRow.rating ? <span className="stars" role="img" aria-label={`${setRow.rating} out of 5`}>{[1, 2, 3, 4, 5].map(star => <Icon key={star} name="star" filled={star <= setRow.rating!} size={20} />)}</span> : '—'}</dd><dt>Crowd size</dt><dd>{setRow.crowd_size ?? '—'}</dd>
       <dt>Notes</dt><dd className="preserve-text">{setRow.notes || '—'}</dd>
       <dt>Created</dt><dd>{new Date(setRow.created_at).toLocaleString()}</dd><dt>Updated</dt><dd>{new Date(setRow.updated_at).toLocaleString()}</dd>
     </dl>
     {setRow.listing?.source_url && <p><a href={setRow.listing.source_url} target="_blank" rel="noopener noreferrer">View on DenverStandup</a></p>}
-    <div className="actions"><Link to={`/sets/${setRow.id}/edit`}>Edit</Link><button disabled={deleting} onClick={() => void removeSet()}>{deleting ? 'Deleting…' : 'Delete'}</button></div>
+    <div className="actions"><Link to={`/sets/${setRow.id}/edit`}>Edit</Link><button className="destructive" disabled={deleting} onClick={() => void removeSet()}>{deleting ? 'Deleting…' : 'Delete'}</button></div>
     {(error || loadError) && <p role="alert">{error || loadError}</p>}
     </div>
     <aside className="set-detail-side">
