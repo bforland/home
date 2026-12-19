@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import type { GoalRow } from '../lib/database'
 import { defaultGoalYear, goalYears, goalsForYear, parseGoalLines } from '../lib/goals'
 import { addGoals, deleteGoal, fetchGoals, updateGoal } from '../lib/goalsApi'
-import { describeLoadError } from '../lib/loadError'
 import { localToday } from '../lib/opportunities'
+import { useCached } from '../lib/useCached'
 
 // Grows a textarea to fit its text, so long goals wrap instead of being cut off.
 function useAutosize(value: string) {
@@ -46,20 +46,15 @@ function GoalItem({ goal, onChange, onDelete, onError }: { goal: GoalRow; onChan
 
 export function Goals() {
   const today = localToday()
-  const [goals, setGoals] = useState<GoalRow[]>([])
+  const { data, error: loadError, loading, refresh, update } = useCached('goals', fetchGoals)
+  const goals = data ?? []
+  const setGoals = (change: (rows: GoalRow[]) => GoalRow[]) => update(rows => change(rows ?? []))
   const [year, setYear] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
   const draftRef = useAutosize(draft)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  async function reload() {
-    try {
-      const rows = await fetchGoals()
-      setGoals(rows); setYear(current => current ?? defaultGoalYear(rows, today)); setError('')
-    } catch (loadError) { setError(describeLoadError(loadError)) } finally { setLoading(false) }
-  }
-  useEffect(() => { void reload() }, [])
+  const [actionError, setError] = useState('')
+  const error = actionError || loadError
+  const reload = async () => { await refresh(); setError('') }
 
   const shownYear = year ?? defaultGoalYear(goals, today)
   const list = goalsForYear(goals, shownYear)

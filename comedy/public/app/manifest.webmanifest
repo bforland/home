@@ -1,16 +1,25 @@
 {
+  "id": "./",
   "name": "Comedy tracker",
   "short_name": "Comedy",
   "description": "Private stand-up set tracker",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f6f7",
-  "theme_color": "#f6f6f7",
+  "background_color": "#0f0e10",
+  "theme_color": "#0f0e10",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Log a set", "short_name": "Log", "url": "./#/log",
+      "icons": [{ "src": "icons/shortcut-log-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" }] },
+    { "name": "Bits", "url": "./#/bits",
+      "icons": [{ "src": "icons/shortcut-bits-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" }] },
+    { "name": "Opportunities", "url": "./#/opportunities",
+      "icons": [{ "src": "icons/shortcut-opportunities-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" }] }
   ],
   "share_target": {
     "action": "./share-target",

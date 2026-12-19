@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Goals } from '../components/Goals'
+import { LoadingBar } from '../components/LoadingBar'
+import { readCache, useCached, writeCache } from '../lib/useCached'
 import { signOut } from '../lib/session'
-import type { TapeRow } from '../lib/database'
+import type { ComedianProfileRow, TapeRow } from '../lib/database'
 import { deleteTape, fetchProfile, fetchTapes, saveProfile, saveTape } from '../lib/opportunitiesApi'
 import {
   bioStatus, draftFromProfile, draftFromTape, emptyProfileDraft, emptyTapeDraft, validateProfileDraft, validateTapeDraft,
@@ -15,17 +17,22 @@ function WordCount({ text, target }: { text: string; target: number }) {
 }
 
 function ProfileForm() {
-  const [draft, setDraft] = useState<ProfileDraft>(emptyProfileDraft)
-  const [loading, setLoading] = useState(true)
+  // The form opens with the last saved profile at once; a refresh only fills it in if it was empty.
+  const cached = readCache<ComedianProfileRow | null>('profile')
+  const [draft, setDraft] = useState<ProfileDraft>(() => cached === undefined ? emptyProfileDraft : draftFromProfile(cached))
+  const [loading, setLoading] = useState(cached === undefined)
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
   const [message, setMessage] = useState('')
   useEffect(() => {
+    if (!loading) return
     let active = true
-    void fetchProfile().then(row => { if (active) setDraft(draftFromProfile(row)) })
+    void fetchProfile().then(row => { writeCache('profile', row); if (active) setDraft(draftFromProfile(row)) })
       .catch((loadError: unknown) => { if (active) setErrors([String(loadError)]) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
+    // Only the first load; later edits are the person's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const change = <Field extends keyof ProfileDraft>(field: Field, value: ProfileDraft[Field]) => { setDraft(current => ({ ...current, [field]: value })); setMessage('') }
 
@@ -35,12 +42,12 @@ function ProfileForm() {
     setErrors(validationErrors)
     if (validationErrors.length) return
     setSaving(true)
-    try { await saveProfile(payload); setMessage('Profile saved.') }
+    try { await saveProfile(payload); writeCache('profile', { ...readCache<ComedianProfileRow>('profile'), ...payload }); setMessage('Profile saved.') }
     catch (saveError) { setErrors([saveError instanceof Error ? saveError.message : String(saveError)]) }
     finally { setSaving(false) }
   }
 
-  if (loading) return <p role="status">Loading…</p>
+  if (loading) return <LoadingBar label="Loading your profile" />
   return <form onSubmit={submit} noValidate>
     <fieldset disabled={saving}><legend>About you</legend>
       <label>Home city<input value={draft.homeCity} onChange={event => change('homeCity', event.target.value)} /></label>
@@ -96,22 +103,23 @@ function TapeForm({ tape, onDone, onCancel }: { tape?: TapeRow; onDone: () => vo
 }
 
 function Tapes() {
-  const [tapes, setTapes] = useState<TapeRow[]>([])
+  const { data, error: loadError, loading, refresh } = useCached('tapes', fetchTapes)
+  const tapes = data ?? []
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [actionError, setError] = useState('')
+  const error = actionError || loadError
   async function reload() {
-    try { setTapes(await fetchTapes()); setError('') } catch (loadError) { setError(String(loadError)) } finally { setLoading(false) }
+    await refresh()
+    setError('')
     setEditingId(null)
   }
-  useEffect(() => { void reload() }, [])
   async function remove(tape: TapeRow) {
     if (!window.confirm(`Delete "${tape.title}"?`)) return
     try { await deleteTape(tape.id); await reload() } catch (deleteError) { setError(String(deleteError)) }
   }
   return <section><h2>Tapes</h2>
-    {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
-    {!loading && tapes.length === 0 && <p>No tapes yet. Add at least one so the scout can recommend it.</p>}
+    {loading && <LoadingBar label="Loading tapes" />}{error && <p role="alert">{error}</p>}
+    {data && tapes.length === 0 && <p>No tapes yet. Add at least one so the scout can recommend it.</p>}
     {tapes.map(tape => editingId === tape.id ? <TapeForm key={tape.id} tape={tape} onDone={() => void reload()} onCancel={() => setEditingId(null)} />
       : <div className="panel tape-row" key={tape.id}>
         <h3><a href={tape.url} target="_blank" rel="noreferrer">{tape.title}</a></h3>

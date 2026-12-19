@@ -1,24 +1,16 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { ScoutRunRow } from '../lib/database'
-import { describeLoadError } from '../lib/loadError'
+import { LoadingBar } from '../components/LoadingBar'
 import { fetchScoutRuns } from '../lib/opportunitiesApi'
+import { useCached } from '../lib/useCached'
 
 export function ScoutLog() {
-  const [runs, setRuns] = useState<ScoutRunRow[] | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let active = true
-    void fetchScoutRuns().then(rows => { if (active) setRuns(rows) })
-      .catch((loadError: unknown) => { if (active) setError(describeLoadError(loadError)) })
-    return () => { active = false }
-  }, [])
+  const { data: runs, error } = useCached('scout-runs', () => fetchScoutRuns())
 
   return <section className="scout-log">
     <p><Link to="/opportunities">← Opportunities</Link></p>
     <h1>Scout log</h1>
     {error && <p role="alert">{error}</p>}
-    {!runs && !error && <p role="status">Loading…</p>}
+    {!runs && !error && <LoadingBar label="Loading the scout log" />}
     {runs?.length === 0 && <p>The scout hasn't run yet.</p>}
     {runs && runs.length > 0 && <ol className="scout-runs">
       {runs.map(run => <li key={run.id} className="panel">

@@ -5,6 +5,8 @@ import {
 } from '../lib/bits'
 import { fetchBits, fetchSetBits, saveSetBits } from '../lib/bitsApi'
 import { splitScheduler } from '../lib/autoSplit'
+import { LoadingBar } from './LoadingBar'
+import { markStale } from '../lib/useCached'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -58,6 +60,7 @@ export function BitsEditor({ setId, autoSplit = false }: { setId: string; autoSp
     try {
       await saveSetBits(setId, items)
       savedJson.current = json
+      markStale('bits')
       setSaveState('saved')
       if (autoSplit) splitScheduler.schedule(setId)
       setError('')
@@ -104,7 +107,7 @@ export function BitsEditor({ setId, autoSplit = false }: { setId: string; autoSp
     <div className="bits-editor-head"><h2 id={`bits-heading-${setId}`}>Bits</h2>
       <span className="bits-save-state" role="status">{saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : ''}</span>
       <Link to="/bits">All bits</Link></div>
-    {loading ? <p role="status">Loading bits…</p> : <ol className="bits-outline">
+    {loading ? <LoadingBar label="Loading bits" /> : <ol className="bits-outline">
       {rows.map((row, index) => <li key={row.key} className={row.level === 1 ? 'bit-line sub-bit' : 'bit-line'}>
         <input ref={element => { inputs.current[index] = element }} value={row.title} list={listId(index)}
           aria-label={row.level === 1 ? `Sub-bit ${index + 1}` : `Bit ${index + 1}`} placeholder={row.level === 1 ? 'Sub-bit' : 'Bit'}

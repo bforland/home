@@ -4,6 +4,7 @@ import { fetchRecentSets, type RecentSet, updateSet, uploadRecording } from '../
 import { listPieces, matchSets, SHARE_WINDOW_DAYS, type SetMatch, type SharedPrefill, setName, whenLabel } from '../lib/shareMatch'
 import { clearPendingShare } from '../lib/sharedStore'
 import { startTranscriptionQuietly } from '../lib/transcribeApi'
+import { forget, markStale } from '../lib/useCached'
 
 // Offers the logged sets this share could belong to, so one tap fills in the missing pieces.
 // Pieces a set already has are kept as they are.
@@ -36,6 +37,8 @@ export function ShareAttach({ share }: { share: SharedPrefill }) {
       await updateSet(set.id, payload)
       if (payload.audio_path && !set.transcript?.trim() && !payload.transcript) await startTranscriptionQuietly(set.id)
       await clearPendingShare()
+      markStale('sets')
+      forget(`set:${set.id}`)
       navigate(`/sets/${set.id}`)
     } catch (attachError) {
       setError(attachError instanceof Error ? attachError.message : String(attachError))

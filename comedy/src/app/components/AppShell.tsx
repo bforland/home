@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { CELEBRATE_EVENT } from '../lib/celebrate'
+import { useScrollMemory } from '../lib/useScrollMemory'
 import type { ListingImportRow } from '../lib/database'
 import { fetchLatestListingImport, triggerListingImport } from '../lib/setsApi'
 import { ActivityHeatmap } from './ActivityHeatmap'
@@ -66,17 +68,31 @@ function TabBar({ newCount }: { newCount: number }) {
   </NavLink>)}</nav>
 }
 
+// The marquee shines once when the app opens and again after a set is logged; a new key restarts
+// the CSS animation.
+function useShine() {
+  const [shine, setShine] = useState(0)
+  useEffect(() => {
+    const again = () => setShine(count => count + 1)
+    window.addEventListener(CELEBRATE_EVENT, again)
+    return () => window.removeEventListener(CELEBRATE_EVENT, again)
+  }, [])
+  return shine
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [newCount, setNewCount] = useState(0)
   const [hasShare, setHasShare] = useState(false)
   const { pathname } = useLocation()
+  const shine = useShine()
+  useScrollMemory()
   useEffect(() => {
     let active = true
     void fetchNewOpportunityCount().then(count => { if (active) setNewCount(count) }).catch(() => { if (active) setNewCount(0) })
     void loadPendingShare().then(pending => { if (active) setHasShare(pending !== null) }).catch(() => { if (active) setHasShare(false) })
     return () => { active = false }
   }, [pathname])
-  return <div className="tracker"><header className="app-header"><p className="app-title"><span className="app-title-text">Comedy tracker</span></p></header>
+  return <div className="tracker"><header className="app-header"><p className="app-title"><span key={shine} className="app-title-text shine">Comedy tracker</span></p></header>
     {hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">A recording from Recorder is waiting. <Link to="/log">Log it now</Link></p>}
     {(pathname === '/' || pathname === '/log') && <ActivityHeatmap />}{pathname === '/log' && <SyncStatus />}<main>{children}</main>
     <TabBar newCount={newCount} />

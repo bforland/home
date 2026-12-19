@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { buildHeatmap, describeDay, heatmapStartDate, monthRows, type HeatmapSet } from '../lib/heatmap'
+import { buildHeatmap, describeDay, heatmapStartDate, monthRows } from '../lib/heatmap'
 import { fetchSetsForHeatmap } from '../lib/setsApi'
+import { useCached } from '../lib/useCached'
 
 const CELL = 11
 const GAP = 2
@@ -13,15 +14,9 @@ const DAY_LABELS = [1, 5, 10, 15, 20, 25, 30]
 
 export function ActivityHeatmap() {
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [])
-  const [sets, setSets] = useState<HeatmapSet[] | null>(null)
-  const [error, setError] = useState('')
   const [now] = useState(() => new Date())
-  useEffect(() => {
-    let active = true
-    void fetchSetsForHeatmap(heatmapStartDate(now, timeZone)).then(rows => { if (active) setSets(rows) })
-      .catch((loadError: unknown) => { if (active) setError(String(loadError)) })
-    return () => { active = false }
-  }, [now, timeZone])
+  const { data, error } = useCached('sets:heatmap', () => fetchSetsForHeatmap(heatmapStartDate(now, timeZone)))
+  const sets = data ?? null
   const heatmap = useMemo(() => buildHeatmap(sets ?? [], now, timeZone), [sets, now, timeZone])
 
   const months = useMemo(() => monthRows(heatmap, now, timeZone), [heatmap, now, timeZone])

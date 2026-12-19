@@ -33,6 +33,7 @@
   --gold: linear-gradient(100deg, #5c3f06 0%, #8a6414 18%, #b8860b 32%, #e0ac2e 42%, #b8860b 52%, #7a560e 68%, #a87a12 84%, #5c3f06 100%);
   --gold-glow: rgb(214 160 40 / 0.3);
   --limelight: rgb(255 214 120 / 0.28);
+  --marquee-glint: rgb(255 236 170 / 0.95);
   --accent-gradient: linear-gradient(110deg, var(--grad-1), var(--grad-2) 50%, var(--grad-3));
   --shimmer-gradient: linear-gradient(90deg, var(--color-muted) 0%, var(--grad-1) 35%, var(--grad-2) 50%, var(--grad-3) 65%, var(--color-muted) 100%);
 }
@@ -63,6 +64,7 @@
     --gold: linear-gradient(100deg, #a8781a 0%, #e0ac2e 18%, #ffe08a 34%, #fffbe6 42%, #f2c14e 52%, #b8860b 68%, #f3cf6a 84%, #a8781a 100%);
     --gold-glow: rgb(255 200 80 / 0.55);
     --limelight: rgb(255 210 110 / 0.16);
+  --marquee-glint: rgb(255 251 230 / 0.95);
   }
 }
 
@@ -91,6 +93,23 @@
   --gold: linear-gradient(100deg, #a8781a 0%, #e0ac2e 18%, #ffe08a 34%, #fffbe6 42%, #f2c14e 52%, #b8860b 68%, #f3cf6a 84%, #a8781a 100%);
   --gold-glow: rgb(255 200 80 / 0.55);
   --limelight: rgb(255 210 110 / 0.16);
+  --marquee-glint: rgb(255 251 230 / 0.95);
+}
+
+/* Motion and interaction (Material 3 Expressive). The springs are M3's spring specs sampled into
+   linear() curves; pair each with the duration in its comment. */
+:root {
+  interpolate-size: allow-keywords;
+  -webkit-tap-highlight-color: transparent;
+  /* 359ms: buttons, chips, small moves (damping 0.6, stiffness 800) */
+  --md-spring-fast: linear(0, 0.008 1.3%, 0.031 2.6%, 0.07 4%, 0.123 5.5%, 0.246 8.3%, 0.531 14%, 0.649 16.5%, 0.76 19.1%, 0.848 21.5%, 0.921 23.9%, 0.983 26.4%, 1.029 28.9%, 1.063 31.6%, 1.089 35.4%, 1.094 39.7%, 1.081 44.8%, 1.019 58.9%, 0.998 67.2%, 0.991 78.1%, 1);
+  /* 435ms: sections that open, sheets, the nav pill (damping 0.8, stiffness 380) */
+  --md-spring-default: linear(0, 0.007 1.4%, 0.025 2.8%, 0.057 4.4%, 0.101 6.1%, 0.199 9.2%, 0.534 18.8%, 0.634 22.1%, 0.716 25.2%, 0.786 28.3%, 0.844 31.4%, 0.894 34.7%, 0.933 38.1%, 0.964 41.8%, 0.987 45.8%, 1.003 50.2%, 1.012 55.3%, 1.015 64.9%, 1);
+  /* 150-231ms: colour and opacity, no bounce (damping 1, stiffness 3800 / 1600) */
+  --md-spring-effects: linear(0, 0.005 1.1%, 0.02 2.3%, 0.081 5.1%, 0.159 7.7%, 0.461 16.9%, 0.555 20.2%, 0.637 23.5%, 0.706 26.8%, 0.766 30.2%, 0.817 33.8%, 0.86 37.6%, 0.899 42.1%, 0.93 47%, 0.954 52.5%, 0.971 58.7%, 0.991 73.9%, 1);
+  --md-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 
 .tracker {
@@ -126,7 +145,7 @@
 .actions a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
 }
 
 .app-header a[aria-current="page"] {
@@ -179,7 +198,7 @@ select,
 textarea,
 button {
   max-width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -214,10 +233,6 @@ button.primary {
   background: var(--color-accent);
   background-image: var(--accent-gradient);
   color: var(--color-on-accent);
-}
-
-button:hover:not(:disabled) {
-  border-color: var(--color-accent);
 }
 
 button:disabled,
@@ -292,7 +307,7 @@ audio {
 }
 
 summary {
-  min-height: 44px;
+  min-height: 48px;
   padding-block: var(--space-2);
   cursor: pointer;
 }
@@ -472,7 +487,7 @@ summary {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -482,7 +497,7 @@ summary {
 }
 
 .kind-option-large span {
-  min-height: 48px;
+  min-height: 56px;
   font-size: var(--type-large);
   font-weight: 700;
 }
@@ -510,7 +525,8 @@ summary {
   font-weight: 700;
 }
 
-/* Mobile pass. Inputs at 16px so phones don't zoom on focus; tap targets stay at 44px. */
+/* Mobile pass. Inputs at 16px so phones don't zoom on focus; touch targets are at least 48px,
+   Android's minimum (smaller-looking controls get an invisible 48px hit area further down). */
 input,
 select,
 textarea,
@@ -520,7 +536,7 @@ button {
 
 button,
 .rating-buttons button {
-  min-width: 44px;
+  min-width: 48px;
 }
 
 .tracker {
@@ -744,7 +760,7 @@ button,
   border-right: 2px solid var(--color-muted);
   border-bottom: 2px solid var(--color-muted);
   transform: rotate(45deg);
-  transition: transform 150ms;
+  transition: transform 435ms var(--md-spring-default);
 }
 
 .goals[open] > summary::after {
@@ -778,7 +794,6 @@ button,
 
 .goals-year select {
   width: auto;
-  min-height: 36px;
 }
 
 .goal-list {
@@ -794,7 +809,7 @@ button,
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: 48px;
 }
 
 .goal-item input[type="checkbox"] {
@@ -813,9 +828,14 @@ button,
   background: transparent;
 }
 
-.goal-text:hover,
 .goal-text:focus {
   border-color: var(--color-border);
+}
+
+@media (hover: hover) {
+  .goal-text:hover {
+    border-color: var(--color-border);
+  }
 }
 
 .goal-item.done .goal-text {
@@ -824,8 +844,8 @@ button,
 }
 
 .goal-delete {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 0;
   border-color: transparent;
   background: transparent;
@@ -833,8 +853,10 @@ button,
   font-size: 1.3rem;
 }
 
-.goal-delete:hover {
-  color: var(--color-accent);
+@media (hover: hover) {
+  .goal-delete:hover {
+    color: var(--color-accent);
+  }
 }
 
 .goal-add {
@@ -849,7 +871,7 @@ button,
 }
 
 .goal-add textarea {
-  min-height: 44px;
+  min-height: 48px;
   overflow: hidden;
   resize: none;
 }
@@ -881,7 +903,7 @@ button,
   border-right: 2px solid var(--color-muted);
   border-bottom: 2px solid var(--color-muted);
   transform: rotate(45deg);
-  transition: transform 150ms;
+  transition: transform 435ms var(--md-spring-default);
 }
 
 .opportunity-card[open] > summary::after {
@@ -944,24 +966,29 @@ button,
 
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .app-title-text {
-    background: var(--gold);
-    background-size: 250% 100%;
-    background-position: 0% 0;
+    background-image: linear-gradient(100deg, transparent 30%, var(--marquee-glint) 50%, transparent 70%), var(--gold);
+    background-repeat: no-repeat, repeat;
+    background-size: 60% 100%, 250% 100%;
+    background-position: -150% 0, 0% 0;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     filter: drop-shadow(0 0 6px var(--gold-glow));
-    animation: marquee-shine 6s ease-in-out infinite;
+  }
+
+  /* One glint across the name when the app opens and after a set is logged, then still. */
+  .app-title-text.shine {
+    animation: marquee-shine 1400ms var(--md-ease-standard) 350ms both;
   }
 }
 
 @keyframes marquee-shine {
-  0%, 55% { background-position: 0% 0; }
-  85%, 100% { background-position: 100% 0; }
+  from { background-position: -150% 0, 0% 0; }
+  to { background-position: 250% 0, 0% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-title-text { animation: none; background-position: 40% 0; }
+  .app-title-text.shine { animation: none; }
 }
 
 .tab-bar a span:not(.badge) {
@@ -1035,8 +1062,8 @@ button,
 
 .bit-line button {
   flex: none;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 0;
 }
 
@@ -1091,7 +1118,7 @@ button,
 }
 
 .bit-item-title {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0;
   border: 0;
   background: none;
@@ -1174,15 +1201,10 @@ button,
     flex-direction: row;
     justify-content: flex-start;
     gap: 12px;
-    min-height: 44px;
+    min-height: 48px;
     padding: 0 12px;
     border-radius: 8px;
     font-size: 0.95rem;
-  }
-
-  .tab-bar a:hover {
-    background: var(--color-background);
-    color: var(--color-text);
   }
 
   .tab-bar a svg {
@@ -1228,9 +1250,16 @@ button,
     border-top: 0;
   }
 
-  .set-row:hover,
-  .bit-item-title:hover {
-    color: var(--color-accent);
+  @media (hover: hover) {
+    .tab-bar a:hover {
+      background: var(--color-background);
+      color: var(--color-text);
+    }
+
+    .set-row:hover,
+    .bit-item-title:hover {
+      color: var(--color-accent);
+    }
   }
 
   .opportunity-grid {
@@ -1272,7 +1301,7 @@ button,
 }
 
 .split-status button {
-  min-height: 32px;
+  min-height: 40px;
   margin-left: var(--space-2);
 }
 
@@ -1316,6 +1345,7 @@ button,
 }
 
 .pane-back {
+  position: relative;
   justify-self: start;
   min-height: 32px;
   font-size: var(--type-small);
@@ -1342,8 +1372,10 @@ button,
   text-decoration: none;
 }
 
-.ws-item:hover {
-  background: var(--color-highlight);
+@media (hover: hover) {
+  .ws-item:hover {
+    background: var(--color-highlight);
+  }
 }
 
 .ws-item.selected {
@@ -1470,12 +1502,13 @@ button,
   text-decoration: none;
 }
 
-.button-link:hover {
-  border-color: var(--color-accent);
+@media (hover: hover) {
+  .button-link:hover {
+    border-color: var(--color-accent);
+  }
 }
 
 .sub-bits summary {
-  min-height: 32px;
   color: var(--color-muted);
   font-size: var(--type-small);
   cursor: pointer;
@@ -1527,7 +1560,7 @@ button,
 
 .segmented button,
 .segmented button[aria-pressed="true"] {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 var(--space-3);
   border: 0;
   border-radius: 0;
@@ -1554,7 +1587,6 @@ button,
 .compare-select select {
   flex: 1;
   min-width: 11em;
-  min-height: 36px;
   padding-block: 0;
 }
 
@@ -1708,7 +1740,7 @@ button,
 
 .format-bar button {
   min-width: 40px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 0 var(--space-2);
   border-color: transparent;
   border-radius: 8px;
@@ -1824,8 +1856,10 @@ button,
   text-align: left;
 }
 
-.segment-text .sentence:hover {
-  background: var(--color-highlight);
+@media (hover: hover) {
+  .segment-text .sentence:hover {
+    background: var(--color-highlight);
+  }
 }
 
 .segment-new-bit {
@@ -1848,7 +1882,7 @@ button,
 
 .segment-boundary button {
   min-width: 40px;
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 var(--space-2);
   border-radius: 8px;
   background: transparent;
@@ -1978,9 +2012,9 @@ button,
 }
 
 .play-clip {
-  min-height: 32px;
+  min-height: 40px;
   padding: 0 var(--space-3);
-  border-radius: 999px;
+  border-radius: 20px;
   font-size: var(--type-small);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -2022,10 +2056,17 @@ button,
   vertical-align: 0.1em;
 }
 
-.section-time:hover,
-.section-time:focus-visible {
+.section-time:focus-visible,
+.section-time.is-pressed {
   background: var(--color-highlight);
   color: var(--color-text);
+}
+
+@media (hover: hover) {
+  .section-time:hover {
+    background: var(--color-highlight);
+    color: var(--color-text);
+  }
 }
 
 p.transcribe-status {
@@ -2048,7 +2089,7 @@ p.transcribe-status {
   gap: var(--space-2);
   min-width: 0;
   max-width: 100%;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 var(--space-3);
   border-radius: 8px;
   font-weight: 650;
@@ -2138,7 +2179,7 @@ p.transcribe-status {
   justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 var(--space-2);
   border: 0;
   border-radius: 8px;
@@ -2148,9 +2189,14 @@ p.transcribe-status {
   text-align: left;
 }
 
-.bit-option:hover,
 .bit-option:focus-visible {
   background: var(--color-highlight);
+}
+
+@media (hover: hover) {
+  .bit-option:hover {
+    background: var(--color-highlight);
+  }
 }
 
 .bit-option[aria-current] {
@@ -2184,8 +2230,8 @@ p.transcribe-status {
 
 /* Collapsed stretches: one line each, tap to read. */
 .segment-toggle {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 40px;
+  min-height: 40px;
   margin-left: -8px;
   padding: 0;
   border: 0;
@@ -2232,3 +2278,136 @@ p.transcribe-status {
 .mic-form details > summary { cursor: pointer; }
 .watch-list ul { padding-left: 1.2rem; }
 .watch-list li { margin-bottom: 0.5rem; }
+
+/* Press feedback (lib/press.ts): a ripple grows from the finger inside a state layer, and the
+   control holds .is-pressed while touched. Hover and keyboard focus get a flat layer in the
+   content colour at Material's opacities (8% and 10%). */
+:where(button, summary, [role="tab"], .tab-bar a, .set-row, .ws-item, .listing-card, .button-link, .kind-option > span, .pane-back, .pressable) {
+  position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    border-radius 359ms var(--md-spring-fast),
+    background-color 150ms var(--md-ease-standard),
+    border-color 150ms var(--md-ease-standard),
+    color 150ms var(--md-ease-standard),
+    box-shadow 150ms var(--md-ease-standard);
+}
+
+.state-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  :where(button, summary, [role="tab"], .tab-bar a, .set-row, .ws-item, .listing-card, .button-link, .kind-option > span, .pane-back, .pressable):hover:not(:disabled) {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+
+:where(button, summary, [role="tab"], .tab-bar a, .set-row, .ws-item, .listing-card, .button-link, .pane-back, .pressable):focus-visible,
+.kind-option input:focus-visible + span {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.segment-preview.is-pressed,
+.segment-text .sentence.is-pressed {
+  background: var(--color-highlight);
+}
+
+/* Material 3 Expressive: a pressed button squares its corners up, then springs back. */
+:where(button, .button-link, .kind-option > span).is-pressed {
+  border-radius: 8px;
+}
+
+/* App chrome isn't text: a long press shouldn't start a selection. Notes, transcripts and bit text
+   stay selectable. */
+.tab-bar,
+.app-header,
+.chip,
+.kind-chip,
+.badge,
+.heatmap-scroll,
+.heatmap-legend,
+legend {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 48px touch targets for controls that look smaller: an invisible hit area around them. */
+:is(.link-button, .pane-back, .play-clip, .bit-picker-trigger, .segment-toggle, .segment-boundary button, .format-bar button, .segmented button, .split-status button, .button-link)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  transform: translate(-50%, -50%);
+}
+
+/* Sections that open (goals, opportunity cards, More details, sub-bits) slide open on a spring. */
+details::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  overflow-clip-margin: 8px;
+  transition:
+    block-size 435ms var(--md-spring-default),
+    content-visibility 435ms allow-discrete;
+}
+
+details[open]::details-content {
+  block-size: auto;
+}
+
+/* Loading: an indeterminate linear progress bar that fades in after a beat. */
+.loading-bar {
+  position: relative;
+  height: 4px;
+  margin-block: var(--space-3);
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  opacity: 0;
+  animation: loading-bar-in 200ms 150ms forwards;
+}
+
+.loading-bar::before,
+.loading-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.loading-bar::before {
+  width: 40%;
+  animation: loading-bar-long 1800ms cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+}
+
+.loading-bar::after {
+  width: 25%;
+  animation: loading-bar-short 1800ms cubic-bezier(0.165, 0.84, 0.44, 1) 900ms infinite backwards;
+}
+
+@keyframes loading-bar-in { to { opacity: 1; } }
+@keyframes loading-bar-long { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes loading-bar-short { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, summary, [role="tab"], .tab-bar a, .set-row, .ws-item, .listing-card, .button-link, .kind-option > span, .pane-back, .pressable) { transition: none; }
+  details::details-content { transition: none; }
+  .loading-bar::before,
+  .loading-bar::after { animation-duration: 3600ms; }
+}

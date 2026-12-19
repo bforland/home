@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { bitLength, formatClock, spansTime, type VersionTime } from '../lib/timing'
+import { LoadingBar } from '../components/LoadingBar'
+import { useCached } from '../lib/useCached'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { buildBitTree, cleanTitle, type BitRow, type BitTreeNode, type BitUsageRow, type BitWithUsage } from '../lib/bits'
 import { createBit, deleteBit, fetchBits, fetchVersionTimes, renameBit } from '../lib/bitsApi'
-import { describeLoadError } from '../lib/loadError'
 import { changeSummary, orderVersions, previousVersion, versionDate, versionKind, versionPlace, type BitVersionRow } from '../lib/bitVersions'
 import { fetchVersionsForBit } from '../lib/bitVersionsApi'
 import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
@@ -140,7 +141,7 @@ function BitsPane({ tree, bits, times, query, setQuery, selectedId, onAdded, loa
       {addError && <p role="alert">{addError}</p>}
     </div>
     <div className="pane-body">
-      {loading && <p className="pane-empty" role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
+      {loading && <LoadingBar label="Loading bits" />}{error && <p role="alert">{error}</p>}
       {!loading && !error && bits.length === 0 && <p className="pane-empty">No bits yet. Open a set and add the bits you ran, or add one above.</p>}
       {!loading && bits.length > 0 && tree.length === 0 && <p className="pane-empty">No bits match "{query}".</p>}
       <ul className="ws-list">{tree.map(node => <li key={node.id}>
@@ -207,35 +208,32 @@ export function Bits() {
   const { bitId, versionId } = useParams()
   const navigate = useNavigate()
   const wide = useMediaQuery(WIDE_QUERY)
-  const [bits, setBits] = useState<BitRow[]>([])
-  const [usage, setUsage] = useState<BitUsageRow[]>([])
-  const [times, setTimes] = useState<VersionTime[]>([])
   const [query, setQuery] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [versions, setVersions] = useState<BitVersionRow[]>([])
-  const [versionsFor, setVersionsFor] = useState<string | null>(null)
-  const [versionsError, setVersionsError] = useState('')
-
-  const loadBits = useCallback(async () => {
-    try { const result = await fetchBits(); setBits(result.bits); setUsage(result.usage); setError('') }
-    catch (loadError) { setError(describeLoadError(loadError)) } finally { setLoading(false) }
-    // Lengths are a nice-to-have: a failure here shouldn't hide the bits.
-    try { setTimes(await fetchVersionTimes()) } catch (timesError) { console.warn('Could not load bit lengths', timesError) }
-  }, [])
-  const loadVersions = useCallback(async (id: string) => {
-    try { const rows = await fetchVersionsForBit(id); setVersions(rows); setVersionsFor(id); setVersionsError('') }
-    catch (loadError) { setVersionsError(describeLoadError(loadError)) }
-  }, [])
-  useEffect(() => { void loadBits() }, [loadBits])
-  useEffect(() => { if (bitId) void loadVersions(bitId) }, [bitId, loadVersions])
+  const bitsResult = useCached('bits', fetchBits)
+  const bits: BitRow[] = bitsResult.data?.bits ?? []
+  const usage: BitUsageRow[] = bitsResult.data?.usage ?? []
+  const loading = bitsResult.loading
+  const error = bitsResult.error
+  // Lengths are a nice-to-have: a failure here shouldn't hide the bits.
+  const timesResult = useCached('bits:times', () => fetchVersionTimes().catch((timesError: unknown) => {
+    console.warn('Could not load bit lengths', timesError)
+    return [] as VersionTime[]
+  }))
+  const times = timesResult.data ?? []
+  const versionsResult = useCached(bitId ? `bits:versions:${bitId}` : null, () => fetchVersionsForBit(bitId!))
+  const versions: BitVersionRow[] = versionsResult.data ?? []
+  const versionsError = versionsResult.error
+  const { refresh: refreshBits } = bitsResult
+  const { refresh: refreshTimes } = timesResult
+  const { refresh: refreshVersions } = versionsResult
+  const loadBits = useCallback(async () => { await Promise.all([refreshBits(), refreshTimes()]) }, [refreshBits, refreshTimes])
 
   const tree = buildBitTree(bits, usage, query)
   const usageById = new Map(usage.map(row => [row.bit_id, row]))
   const selectedRow = bits.find(bit => bit.id === bitId && !bit.parent_id)
   const selected = selectedRow ? { ...selectedRow, times_run: usageById.get(selectedRow.id)?.times_run ?? 0, last_run_at: usageById.get(selectedRow.id)?.last_run_at ?? null, draft_count: usageById.get(selectedRow.id)?.draft_count ?? 0 } : null
   const children = selected ? buildBitTree(bits, usage).find(node => node.id === selected.id)?.children ?? [] : []
-  const versionsReady = versionsFor === bitId
+  const versionsReady = versionsResult.data !== undefined
   const shownVersions = versionsReady ? versions : []
   const starredId = selectedRow?.starred_version_id ?? null
   const version = shownVersions.find(candidate => candidate.id === versionId) ?? null
@@ -249,13 +247,12 @@ export function Bits() {
   }, [wide, bitId, versionId, versionsReady, versions, starredId, navigate])
 
   const reloadAll = useCallback(async () => {
-    await Promise.all([loadBits(), bitId ? loadVersions(bitId) : Promise.resolve()])
-  }, [loadBits, loadVersions, bitId])
+    await Promise.all([loadBits(), refreshVersions()])
+  }, [loadBits, refreshVersions])
 
   async function afterAdd(title: string | null) {
     const result = await fetchBits()
-    setBits(result.bits)
-    setUsage(result.usage)
+    bitsResult.update(result)
     const added = title && result.bits.find(bit => !bit.parent_id && bit.title.toLowerCase() === title.toLowerCase())
     if (added) navigate(`/bits/${added.id}`)
   }

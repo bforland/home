@@ -1,5 +1,6 @@
-// Generates the tracker's app icons (a gold microphone on the blue-violet-pink accent gradient, fading to black) with
-// Node built-ins only. Colours match app.css: --grad-1..3 for the background, the dark-theme golds for the mic.
+// Generates the tracker's app icons (a gold microphone on the blue-violet-pink accent gradient, fading to black) and
+// the home-screen shortcut icons (mic, bits, opportunities) with Node built-ins only. Colours match app.css:
+// --grad-1..3 for the background, the dark-theme golds for the glyphs.
 // Usage: node scripts/make-icons.mjs   (writes public/app/icons/*.png)
 import { deflateSync } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -71,12 +72,41 @@ function inGlyph(u, v, scale) {
   return capsule || ring || stem || base
 }
 
-function icon(size, scale) {
+// Shortcut glyphs, in the same unit square. Bits: three list lines with a dot before each.
+function inLines(u, v, scale) {
+  const x = (u - 0.5) / scale + 0.5
+  const y = (v - 0.5) / scale + 0.5
+  return [0.3, 0.5, 0.7].some(row => {
+    const dot = Math.hypot(x - 0.25, y - row) <= 0.05
+    const dy = Math.abs(y - row)
+    const bar = dy <= 0.045 && ((x >= 0.38 && x <= 0.76) || Math.hypot(x - 0.38, dy) <= 0.045 || Math.hypot(x - 0.76, dy) <= 0.045)
+    return dot || bar
+  })
+}
+
+// Opportunities: a five-pointed star.
+const STAR = Array.from({ length: 10 }, (_, index) => {
+  const radius = index % 2 ? 0.14 : 0.33
+  const angle = -Math.PI / 2 + (index * Math.PI) / 5
+  return [0.5 + radius * Math.cos(angle), 0.53 + radius * Math.sin(angle)]
+})
+function inStar(u, v, scale) {
+  const x = (u - 0.5) / scale + 0.5
+  const y = (v - 0.5) / scale + 0.5
+  let inside = false
+  for (let i = 0, j = STAR.length - 1; i < STAR.length; j = i, i += 1) {
+    const [xi, yi] = STAR[i], [xj, yj] = STAR[j]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+function icon(size, scale, glyph = inGlyph) {
   const samples = 3
   return png(size, (px, py) => {
     let hits = 0
     for (let sy = 0; sy < samples; sy += 1) for (let sx = 0; sx < samples; sx += 1) {
-      if (inGlyph((px + (sx + 0.5) / samples) / size, (py + (sy + 0.5) / samples) / size, scale)) hits += 1
+      if (glyph((px + (sx + 0.5) / samples) / size, (py + (sy + 0.5) / samples) / size, scale)) hits += 1
     }
     const mix = hits / (samples * samples)
     const u = (px + 0.5) / size, v = (py + 0.5) / size
@@ -89,4 +119,8 @@ mkdirSync(OUT_DIR, { recursive: true })
 writeFileSync(`${OUT_DIR}icon-192.png`, icon(192, 1.0))
 writeFileSync(`${OUT_DIR}icon-512.png`, icon(512, 1.0))
 writeFileSync(`${OUT_DIR}icon-maskable-512.png`, icon(512, 0.72))
-console.log('Wrote icon-192.png, icon-512.png, icon-maskable-512.png to', OUT_DIR)
+// Shortcuts (long-press the home-screen icon): glyphs inside the safe zone, so a launcher's mask can't clip them.
+writeFileSync(`${OUT_DIR}shortcut-log-192.png`, icon(192, 0.72))
+writeFileSync(`${OUT_DIR}shortcut-bits-192.png`, icon(192, 0.8, inLines))
+writeFileSync(`${OUT_DIR}shortcut-opportunities-192.png`, icon(192, 0.8, inStar))
+console.log('Wrote icon-192.png, icon-512.png, icon-maskable-512.png and the shortcut icons to', OUT_DIR)

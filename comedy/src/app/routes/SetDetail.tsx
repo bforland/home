@@ -1,54 +1,65 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import type { SetRow } from '../lib/database'
 import { KindBadge } from '../components/KindBadge'
 import { BitsEditor } from '../components/BitsEditor'
+import { LoadingBar } from '../components/LoadingBar'
 import { deleteSet, fetchSet, getRecordingUrl } from '../lib/setsApi'
 import { splitScheduler } from '../lib/autoSplit'
 import { SplitStatus } from '../components/SplitStatus'
 import { SegmentReview } from '../components/SegmentReview'
 import { Transcription } from '../components/Transcription'
 import { useClipPlayer } from '../lib/useClipPlayer'
+import { markStale, useCached } from '../lib/useCached'
+
+// Signed recording links last an hour; reuse one for most of that.
+const recordingUrls = new Map<string, { url: string; at: number }>()
+async function recordingUrlFor(path: string) {
+  const known = recordingUrls.get(path)
+  if (known && Date.now() - known.at < 45 * 60000) return known.url
+  const url = await getRecordingUrl(path)
+  recordingUrls.set(path, { url, at: Date.now() })
+  return url
+}
 
 export function SetDetail() {
   const { setId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const [setRow, setSetRow] = useState<SetRow | null>(null)
-  const [recordingUrl, setRecordingUrl] = useState('')
+  const { data: setRow, error: loadError, refresh } = useCached(setId ? `set:${setId}` : null, () => fetchSet(setId!))
+  const [recording, setRecording] = useState<{ path: string; url: string } | null>(null)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [outlineVersion, setOutlineVersion] = useState(0)
   const reloadOutline = useCallback(() => setOutlineVersion(version => version + 1), [])
-  const [reloadKey, setReloadKey] = useState(0)
-  const reloadSet = useCallback(() => setReloadKey(key => key + 1), [])
+  const reloadSet = useCallback(() => { void refresh() }, [refresh])
   const clips = useClipPlayer()
+  const hasTranscript = Boolean(setRow?.transcript?.trim())
+  const splitError = setRow?.bits_split_error
+  // Catch up on a split that never ran (the server skips unchanged sets). A failed split waits
+  // for the next outline change or a Retry, so a persistent failure doesn't spend on every visit.
   useEffect(() => {
+    if (setRow && hasTranscript && !splitError) splitScheduler.schedule(setRow.id, 0)
+    // Once per set and transcript, not on every refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setRow?.id, setRow?.transcribed_at, hasTranscript])
+  const audioPath = setRow?.audio_path ?? null
+  useEffect(() => {
+    if (!audioPath) return
     let active = true
-    if (!reloadKey) { setSetRow(null); setRecordingUrl('') }
-    setError('')
-    if (setId) void fetchSet(setId).then(async result => {
-      if (!active) return
-      setSetRow(result)
-      // Catch up on a split that never ran (the server skips unchanged sets). A failed split waits
-      // for the next outline change or a Retry, so a persistent failure doesn't spend on every visit.
-      if (result.transcript?.trim() && !result.bits_split_error) splitScheduler.schedule(result.id, 0)
-      if (result.audio_path) {
-        const signedUrl = await getRecordingUrl(result.audio_path)
-        if (active) setRecordingUrl(signedUrl)
-      }
-    }).catch((loadError: unknown) => { if (active) setError(String(loadError)) })
+    void recordingUrlFor(audioPath).then(url => { if (active) setRecording({ path: audioPath, url }) })
+      .catch((urlError: unknown) => { if (active) setError(String(urlError)) })
     return () => { active = false }
-  }, [setId, reloadKey])
+  }, [audioPath])
+  const recordingUrl = recording && recording.path === audioPath ? recording.url : ''
 
   async function removeSet() {
     if (!setId || !window.confirm('Delete this set and its uploaded audio? This cannot be undone.')) return
     setDeleting(true)
-    try { await deleteSet(setId); navigate('/') }
+    try { await deleteSet(setId); markStale('sets'); navigate('/') }
     catch (deleteError) { setError(String(deleteError)); setDeleting(false) }
   }
 
-  if (!setRow) return <p role={error ? 'alert' : 'status'}>{error || 'Loading…'}</p>
+  if (!setRow) return loadError ? <p role="alert">{loadError}</p> : <LoadingBar label="Loading the set" />
   return <article className="set-detail"><div className="set-detail-main"><h1>{setRow.listing?.title ?? setRow.venue?.name ?? 'Set'}</h1><time dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
     <BitsEditor key={outlineVersion} setId={setRow.id} autoSplit={Boolean(setRow.transcript?.trim())} />
     {setRow.transcript?.trim() && <SplitStatus setId={setRow.id} initialError={setRow.bits_split_error ?? null} onOutlineChanged={reloadOutline} />}
@@ -60,7 +71,7 @@ export function SetDetail() {
     </dl>
     {setRow.listing?.source_url && <p><a href={setRow.listing.source_url} target="_blank" rel="noopener noreferrer">View on DenverStandup</a></p>}
     <div className="actions"><Link to={`/sets/${setRow.id}/edit`}>Edit</Link><button disabled={deleting} onClick={() => void removeSet()}>{deleting ? 'Deleting…' : 'Delete'}</button></div>
-    {error && <p role="alert">{error}</p>}
+    {(error || loadError) && <p role="alert">{error || loadError}</p>}
     </div>
     <aside className="set-detail-side">
     {setRow.recorder_share_url && <p><a href={setRow.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Google Recorder</a></p>}

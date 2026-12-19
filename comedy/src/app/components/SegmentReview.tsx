@@ -5,6 +5,8 @@ import { createBit, fetchBits, fetchSetBits } from '../lib/bitsApi'
 import { confirmVersion, fetchSegmentBreaks, fetchVersionsForSet, saveSegmentBreaks, saveSetSegments, type SetVersion } from '../lib/bitVersionsApi'
 import { splitScheduler } from '../lib/autoSplit'
 import { BitPicker } from './BitPicker'
+import { LoadingBar } from './LoadingBar'
+import { markStale } from '../lib/useCached'
 import { formatClock, rangeTime, sectionsIn, type WordTiming } from '../lib/timing'
 import {
   breaksOf, colourSlots, mergeWithNext, nudge, planSave, reassign, segmentsFromVersions, sentencesOf, splitAt, type Segment,
@@ -71,6 +73,7 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
         if (breaksChanged) await saveSegmentBreaks(setId, breaks)
         const fresh = await fetchVersionsForSet(setId)
         setVersions(fresh)
+        markStale('bits')
         if (plan.add.length || plan.remove.length) {
           setOutlineIds(current => new Set([...[...current].filter(id => !plan.remove.includes(id)), ...plan.add]))
           onOutlineChanged()
@@ -113,7 +116,7 @@ export function SegmentReview({ setId, transcript, highlightBitId, onOutlineChan
     </div>
     <p className="segment-help">Each stretch is labelled with its bit; tap one to read it. Change a label, move a boundary with ↑ ↓, or split and merge stretches.</p>
     {error && <p role="alert">{error}</p>}
-    {!loaded && <p role="status">Loading…</p>}
+    {!loaded && <LoadingBar label="Loading the transcript" />}
     {segments.map((segment, index) => {
       const slot = segment.bitId ? slots.get(segment.bitId) ?? 0 : null
       const isHighlight = Boolean(highlightBitId && segment.bitId === highlightBitId && !highlightAssigned)

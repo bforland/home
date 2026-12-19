@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { describeSchedule, formatTime, WEEKDAY_NAMES } from '../../../../supabase/functions/_shared/micSchedule'
 import type { MicSeriesRow, MicWatchVenueRow } from '../lib/database'
-import { describeLoadError } from '../lib/loadError'
+import { LoadingBar } from '../components/LoadingBar'
+import { useCached } from '../lib/useCached'
 import { draftFromMic, emptyMicDraft, sortMics, validateMicDraft, type MicDraft } from '../lib/mics'
 import {
   addWatchVenue, deleteMic, deleteWatchVenue, fetchMics, fetchNextMicDates, fetchWatchVenues, saveMic, setMicActive,
@@ -105,11 +106,9 @@ function PlaceForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => v
   </form>
 }
 
-function WatchList({ version }: { version: number }) {
-  const [venues, setVenues] = useState<MicWatchVenueRow[]>([])
-  const [error, setError] = useState('')
-  const reload = () => fetchWatchVenues().then(setVenues).catch((loadError: unknown) => setError(describeLoadError(loadError)))
-  useEffect(() => { void reload() }, [version])
+function WatchList({ venues, loadError, reload }: { venues: MicWatchVenueRow[]; loadError: string; reload: () => Promise<void> }) {
+  const [actionError, setError] = useState('')
+  const error = actionError || loadError
   return <section className="watch-list"><h2>Places the scout checks every run</h2>
     <p>Venues and producers that put on mics. The scout opens each page first on every run and adds new mics and dates it finds.</p>
     {venues.length === 0 && <p>None yet.</p>}
@@ -126,21 +125,16 @@ export function Mics() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const fromLog = params.has('add')
-  const [mics, setMics] = useState<MicSeriesRow[]>([])
-  const [next, setNext] = useState(new Map<string, string>())
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const { data, error, loading, refresh } = useCached('mics', async () => {
+    const [rows, dates] = await Promise.all([fetchMics(), fetchNextMicDates(new Date())])
+    return { rows, next: dates }
+  })
+  const mics = data?.rows ?? []
+  const next = data?.next ?? new Map<string, string>()
   // 'new' and 'place' are the two add forms at the top; a mic id is that mic's inline edit form.
   const [editing, setEditing] = useState<string | null>(params.get('add') ? 'new' : null)
-  const [watchVersion, setWatchVersion] = useState(0)
-  async function reload() {
-    try {
-      const [rows, dates] = await Promise.all([fetchMics(), fetchNextMicDates(new Date())])
-      setMics(rows); setNext(dates); setError('')
-    } catch (loadError) { setError(describeLoadError(loadError)) }
-    finally { setLoading(false) }
-  }
-  useEffect(() => { void reload() }, [])
+  const watch = useCached('mics:watch', fetchWatchVenues)
+  const reload = refresh
   const close = () => { setEditing(null); if (params.has('add')) setParams({}, { replace: true }) }
   // Added from the Log picker: go straight back so the new mic is there to pick.
   const done = () => { if (fromLog && editing === 'new') { navigate('/log'); return } close(); void reload() }
@@ -148,14 +142,14 @@ export function Mics() {
     <p>Open mics denverstandup.com doesn't list, added by you or the scout. Each one shows up in the Log picker on its dates.</p>
     <div className="mic-list">
       {editing === 'new' ? <MicForm onDone={done} onCancel={close} />
-        : editing === 'place' ? <PlaceForm onDone={() => { setEditing(null); setWatchVersion(version => version + 1) }} onCancel={close} />
+        : editing === 'place' ? <PlaceForm onDone={() => { setEditing(null); void watch.refresh() }} onCancel={close} />
         : <div className="actions mic-actions"><button className="primary" onClick={() => setEditing('new')}>Add a mic</button><button onClick={() => setEditing('place')}>Add place</button></div>}
-      {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
-      {!loading && !error && mics.length === 0 && <p>No mics yet.</p>}
+      {loading && <LoadingBar label="Loading your mics" />}{error && <p role="alert">{error}</p>}
+      {data && mics.length === 0 && <p>No mics yet.</p>}
       {sortMics(mics, next, mic => mic.id).map(mic => editing === mic.id
         ? <MicForm key={mic.id} mic={mic} onDone={done} onCancel={close} />
         : <MicCard key={mic.id} mic={mic} next={next.get(mic.id)} onEdit={() => setEditing(mic.id)} onChanged={() => void reload()} />)}
     </div>
-    <WatchList version={watchVersion} />
+    <WatchList venues={watch.data ?? []} loadError={watch.error} reload={watch.refresh} />
   </section>
 }

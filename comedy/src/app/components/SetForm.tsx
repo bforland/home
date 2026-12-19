@@ -7,6 +7,8 @@ import { isLikelyRecorderInput } from '../lib/recorderLink'
 import { createSet, fetchVenues, findOrCreateVenueByName, updateSet, uploadRecording } from '../lib/setsApi'
 import { saveTimedTranscript, startTranscriptionQuietly } from '../lib/transcribeApi'
 import { formatDuration, readTranscriptFile, type TimedTranscript } from '../lib/captions'
+import { celebrate } from '../lib/celebrate'
+import { forget, markStale } from '../lib/useCached'
 
 interface SetFormProps {
   initialDraft: SetDraft
@@ -76,6 +78,9 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
         if (!draft.transcript.trim()) await startTranscriptionQuietly(savedSetId.current)
       }
       await onSaved?.()
+      markStale('sets')
+      forget(`set:${savedSetId.current}`)
+      if (!setId) celebrate()
       navigate(`/sets/${savedSetId.current}`)
     } catch (submissionError) {
       setSaveError(submissionError instanceof Error ? submissionError.message : String(submissionError))

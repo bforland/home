@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { SignIn } from '../routes/SignIn'
+import { LoadingBar } from './LoadingBar'
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -36,7 +37,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [])
 
   if (!supabase) return <main className="page-column panel"><h1>Supabase isn't configured yet</h1><p>Add your project URL and public anon key to <code>comedy/.env.local</code>. Follow <code>supabase/README.md</code> for setup, then restart the dev server.</p></main>
-  if (loading) return <main className="page-column">Loading…</main>
+  if (loading) return <main className="page-column"><LoadingBar /></main>
   if (!session) return <>{error && <p role="alert">{error}</p>}<SignIn /></>
   return children
 }

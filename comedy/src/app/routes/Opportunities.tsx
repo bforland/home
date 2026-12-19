@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import type { OpportunityRow, OpportunityType, ScoutRunRow, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
+import { LoadingBar } from '../components/LoadingBar'
+import type { OpportunityRow, OpportunityType, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
 import {
   categoryChip, contactLink, deadlineCountdown, dismissReasons, inTab, isOngoing, localToday, opportunityCategories, opportunityDate, opportunitySorts, placeLabel,
   opportunityTabs, sortOpportunities, sortValue, type OpportunitySort, type OpportunityTab,
 } from '../lib/opportunities'
-import { describeLoadError } from '../lib/loadError'
+import { useCached } from '../lib/useCached'
 import {
   fetchLatestScoutRun, fetchOpportunities, fetchProfile, fetchTapes, markApplied, recordResult, setOpportunityStatus,
 } from '../lib/opportunitiesApi'
@@ -140,24 +141,25 @@ function OpportunityCard({ opportunity, tapes, today, sort, onChanged }: { oppor
   </details>
 }
 
+async function loadOpportunities() {
+  const [opportunities, tapes, run, profile] = await Promise.all([fetchOpportunities(), fetchTapes(), fetchLatestScoutRun(), fetchProfile()])
+  return { opportunities, tapes, run, profileMissing: profile === null }
+}
+
+// Which status tab was open, kept for the session so coming back lands on the same one.
+let lastTab: OpportunityTab = 'new'
+
 export function Opportunities() {
-  const [opportunities, setOpportunities] = useState<OpportunityRow[]>([])
-  const [tapes, setTapes] = useState<TapeRow[]>([])
-  const [run, setRun] = useState<ScoutRunRow | null>(null)
-  const [profileMissing, setProfileMissing] = useState(false)
-  const [tab, setTab] = useState<OpportunityTab>('new')
+  const { data, error, loading, refresh } = useCached('opportunities', loadOpportunities)
+  const opportunities = data?.opportunities ?? []
+  const tapes = data?.tapes ?? []
+  const run = data?.run ?? null
+  const profileMissing = data?.profileMissing ?? false
+  const [tab, setTabState] = useState<OpportunityTab>(lastTab)
+  const setTab = (next: OpportunityTab) => { lastTab = next; setTabState(next) }
   const [category, setCategory] = useState<OpportunityType | 'all'>('all')
   const [sort, setSort] = useState<OpportunitySort>(savedSort)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  async function load() {
-    try {
-      const [rows, tapeRows, latestRun, profile] = await Promise.all([fetchOpportunities(), fetchTapes(), fetchLatestScoutRun(), fetchProfile()])
-      setOpportunities(rows); setTapes(tapeRows); setRun(latestRun); setProfileMissing(profile === null); setError('')
-    } catch (loadError) { setError(describeLoadError(loadError)) } finally { setLoading(false) }
-  }
-  useEffect(() => { void load() }, [])
+  const load = refresh
 
   const today = localToday()
   const inCategory = opportunities.filter(row => category === 'all' || row.type === category)
@@ -183,8 +185,8 @@ export function Opportunities() {
     <label className="category-filter">Sort by<select value={sort} onChange={event => chooseSort(event.target.value as OpportunitySort)}>
       {opportunitySorts.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
     </select></label></div>
-    {loading && <p role="status">Loading…</p>}{error && <p role="alert">{error}</p>}
-    {!loading && !error && visible.length === 0 && <p>Nothing here.</p>}
+    {loading && <LoadingBar label="Loading opportunities" />}{error && <p role="alert">{error}</p>}
+    {data && visible.length === 0 && <p>Nothing here.</p>}
     {visible.length > 0 && <div className="opportunity-grid">{visible.map(row => <OpportunityCard key={row.id} opportunity={row} tapes={tapes} today={today} sort={sort} onChanged={() => void load()} />)}</div>}
   </section>
 }
