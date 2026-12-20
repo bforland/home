@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ActivityHeatmap } from '../components/ActivityHeatmap'
 import { Icon } from '../components/Icon'
@@ -13,6 +13,7 @@ import { describeLoadError } from '../lib/loadError'
 import { fetchSetsPage } from '../lib/setsApi'
 import { readCache, useCached } from '../lib/useCached'
 import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
+import { useShrinkOnScroll } from '../lib/useShrinkOnScroll'
 
 const PAGE = 20
 interface FeedData { sets: SetRow[]; hasMore: boolean }
@@ -61,28 +62,6 @@ async function loadFeed(): Promise<FeedData> {
   const pageSize = Math.max(PAGE, readCache<FeedData>('sets:feed')?.sets.length ?? 0)
   const sets = await fetchSetsPage({ pageSize })
   return { sets, hasMore: sets.length === pageSize }
-}
-
-// The Log set button shrinks to its icon while the list scrolls down and grows back on the way up.
-function useShrinkOnScroll() {
-  const [shrunk, setShrunk] = useState(false)
-  useEffect(() => {
-    let last = window.scrollY
-    let frame = 0
-    const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        const y = window.scrollY
-        if (Math.abs(y - last) < 8) return
-        setShrunk(y > last && y > 56)
-        last = y
-      })
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame) }
-  }, [])
-  return shrunk
 }
 
 export function Feed() {

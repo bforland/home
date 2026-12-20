@@ -10,6 +10,8 @@ import { fetchVersionsForBit } from '../lib/bitVersionsApi'
 import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { BitVersionPane } from '../components/BitVersionPane'
 import { NewVersionForm } from '../components/NewVersionForm'
+import { PromptDialog } from '../components/PromptDialog'
+import { useShrinkOnScroll } from '../lib/useShrinkOnScroll'
 import { Icon } from '../components/Icon'
 import { TopAppBar } from '../components/TopAppBar'
 import { TransitionLink } from '../components/TransitionLink'
@@ -121,30 +123,28 @@ function BitsPane({ tree, bits, times, query, setQuery, selectedId, onAdded, loa
   tree: BitTreeNode[]; bits: BitRow[]; times: VersionTime[]; query: string; setQuery: (query: string) => void; selectedId: string | undefined
   onAdded: (bitId: string | null) => Promise<void>; loading: boolean; error: string
 }) {
-  const [newTitle, setNewTitle] = useState('')
+  const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
-  async function add(event: FormEvent) {
-    event.preventDefault()
-    const title = cleanTitle(newTitle)
-    if (!title) return
-    try { await createBit(title); setNewTitle(''); setAddError(''); await onAdded(title) }
-    catch (createError) { setAddError(createError instanceof Error ? createError.message : String(createError)) }
+  const shrunk = useShrinkOnScroll()
+  // The dialog shows a failed create; once the bit exists the dialog closes and the bit opens.
+  async function add(title: string) {
+    const cleaned = cleanTitle(title)
+    if (!cleaned) throw new Error('Give the bit a name.')
+    await createBit(cleaned)
+    setAdding(false)
+    setAddError('')
+    await onAdded(cleaned).catch((openError: unknown) => setAddError(openError instanceof Error ? openError.message : String(openError)))
   }
   const drill = useDrillKind()
   return <section className="pane bits-pane" aria-label="Bits">
     <div className="pane-head">
       <label className="visually-hidden" htmlFor="bit-search">Search bits</label>
       <input id="bit-search" type="search" value={query} placeholder="Search bits" onChange={event => setQuery(event.target.value)} />
-      <form className="bit-add-form" onSubmit={add} noValidate>
-        <label className="visually-hidden" htmlFor="bit-new">New bit</label>
-        <input id="bit-new" value={newTitle} maxLength={200} placeholder="+ New bit" enterKeyHint="done" onChange={event => setNewTitle(event.target.value)} />
-        {cleanTitle(newTitle) && <button type="submit">Add</button>}
-      </form>
       {addError && <p role="alert">{addError}</p>}
     </div>
     <div className="pane-body">
       {loading && <LoadingBar label="Loading bits" />}{error && <p role="alert">{error}</p>}
-      {!loading && !error && bits.length === 0 && <p className="pane-empty">No bits yet. Open a set and add the bits you ran, or add one above.</p>}
+      {!loading && !error && bits.length === 0 && <p className="pane-empty">No bits yet. Open a set and add the bits you ran, or tap New bit.</p>}
       {!loading && bits.length > 0 && tree.length === 0 && <p className="pane-empty">No bits match "{query}".</p>}
       <ul className="ws-list">{tree.map(node => <li key={node.id}>
         <TransitionLink kind={drill} className={`ws-item${node.id === selectedId ? ' selected' : ''}`} to={`/bits/${node.id}`} aria-current={node.id === selectedId ? 'page' : undefined}>
@@ -155,6 +155,10 @@ function BitsPane({ tree, bits, times, query, setQuery, selectedId, onAdded, loa
         </ul>}
       </li>)}</ul>
     </div>
+    <button type="button" className="fab" data-shrunk={shrunk ? 'true' : undefined} onClick={() => setAdding(true)}>
+      <Icon name="add" /><span className="fab-label">New bit</span>
+    </button>
+    <PromptDialog open={adding} title="New bit" label="Name" confirmLabel="Add" busyLabel="Adding…" maxLength={200} onSubmit={add} onCancel={() => setAdding(false)} />
   </section>
 }
 
