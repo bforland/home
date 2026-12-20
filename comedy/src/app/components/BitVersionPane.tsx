@@ -5,6 +5,9 @@ import {
 } from '../lib/bitVersions'
 import { confirmVersion, deleteVersion, moveVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
 import { BitPicker } from './BitPicker'
+import { ConfirmDialog } from './ConfirmDialog'
+import { haptic } from '../lib/haptics'
+import { showSnackbar } from '../lib/snackbar'
 import type { PickerBit } from '../lib/bitPicker'
 import { getRecordingUrl } from '../lib/setsApi'
 import { formatClock, spansTime } from '../lib/timing'
@@ -139,22 +142,24 @@ export function BitVersionPane({ bitId, version, versions, starredId, otherBits,
         <audio ref={clips.audioRef} preload="none" />
       </div>}
       <div className="version-links">
-        <button type="button" className="link-button" aria-pressed={starred} onClick={() => void run(() => setStarredVersion(bitId, starred ? null : version.id))}>
+        <button type="button" className="link-button" aria-pressed={starred} onClick={() => { haptic(); void run(() => setStarredVersion(bitId, starred ? null : version.id)) }}>
           <Icon name="star" filled={starred} size={20} />{starred ? 'Starred' : 'Star'}</button>
         {version.set && <Link to={`/sets/${version.set.id}${version.spans ? `?bit=${bitId}` : ''}`}>{version.spans ? 'Show in recording' : 'Open set'}</Link>}
         {version.set?.recorder_share_url && <a href={version.set.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Recorder</a>}
         {!editing && <button type="button" className="link-button" onClick={() => setEditing(true)}>Edit</button>}
         <button type="button" className="link-button" aria-expanded={moving} onClick={() => setMoving(!moving)}>Move</button>
-        {confirmDelete
-          ? <><button type="button" className="link-button danger" onClick={() => void run(async () => { await deleteVersion(version.id); navigate(`/bits/${bitId}`, { replace: true }) })}>Delete for good</button>
-            <button type="button" className="link-button" onClick={() => setConfirmDelete(false)}>Keep it</button></>
-          : <button type="button" className="link-button destructive" onClick={() => setConfirmDelete(true)}>Delete</button>}
+        <button type="button" className="link-button destructive" onClick={() => setConfirmDelete(true)}>Delete</button>
       </div>
-      {confirmDelete && <p role="note" className="version-note">{version.set && version.source === 'claude'
-        ? 'The automatic split may bring this version back the next time this set\'s outline changes.'
-        : 'This version will be gone for good.'}</p>}
+      <ConfirmDialog open={confirmDelete} title="Delete this version?" confirmLabel="Delete" destructive onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { setConfirmDelete(false); void run(async () => { await deleteVersion(version.id); showSnackbar('Version deleted'); navigate(`/bits/${bitId}`, { replace: true }) }) }}>
+        <p>{version.set && version.source === 'claude'
+          ? 'The automatic split may bring it back the next time this set\'s outline changes.'
+          : 'It will be gone for good.'}</p>
+      </ConfirmDialog>
       {moving && <MoveVersion version={version} otherBits={otherBits} onMoved={async (newBitId, newVersionId) => {
         await onChanged()
+        const destination = otherBits.find(bit => bit.id === newBitId)?.title
+        showSnackbar(destination ? `Moved to “${destination}”` : 'Version moved')
         navigate(`/bits/${newBitId}/${newVersionId}`, { replace: true })
       }} />}
       {version.needs_review && <div className="version-check" role="note">

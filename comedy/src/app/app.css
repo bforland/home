@@ -723,20 +723,6 @@ button,
   font-size: 1.05rem;
 }
 
-.sticky-save {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  padding-block: var(--space-3);
-  background: linear-gradient(to top, var(--color-background) 70%, transparent);
-}
-
-.sticky-save button {
-  width: 100%;
-  min-height: 52px;
-  font-weight: 700;
-}
-
 /* Navigation bar (Material 3): three destinations, 64dp tall. The current one gets a pill in
    secondary-container that springs open behind its filled icon. */
 .tracker {
@@ -820,10 +806,6 @@ button,
   font-size: 0.6875rem;
   line-height: 1rem;
   text-align: center;
-}
-
-.sticky-save {
-  bottom: calc(64px + env(safe-area-inset-bottom));
 }
 
 .scout-run {
@@ -1418,10 +1400,6 @@ button,
 
   .heatmap-scroll svg {
     max-width: 720px;
-  }
-
-  .sticky-save {
-    bottom: 0;
   }
 
   /* Forms and reading pages stay a comfortable line length. */
@@ -2299,33 +2277,6 @@ p.transcribe-status {
   font-weight: 400;
 }
 
-.bit-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px;
-  background: rgb(0 0 0 / 0.55);
-}
-
-.bit-sheet {
-  display: flex;
-  flex-direction: column;
-  width: min(100%, 440px);
-  max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
-}
-
-@media (min-width: 1024px) {
-  .bit-sheet-backdrop { padding-top: 12vh; }
-  .bit-sheet { max-height: 70vh; }
-}
-
 .bit-sheet-head {
   display: flex;
   align-items: baseline;
@@ -2811,8 +2762,8 @@ details[open]::details-content {
   line-height: 1.25rem;
   text-decoration: none;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
-  transition: padding 359ms var(--md-spring-fast), gap 359ms var(--md-spring-fast), box-shadow 150ms var(--md-ease-standard);
-  view-transition-name: fab;
+  transform: translateY(calc(-1 * var(--snackbar-space, 0px)));
+  transition: padding 359ms var(--md-spring-fast), gap 359ms var(--md-spring-fast), box-shadow 150ms var(--md-ease-standard), transform 359ms var(--md-spring-fast);
 }
 
 .fab-label {
@@ -2947,5 +2898,375 @@ html[data-nav="back"]::view-transition-new(root) {
   .top-app-bar,
   .top-app-bar-title {
     transition: none;
+  }
+}
+
+/* Full-screen dialogs (Log a set, Edit set) have no nav bar under them on a phone. */
+.tracker[data-full-screen] {
+  padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+
+/* Text buttons (Material 3): a 40dp pill of primary-coloured text, for dialog actions, the Save in
+   a full-screen dialog's bar, and the snackbar's action. */
+:is(button, a).text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+
+:is(button, a).text-button.destructive {
+  color: var(--md-sys-color-error);
+}
+
+:is(button, a).text-button:disabled {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.top-app-bar-actions .text-button {
+  margin-inline: 4px 8px;
+}
+
+/* Nothing behind a modal dialog or sheet scrolls. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Basic dialog (components/ConfirmDialog.tsx): 28dp corners on surface-container-high, a scrim, and
+   it scales in on the fast spring. Leaving, it fades while the browser keeps it in the top layer. */
+.m3-dialog {
+  width: min(400px, 100vw - 48px);
+  min-width: min(280px, 100vw - 48px);
+  padding: 24px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 150ms linear, transform 150ms var(--md-ease-emphasized-accelerate), overlay 150ms allow-discrete, display 150ms allow-discrete;
+}
+
+.m3-dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 100ms linear, transform 359ms var(--md-spring-fast), overlay 359ms allow-discrete, display 359ms allow-discrete;
+}
+
+@starting-style {
+  .m3-dialog[open] {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.m3-dialog::backdrop,
+.bit-sheet::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition: background-color 150ms linear, overlay 300ms allow-discrete, display 300ms allow-discrete;
+}
+
+.m3-dialog[open]::backdrop,
+.bit-sheet[open]::backdrop {
+  background: rgb(0 0 0 / 0.32);
+}
+
+@starting-style {
+  .m3-dialog[open]::backdrop,
+  .bit-sheet[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+.m3-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 2rem;
+}
+
+.m3-dialog-body {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.m3-dialog-body p {
+  margin: 0;
+}
+
+.m3-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 24px -12px 0 0;
+}
+
+/* Modal bottom sheet (the bit picker): rises from the bottom on the default spring, a drag handle
+   on top, 28dp top corners on surface-container-low. Tall enough that its search and first results
+   stay above a phone keyboard. */
+.bit-sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 640px;
+  height: min(calc(100dvh - 72px), 720px);
+  max-height: none;
+  margin: 0 auto;
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  transform: translateY(100%);
+  transition: transform 250ms var(--md-ease-emphasized-accelerate), overlay 250ms allow-discrete, display 250ms allow-discrete;
+}
+
+.bit-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  transform: none;
+  transition: transform 435ms var(--md-spring-default), overlay 435ms allow-discrete, display 435ms allow-discrete;
+}
+
+.bit-sheet.dragging {
+  transition: none;
+}
+
+@starting-style {
+  .bit-sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+.bit-sheet-grab {
+  flex: none;
+  touch-action: none;
+}
+
+.sheet-handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 16px auto 4px;
+  border-radius: 2px;
+  background: var(--md-sys-color-on-surface-variant);
+  opacity: 0.4;
+}
+
+.bit-sheet-head {
+  align-items: center;
+  padding: 0 12px 0 24px;
+}
+
+.bit-sheet-head h2 {
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.75rem;
+}
+
+.bit-sheet-head h2:focus {
+  outline: 0;
+}
+
+.bit-sheet-search {
+  margin: 8px 16px;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.bit-sheet-body {
+  flex: 1;
+  padding: 0 12px 16px;
+}
+
+@media (min-width: 1024px) {
+  .bit-sheet {
+    height: min(calc(100dvh - 120px), 640px);
+  }
+}
+
+/* Snackbar (components/Snackbar.tsx): inverse-surface, 4dp corners, above the nav bar. */
+.snackbar-region {
+  position: fixed;
+  inset: auto 16px calc(64px + 12px + env(safe-area-inset-bottom));
+  z-index: 11;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  view-transition-name: snackbar;
+}
+
+.tracker[data-full-screen] .snackbar-region {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.snackbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 600px;
+  min-height: 48px;
+  padding: 4px 8px 4px 16px;
+  border-radius: 4px;
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  pointer-events: auto;
+  animation: snackbar-in 300ms var(--md-ease-emphasized-decelerate) both;
+}
+
+.snackbar.leaving {
+  animation: snackbar-out 150ms linear both;
+}
+
+.snackbar-text {
+  flex: 1;
+  padding-block: 10px;
+}
+
+.snackbar .snackbar-action {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--md-sys-color-inverse-primary);
+}
+
+@keyframes snackbar-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes snackbar-out { to { opacity: 0; } }
+
+@media (min-width: 1024px) {
+  .snackbar-region {
+    inset: auto auto 24px calc(220px + 40px);
+    justify-content: flex-start;
+  }
+
+  .snackbar {
+    width: auto;
+    min-width: 344px;
+  }
+}
+
+/* Container transform: the Log set button grows into the log screen, and closing the screen folds
+   it back into the button. Both ends are named "fab" only during that transition (its type is
+   nav-fab or fab-close): the button, and .fab-morph, an empty full-screen layer on the log screen
+   that takes the page colour while it's being captured. The container takes the button's colour,
+   then the page's, while the screens swap underneath. */
+.fab-morph {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+html:active-view-transition-type(nav-fab, fab-close) :is(.fab, .fab-morph) {
+  view-transition-name: fab;
+}
+
+html:active-view-transition-type(nav-fab, fab-close) .fab-morph {
+  background: var(--color-background);
+}
+
+html:active-view-transition-type(nav-fab, fab-close)::view-transition-group(fab) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html:active-view-transition-type(nav-fab, fab-close)::view-transition-image-pair(fab) {
+  overflow: hidden;
+}
+
+html:active-view-transition-type(nav-fab)::view-transition-image-pair(fab) {
+  animation: fab-corners-open 450ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+html:active-view-transition-type(fab-close)::view-transition-image-pair(fab) {
+  animation: fab-corners-close 450ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+html:active-view-transition-type(nav-fab, fab-close)::view-transition-old(fab),
+html:active-view-transition-type(nav-fab, fab-close)::view-transition-new(fab) {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  mix-blend-mode: normal;
+}
+
+html:active-view-transition-type(nav-fab)::view-transition-old(fab) {
+  animation: 120ms linear both vt-fade-out;
+}
+
+html:active-view-transition-type(nav-fab)::view-transition-new(fab) {
+  animation: 450ms linear both fab-surface-open;
+}
+
+html:active-view-transition-type(fab-close)::view-transition-old(fab) {
+  animation: 450ms linear both fab-surface-close;
+}
+
+html:active-view-transition-type(fab-close)::view-transition-new(fab) {
+  animation: 150ms 300ms linear both vt-fade-in;
+}
+
+::view-transition-old(.fab-open),
+::view-transition-old(.fab-close),
+html[data-nav="fab-close"]::view-transition-old(root) {
+  animation: 120ms linear both vt-fade-out;
+}
+
+::view-transition-new(.fab-open),
+::view-transition-new(.fab-close),
+html[data-nav="fab-close"]::view-transition-new(root) {
+  animation: 200ms 200ms linear both vt-fade-in;
+}
+
+/* The nav bar slides away under a full-screen dialog and back when it closes. */
+::view-transition-old(nav-bar):only-child {
+  display: block;
+  animation: 200ms var(--md-ease-emphasized-accelerate) both vt-slide-down;
+}
+
+::view-transition-new(nav-bar):only-child {
+  animation: 350ms 100ms var(--md-ease-emphasized-decelerate) both vt-slide-up;
+}
+
+@keyframes fab-corners-open { from { border-radius: 16px; } to { border-radius: 0; } }
+@keyframes fab-corners-close { from { border-radius: 0; } to { border-radius: 16px; } }
+@keyframes fab-surface-open { 0% { opacity: 0; } 25% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fab-surface-close { 0% { opacity: 0; } 25% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-slide-down { to { transform: translateY(100%); } }
+@keyframes vt-slide-up { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m3-dialog,
+  .m3-dialog[open],
+  .bit-sheet,
+  .bit-sheet[open],
+  .fab {
+    transition: none;
+  }
+
+  .snackbar,
+  .snackbar.leaving {
+    animation: none;
   }
 }

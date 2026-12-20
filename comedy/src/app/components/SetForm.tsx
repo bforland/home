@@ -8,8 +8,15 @@ import { createSet, fetchVenues, findOrCreateVenueByName, updateSet, uploadRecor
 import { saveTimedTranscript, startTranscriptionQuietly } from '../lib/transcribeApi'
 import { formatDuration, readTranscriptFile, type TimedTranscript } from '../lib/captions'
 import { celebrate } from '../lib/celebrate'
+import { goBack, navigateAs } from '../lib/navigation'
+import { showSnackbar } from '../lib/snackbar'
 import { forget, markStale } from '../lib/useCached'
+import { haptic } from '../lib/haptics'
 import { Icon } from './Icon'
+
+/** The form's id: its Save button sits in the screen's top app bar, outside the form. */
+export const SET_FORM_ID = 'set-form'
+export interface SetFormStatus { saving: boolean; dirty: boolean }
 
 interface SetFormProps {
   initialDraft: SetDraft
@@ -18,12 +25,14 @@ interface SetFormProps {
   onKindChange?: (kind: SetKind) => void
   initialAudioFile?: File | null
   onSaved?: () => void | Promise<void>
+  /** Saving, and whether anything changed, for the bar's Save button and the close confirmation. */
+  onStatus?: (status: SetFormStatus) => void
 }
 
 // Fields that live under "More details" in the quick-log layout.
 const HIDDEN_WHEN_QUICK = ['performedAtLocal', 'venueName', 'slotMinutes', 'crowdSize', 'recorderShareUrl']
 
-export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialAudioFile = null, onSaved }: SetFormProps) {
+export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialAudioFile = null, onSaved, onStatus }: SetFormProps) {
   const [draft, setDraft] = useState(initialDraft)
   const [venues, setVenues] = useState<VenueRow[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -39,6 +48,8 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
   const [timed, setTimed] = useState<TimedTranscript | null>(null)
   const savedSetId = useRef(setId)
   const navigate = useNavigate()
+  const dirty = audioFile !== initialAudioFile || JSON.stringify(draft) !== JSON.stringify(initialDraft)
+  useEffect(() => { onStatus?.({ saving, dirty }) }, [onStatus, saving, dirty])
   useEffect(() => {
     let active = true
     void fetchVenues().then(results => { if (active) setVenues(results) }).catch((loadError: unknown) => { if (active) setSaveError(String(loadError)) })
@@ -81,8 +92,11 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
       await onSaved?.()
       markStale('sets')
       forget(`set:${savedSetId.current}`)
-      if (!setId) celebrate()
-      navigate(`/sets/${savedSetId.current}`)
+      if (setId) { goBack(navigate, `/sets/${setId}`); return }
+      // A new set replaces the log screen, so back from it goes to Sets.
+      celebrate()
+      showSnackbar('Set logged')
+      navigateAs(navigate, `/sets/${savedSetId.current}`, 'nav-forward', { replace: true })
     } catch (submissionError) {
       setSaveError(submissionError instanceof Error ? submissionError.message : String(submissionError))
     } finally { setSaving(false) }
@@ -95,12 +109,12 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
   const numberField = (field: 'slotMinutes' | 'stageMinutes' | 'crowdSize', label: string, minimum: string, step: string) => <div key={field}><label>{label}<input type="number" inputMode="decimal" min={minimum} step={step} value={draft[field]} onChange={event => changeField(field, event.target.value)} aria-invalid={Boolean(errors[field])} /></label>{errors[field] && <p role="alert">{errors[field]}</p>}</div>
   const recorderError = isLikelyRecorderInput(draft.recorderShareUrl) ? validateSetDraft(draft).recorderShareUrl : ''
 
-  return <form onSubmit={saveSet} noValidate>
+  return <form id={SET_FORM_ID} onSubmit={saveSet} noValidate>
     <fieldset disabled={saving}><legend>Set details</legend>
       <KindPicker value={draft.kind} onChange={kind => changeField('kind', kind)} />
       {quick ? <p className="quick-summary"><strong>{draft.venueName || 'Venue'}</strong> · {new Date(draft.performedAtLocal).toLocaleString()}</p> : <>{performedAtField}{venueField}</>}
       {numberField('stageMinutes', 'Minutes on stage', '0', '0.5')}
-      <div><span id="rating-label">Rating</span><div className="rating-buttons" role="group" aria-labelledby="rating-label">{[1, 2, 3, 4, 5].map(rating => <button type="button" key={rating} aria-label={`${rating} star${rating === 1 ? '' : 's'}`} aria-pressed={draft.rating === String(rating)} onClick={() => changeField('rating', draft.rating === String(rating) ? '' : String(rating))}>{rating}<Icon name="star" filled={draft.rating === String(rating)} size={18} /></button>)}<button type="button" onClick={() => changeField('rating', '')}>Clear</button></div>{errors.rating && <p role="alert">{errors.rating}</p>}</div>
+      <div><span id="rating-label">Rating</span><div className="rating-buttons" role="group" aria-labelledby="rating-label">{[1, 2, 3, 4, 5].map(rating => <button type="button" key={rating} aria-label={`${rating} star${rating === 1 ? '' : 's'}`} aria-pressed={draft.rating === String(rating)} onClick={() => { haptic(); changeField('rating', draft.rating === String(rating) ? '' : String(rating)) }}>{rating}<Icon name="star" filled={draft.rating === String(rating)} size={18} /></button>)}<button type="button" onClick={() => changeField('rating', '')}>Clear</button></div>{errors.rating && <p role="alert">{errors.rating}</p>}</div>
       <label>Notes<textarea value={draft.notes} onChange={event => changeField('notes', event.target.value)} /></label>
       <details open={quick ? moreOpen : true} onToggle={event => { if (quick) setMoreOpen(event.currentTarget.open) }}><summary>More details</summary>
         <div className="more-details">
@@ -131,7 +145,6 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
             : 'You edited the transcript after loading captions, so their timings won\'t be saved.'}</p>}
         </div>
       </details>
-      <div className="sticky-save"><button type="submit">{saving ? 'Saving…' : 'Save set'}</button></div>
     </fieldset>
     {saveError && <p role="alert">{saveError}</p>}
   </form>

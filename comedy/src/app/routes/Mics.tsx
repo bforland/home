@@ -5,6 +5,7 @@ import type { MicSeriesRow, MicWatchVenueRow } from '../lib/database'
 import { LoadingBar } from '../components/LoadingBar'
 import { TopAppBar } from '../components/TopAppBar'
 import { useCached } from '../lib/useCached'
+import { deleteWithUndo, useHiddenRows } from '../lib/snackbar'
 import { draftFromMic, emptyMicDraft, sortMics, validateMicDraft, type MicDraft } from '../lib/mics'
 import {
   addWatchVenue, deleteMic, deleteWatchVenue, fetchMics, fetchNextMicDates, fetchWatchVenues, saveMic, setMicActive,
@@ -76,7 +77,7 @@ function MicCard({ mic, next, onEdit, onChanged }: { mic: MicSeriesRow; next: st
     <div className="actions">
       <button onClick={onEdit}>Edit</button>
       <button onClick={() => run(() => setMicActive(mic.id, !mic.active))}>{mic.active ? 'Switch off' : 'Switch on'}</button>
-      <button className="destructive" onClick={() => { if (window.confirm(`Delete "${mic.title}"? Dates you already logged stay.`)) run(() => deleteMic(mic.id)) }}>Delete</button>
+      <button className="destructive" onClick={() => deleteWithUndo({ ids: [mic.id], text: 'Mic deleted', commit: () => deleteMic(mic.id), onCommitted: onChanged })}>Delete</button>
     </div>
     {error && <p role="alert">{error}</p>}
   </div>
@@ -107,18 +108,18 @@ function PlaceForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => v
   </form>
 }
 
-function WatchList({ venues, loadError, reload }: { venues: MicWatchVenueRow[]; loadError: string; reload: () => Promise<void> }) {
-  const [actionError, setError] = useState('')
-  const error = actionError || loadError
+function WatchList({ venues: allVenues, loadError, reload }: { venues: MicWatchVenueRow[]; loadError: string; reload: () => Promise<void> }) {
+  const hidden = useHiddenRows()
+  const venues = allVenues.filter(venue => !hidden.has(venue.id))
   return <section className="watch-list"><h2>Places the scout checks every run</h2>
     <p>Venues and producers that put on mics. The scout opens each page first on every run and adds new mics and dates it finds.</p>
     {venues.length === 0 && <p>None yet.</p>}
     <ul>{venues.map(venue => <li key={venue.id}>
       {venue.url ? <a href={venue.url} target="_blank" rel="noreferrer">{venue.name}</a> : venue.name}
       {venue.notes && <> · <span>{venue.notes}</span></>}{venue.source === 'scout' && <span className="mic-source"> · added by the scout</span>}
-      {' '}<button className="link-button" onClick={() => void deleteWatchVenue(venue.id).then(reload).catch((deleteError: unknown) => setError(message(deleteError)))}>Remove</button>
+      {' '}<button className="link-button" onClick={() => deleteWithUndo({ ids: [venue.id], text: 'Place removed', commit: () => deleteWatchVenue(venue.id), onCommitted: () => void reload() })}>Remove</button>
     </li>)}</ul>
-    {error && <p role="alert">{error}</p>}
+    {loadError && <p role="alert">{loadError}</p>}
   </section>
 }
 
@@ -130,7 +131,8 @@ export function Mics() {
     const [rows, dates] = await Promise.all([fetchMics(), fetchNextMicDates(new Date())])
     return { rows, next: dates }
   })
-  const mics = data?.rows ?? []
+  const hidden = useHiddenRows()
+  const mics = (data?.rows ?? []).filter(mic => !hidden.has(mic.id))
   const next = data?.next ?? new Map<string, string>()
   // 'new' and 'place' are the two add forms at the top; a mic id is that mic's inline edit form.
   const [editing, setEditing] = useState<string | null>(params.get('add') ? 'new' : null)

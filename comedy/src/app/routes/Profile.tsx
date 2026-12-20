@@ -12,6 +12,7 @@ import {
 import { Icon } from '../components/Icon'
 import { TopAppBar } from '../components/TopAppBar'
 import { TransitionLink } from '../components/TransitionLink'
+import { deleteWithUndo, useHiddenRows } from '../lib/snackbar'
 
 function WordCount({ text, target }: { text: string; target: number }) {
   const { count, state } = bioStatus(text, target)
@@ -106,7 +107,8 @@ function TapeForm({ tape, onDone, onCancel }: { tape?: TapeRow; onDone: () => vo
 
 function Tapes() {
   const { data, error: loadError, loading, refresh } = useCached('tapes', fetchTapes)
-  const tapes = data ?? []
+  const hidden = useHiddenRows()
+  const tapes = (data ?? []).filter(tape => !hidden.has(tape.id))
   const [editingId, setEditingId] = useState<string | null>(null)
   const [actionError, setError] = useState('')
   const error = actionError || loadError
@@ -115,9 +117,8 @@ function Tapes() {
     setError('')
     setEditingId(null)
   }
-  async function remove(tape: TapeRow) {
-    if (!window.confirm(`Delete "${tape.title}"?`)) return
-    try { await deleteTape(tape.id); await reload() } catch (deleteError) { setError(String(deleteError)) }
+  function remove(tape: TapeRow) {
+    deleteWithUndo({ ids: [tape.id], text: 'Tape deleted', commit: () => deleteTape(tape.id), onCommitted: () => void refresh() })
   }
   return <section><h2>Tapes</h2>
     {loading && <LoadingBar label="Loading tapes" />}{error && <p role="alert">{error}</p>}
@@ -127,7 +128,7 @@ function Tapes() {
         <h3><a href={tape.url} target="_blank" rel="noreferrer">{tape.title}</a></h3>
         <p>{[tape.minutes && `${tape.minutes} min`, tape.is_clean ? 'clean' : 'not clean', tape.is_unedited && 'unedited', tape.recorded_on].filter(Boolean).join(' · ')}</p>
         {tape.notes && <p className="preserve-text">{tape.notes}</p>}
-        <div className="actions"><button onClick={() => setEditingId(tape.id)}>Edit</button><button className="destructive" onClick={() => void remove(tape)}>Delete</button></div>
+        <div className="actions"><button onClick={() => setEditingId(tape.id)}>Edit</button><button className="destructive" onClick={() => remove(tape)}>Delete</button></div>
       </div>)}
     <TapeForm onDone={() => void reload()} />
   </section>

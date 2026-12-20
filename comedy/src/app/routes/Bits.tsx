@@ -14,6 +14,7 @@ import { Icon } from '../components/Icon'
 import { TopAppBar } from '../components/TopAppBar'
 import { TransitionLink } from '../components/TransitionLink'
 import type { NavKind } from '../lib/navigation'
+import { deleteWithUndo, useHiddenRows } from '../lib/snackbar'
 
 // On a phone, opening a bit or a version is a new screen that slides in; on a wide screen it only
 // fills the next pane, so nothing moves.
@@ -24,10 +25,9 @@ function useDrillKind(): NavKind | undefined {
 const lastRun = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null
 const usageText = (bit: BitWithUsage) => bit.times_run === 0 ? 'Not run yet' : `${bit.times_run} set${bit.times_run === 1 ? '' : 's'} · last ${lastRun(bit.last_run_at)}`
 
-function BitItem({ bit, subBitCount = 0, toggle, onChanged }: { bit: BitWithUsage; subBitCount?: number; toggle?: ReactNode; onChanged: () => void }) {
+function BitItem({ bit, toggle, onChanged }: { bit: BitWithUsage; toggle?: ReactNode; onChanged: () => void }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(bit.title)
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState('')
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -36,25 +36,21 @@ function BitItem({ bit, subBitCount = 0, toggle, onChanged }: { bit: BitWithUsag
     try { if (cleaned !== bit.title) await renameBit(bit.id, cleaned); setEditing(false); setError(''); onChanged() }
     catch (saveError) { setError(saveError instanceof Error ? saveError.message : String(saveError)) }
   }
-  async function remove() {
-    try { await deleteBit(bit.id); onChanged() } catch (deleteError) { setError(String(deleteError)) }
+  function remove() {
+    deleteWithUndo({ ids: [bit.id], text: `Deleted “${bit.title}”`, commit: () => deleteBit(bit.id), onCommitted: onChanged })
   }
   if (!editing) return <div className="bit-item">
     <button type="button" className="bit-item-title" onClick={() => { setTitle(bit.title); setEditing(true) }}>{bit.title}</button>
     {toggle}
     <span className="bit-item-usage">{usageText(bit)}</span>
   </div>
-  const deleteWarning = [bit.times_run > 0 && `it comes off ${bit.times_run} set${bit.times_run === 1 ? '' : 's'}`, subBitCount > 0 && `its ${subBitCount} sub-bit${subBitCount === 1 ? '' : 's'} go too`].filter(Boolean).join(' and ')
   return <form className="bit-item editing" onSubmit={save} noValidate>
     <label className="visually-hidden" htmlFor={`bit-title-${bit.id}`}>Bit name</label>
     <input id={`bit-title-${bit.id}`} value={title} maxLength={200} autoFocus onChange={event => setTitle(event.target.value)} />
     <div className="actions">
-      <button type="submit">Save</button><button type="button" onClick={() => { setEditing(false); setConfirmDelete(false); setError('') }}>Cancel</button>
-      {confirmDelete
-        ? <button type="button" className="danger" onClick={() => void remove()}>Delete for good</button>
-        : <button type="button" className="destructive" onClick={() => setConfirmDelete(true)}>Delete</button>}
+      <button type="submit">Save</button><button type="button" onClick={() => { setEditing(false); setError('') }}>Cancel</button>
+      <button type="button" className="destructive" onClick={remove}>Delete</button>
     </div>
-    {confirmDelete && <p role="note">{deleteWarning ? `Deleting it means ${deleteWarning}.` : 'Delete this bit?'}</p>}
     {error && <p role="alert">{error}</p>}
   </form>
 }
@@ -89,12 +85,11 @@ export function bitMeta(bit: BitWithUsage, length?: { ms: number; starred: boole
 }
 
 // Rename or delete the selected bit, from the top of its versions.
-function BitHeader({ bit, subBitCount, onChanged, onDeleted }: { bit: BitWithUsage; subBitCount: number; onChanged: () => void; onDeleted: () => void }) {
+function BitHeader({ bit, subBitIds, onChanged, onDeleted }: { bit: BitWithUsage; subBitIds: string[]; onChanged: () => void; onDeleted: () => void }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(bit.title)
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { setEditing(false); setConfirmDelete(false); setError(''); setTitle(bit.title) }, [bit.id, bit.title])
+  useEffect(() => { setEditing(false); setError(''); setTitle(bit.title) }, [bit.id, bit.title])
   async function save(event: FormEvent) {
     event.preventDefault()
     const cleaned = cleanTitle(title)
@@ -102,25 +97,22 @@ function BitHeader({ bit, subBitCount, onChanged, onDeleted }: { bit: BitWithUsa
     try { if (cleaned !== bit.title) await renameBit(bit.id, cleaned); setEditing(false); setError(''); onChanged() }
     catch (saveError) { setError(saveError instanceof Error ? saveError.message : String(saveError)) }
   }
-  async function remove() {
-    try { await deleteBit(bit.id); onDeleted() } catch (deleteError) { setError(String(deleteError)) }
+  // Its sub-bits and versions go with it; Undo brings it all back.
+  function remove() {
+    deleteWithUndo({ ids: [bit.id, ...subBitIds], text: `Deleted “${bit.title}”`, commit: () => deleteBit(bit.id), onCommitted: onChanged })
+    onDeleted()
   }
   if (!editing) return <div className="bit-header">
     <h2>{bit.title}</h2>
     <button type="button" className="link-button" onClick={() => setEditing(true)}>Rename or delete</button>
   </div>
-  const warning = [bit.times_run > 0 && `it comes off ${bit.times_run} set${bit.times_run === 1 ? '' : 's'}`,
-    subBitCount > 0 && `its ${subBitCount} sub-bit${subBitCount === 1 ? '' : 's'} go too`, 'every version of it is deleted'].filter(Boolean).join(', ')
   return <form className="bit-item editing" onSubmit={save} noValidate>
     <label className="visually-hidden" htmlFor={`bit-header-${bit.id}`}>Bit name</label>
     <input id={`bit-header-${bit.id}`} value={title} maxLength={200} autoFocus onChange={event => setTitle(event.target.value)} />
     <div className="actions">
-      <button type="submit">Save</button><button type="button" onClick={() => { setEditing(false); setConfirmDelete(false); setError('') }}>Cancel</button>
-      {confirmDelete
-        ? <button type="button" className="danger" onClick={() => void remove()}>Delete for good</button>
-        : <button type="button" className="destructive" onClick={() => setConfirmDelete(true)}>Delete</button>}
+      <button type="submit">Save</button><button type="button" onClick={() => { setEditing(false); setError('') }}>Cancel</button>
+      <button type="button" className="destructive" onClick={remove}>Delete</button>
     </div>
-    {confirmDelete && <p role="note">Deleting it means {warning}.</p>}
     {error && <p role="alert">{error}</p>}
   </form>
 }
@@ -199,7 +191,7 @@ function VersionsPane({ bit, children, versions, loading, selectedVersionId, sta
     firstRun && `first run ${versionDate(firstRun)}`].filter(Boolean).join(' · ')
   return <section className="pane versions-pane" aria-label={`Versions of ${bit.title}`}>
     <div className="pane-head">
-      <BitHeader bit={bit} subBitCount={children.length} onChanged={() => void onChanged()} onDeleted={onDeleted} />
+      <BitHeader bit={bit} subBitIds={children.map(child => child.id)} onChanged={() => void onChanged()} onDeleted={onDeleted} />
       <p className="meta">{loading ? 'Loading versions…' : meta}</p>
       <SubBits parent={bit} children={children} onChanged={onChanged} />
       <TransitionLink kind={drill} className="button-link" to={`/bits/${bit.id}/new`}><Icon name="add" size={18} />New version</TransitionLink>
@@ -221,7 +213,8 @@ export function Bits() {
   const wide = useMediaQuery(WIDE_QUERY)
   const [query, setQuery] = useState('')
   const bitsResult = useCached('bits', fetchBits)
-  const bits: BitRow[] = bitsResult.data?.bits ?? []
+  const hidden = useHiddenRows()
+  const bits: BitRow[] = (bitsResult.data?.bits ?? []).filter(bit => !hidden.has(bit.id))
   const usage: BitUsageRow[] = bitsResult.data?.usage ?? []
   const loading = bitsResult.loading
   const error = bitsResult.error
@@ -280,7 +273,7 @@ export function Bits() {
     {show('bits') && <BitsPane tree={tree} bits={bits} times={times} query={query} setQuery={setQuery} selectedId={bitId} onAdded={afterAdd} loading={loading} error={error} />}
     {show('versions') && (selected
       ? <VersionsPane bit={selected} children={children} versions={shownVersions} loading={!versionsReady} selectedVersionId={versionId}
-        starredId={starredId} onChanged={reloadAll} onDeleted={() => { navigate('/bits', { replace: true }); void loadBits() }} />
+        starredId={starredId} onChanged={reloadAll} onDeleted={() => navigate('/bits', { replace: true })} />
       : <section className="pane versions-pane pane-placeholder"><p className="pane-empty">{missingBit ? 'That bit no longer exists.' : 'Pick a bit to see its versions.'}</p></section>)}
     {show('version') && (selected && versionId === 'new'
       ? <NewVersionForm bitId={selected.id} versions={shownVersions} starredId={starredId} onCreated={reloadAll} />

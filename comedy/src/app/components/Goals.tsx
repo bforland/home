@@ -4,6 +4,8 @@ import { defaultGoalYear, goalYears, goalsForYear, parseGoalLines } from '../lib
 import { addGoals, deleteGoal, fetchGoals, updateGoal } from '../lib/goalsApi'
 import { localToday } from '../lib/opportunities'
 import { useCached } from '../lib/useCached'
+import { deleteWithUndo, useHiddenRows } from '../lib/snackbar'
+import { haptic } from '../lib/haptics'
 import { Icon } from './Icon'
 
 // Grows a textarea to fit its text, so long goals wrap instead of being cut off.
@@ -26,6 +28,7 @@ function GoalItem({ goal, onChange, onDelete, onError }: { goal: GoalRow; onChan
   useEffect(() => setText(goal.text), [goal.text])
   const done = goal.done_at !== null
   async function toggle() {
+    haptic()
     const next = { ...goal, done_at: done ? null : new Date().toISOString() }
     onChange(next)
     try { await updateGoal(goal.id, { done_at: next.done_at }) } catch (error) { onChange(goal); onError(errorText(error)) }
@@ -48,7 +51,8 @@ function GoalItem({ goal, onChange, onDelete, onError }: { goal: GoalRow; onChan
 export function Goals() {
   const today = localToday()
   const { data, error: loadError, loading, refresh, update } = useCached('goals', fetchGoals)
-  const goals = data ?? []
+  const hidden = useHiddenRows()
+  const goals = (data ?? []).filter(goal => !hidden.has(goal.id))
   const setGoals = (change: (rows: GoalRow[]) => GoalRow[]) => update(rows => change(rows ?? []))
   const [year, setYear] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
@@ -73,10 +77,8 @@ export function Goals() {
   function onDraftKey(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void add() }
   }
-  async function remove(goal: GoalRow) {
-    if (!window.confirm(`Delete "${goal.text}"?`)) return
-    setGoals(rows => rows.filter(row => row.id !== goal.id))
-    try { await deleteGoal(goal.id) } catch (deleteError) { setError(errorText(deleteError)); await reload() }
+  function remove(goal: GoalRow) {
+    deleteWithUndo({ ids: [goal.id], text: 'Goal deleted', commit: () => deleteGoal(goal.id), onCommitted: () => setGoals(rows => rows.filter(row => row.id !== goal.id)) })
   }
 
   return <details className="panel goals">
@@ -85,7 +87,7 @@ export function Goals() {
     <div className="goals-body">
       {list.length > 0 && <ul className="goal-list">{list.map(goal => <GoalItem key={goal.id} goal={goal}
         onChange={next => setGoals(rows => rows.map(row => row.id === next.id ? next : row))}
-        onDelete={() => void remove(goal)} onError={setError} />)}</ul>}
+        onDelete={() => remove(goal)} onError={setError} />)}</ul>}
       <form onSubmit={event => void add(event)} className="goal-add" noValidate>
         <label>Add a goal<textarea ref={draftRef} rows={1} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onDraftKey}
           placeholder="Type one, or paste a list" /></label>

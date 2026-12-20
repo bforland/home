@@ -7,6 +7,7 @@ import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { useScrollMemory } from '../lib/useScrollMemory'
 import { Icon, type IconName } from './Icon'
 import { Marquee } from './Marquee'
+import { SnackbarHost } from './Snackbar'
 import { ShellContext } from './TopAppBar'
 import { TransitionLink } from './TransitionLink'
 
@@ -17,6 +18,9 @@ const TABS: { to: string; label: string; icon: IconName; owns: (path: string) =>
   { to: '/bits', label: 'Bits', icon: 'lightbulb', owns: path => path === '/bits' || path.startsWith('/bits/') },
   { to: '/opportunities', label: 'Opportunities', icon: 'local_activity', owns: path => path === '/opportunities' || path === '/scout-log' },
 ]
+
+// Full-screen dialogs (Log a set, Edit set) cover the nav bar on a phone.
+const isFullScreen = (path: string) => path === '/log' || /^\/sets\/[^/]+\/edit$/.test(path)
 
 function NavBar({ newCount }: { newCount: number }) {
   const { pathname } = useLocation()
@@ -47,12 +51,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [pathname])
   const shell = useMemo(() => ({ hasShare }), [hasShare])
-  return <ShellContext.Provider value={shell}><div className="tracker">
+  const fullScreen = !wide && isFullScreen(pathname)
+  return <ShellContext.Provider value={shell}><div className="tracker" data-full-screen={fullScreen || undefined}>
     {/* On a wide screen the name sits above the navigation rail; on a phone it's the Sets screen's headline. */}
     {wide && <header className="app-header"><p className="app-title"><Marquee /></p></header>}
-    <ViewTransition default="none" update={{ 'nav-tab': 'fade-through', 'nav-forward': 'axis-forward', 'nav-back': 'back', default: 'none' }}>
+    <ViewTransition default="none" update={{ 'nav-tab': 'fade-through', 'nav-forward': 'axis-forward', 'nav-back': 'back', 'nav-fab': 'fab-open', 'fab-close': 'fab-close', default: 'none' }}>
       <main>{children}</main>
     </ViewTransition>
-    <NavBar newCount={newCount} />
+    {!fullScreen && <NavBar newCount={newCount} />}
+    <SnackbarHost />
   </div></ShellContext.Provider>
 }

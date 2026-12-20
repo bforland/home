@@ -9,7 +9,10 @@ import { SplitStatus } from '../components/SplitStatus'
 import { SegmentReview } from '../components/SegmentReview'
 import { Transcription } from '../components/Transcription'
 import { useClipPlayer } from '../lib/useClipPlayer'
-import { markStale, useCached } from '../lib/useCached'
+import { forget, markStale, useCached } from '../lib/useCached'
+import { goBack } from '../lib/navigation'
+import { showSnackbar } from '../lib/snackbar'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { TopAppBar } from '../components/TopAppBar'
 import { TransitionLink } from '../components/TransitionLink'
@@ -32,6 +35,7 @@ export function SetDetail() {
   const [recording, setRecording] = useState<{ path: string; url: string } | null>(null)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [outlineVersion, setOutlineVersion] = useState(0)
   const reloadOutline = useCallback(() => setOutlineVersion(version => version + 1), [])
   const reloadSet = useCallback(() => { void refresh() }, [refresh])
@@ -56,18 +60,27 @@ export function SetDetail() {
   const recordingUrl = recording && recording.path === audioPath ? recording.url : ''
 
   async function removeSet() {
-    if (!setId || !window.confirm('Delete this set and its uploaded audio? This cannot be undone.')) return
+    setConfirmDelete(false)
+    if (!setId) return
     setDeleting(true)
-    try { await deleteSet(setId); markStale('sets'); navigate('/') }
-    catch (deleteError) { setError(String(deleteError)); setDeleting(false) }
+    try {
+      await deleteSet(setId)
+      markStale('sets')
+      forget(`set:${setId}`)
+      showSnackbar('Set deleted')
+      goBack(navigate, '/')
+    } catch (deleteError) { setError(String(deleteError)); setDeleting(false) }
   }
 
   if (!setRow) return <><TopAppBar back="/" title="Set" />{loadError ? <p role="alert">{loadError}</p> : <LoadingBar label="Loading the set" />}</>
   const title = setRow.listing?.title ?? setRow.venue?.name ?? 'Set'
   return <><TopAppBar back="/" title={title} headline={title} actions={<>
     <TransitionLink kind="nav-forward" className="icon-button" to={`/sets/${setRow.id}/edit`} aria-label="Edit set" title="Edit"><Icon name="edit" /></TransitionLink>
-    <button type="button" className="icon-button" aria-label="Delete set" title="Delete" disabled={deleting} onClick={() => void removeSet()}><Icon name="delete" /></button>
+    <button type="button" className="icon-button" aria-label="Delete set" title="Delete" disabled={deleting} onClick={() => setConfirmDelete(true)}><Icon name="delete" /></button>
   </>} />
+  <ConfirmDialog open={confirmDelete} title="Delete this set?" confirmLabel="Delete" destructive onCancel={() => setConfirmDelete(false)} onConfirm={() => void removeSet()}>
+    <p>{setRow.audio_path ? 'Its recording, transcript and bit versions go with it.' : 'Its transcript and bit versions go with it.'} This can't be undone.</p>
+  </ConfirmDialog>
   <article className="set-detail"><div className="set-detail-main"><time className="set-time" dateTime={setRow.performed_at}>{new Date(setRow.performed_at).toLocaleString()}</time>
     <BitsEditor key={outlineVersion} setId={setRow.id} autoSplit={Boolean(setRow.transcript?.trim())} />
     {setRow.transcript?.trim() && <SplitStatus setId={setRow.id} initialError={setRow.bits_split_error ?? null} onOutlineChanged={reloadOutline} />}

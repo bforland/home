@@ -14,6 +14,10 @@ type TopAppBarProps = {
   headline?: ReactNode
   /** Shows the back arrow, which goes back through the app's history or up to this route. */
   back?: To
+  /** A full-screen dialog's bar: a close (X) in place of the back arrow. */
+  close?: boolean
+  /** Replaces what the back arrow or close does, for a screen that asks before leaving. */
+  onBack?: () => void
   /** Up to two icon buttons, before the avatar. */
   actions?: ReactNode
   /** The profile avatar, on the top-level screens. */
@@ -25,7 +29,7 @@ type TopAppBarProps = {
 // Android's top app bar: back arrow, a left-aligned title, actions on the right. It's transparent
 // over the page until content scrolls under it, then takes the surface-container tint, and the
 // status bar (theme-color) follows.
-export function TopAppBar({ title, headline, back, actions, avatar = false, brand = false }: TopAppBarProps) {
+export function TopAppBar({ title, headline, back, close = false, onBack, actions, avatar = false, brand = false }: TopAppBarProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { hasShare } = useContext(ShellContext)
@@ -36,7 +40,8 @@ export function TopAppBar({ title, headline, back, actions, avatar = false, bran
   const titleClass = `top-app-bar-title${brand ? ' app-title' : ''}`
   return <>
     <header ref={bar} className={`top-app-bar${large ? ' large' : ''}${back === undefined ? '' : ' with-back'}`}>
-      {back !== undefined && <button type="button" className="icon-button" aria-label="Back" onClick={() => goBack(navigate, back)}><Icon name="arrow_back" /></button>}
+      {back !== undefined && <button type="button" className="icon-button" aria-label={close ? 'Close' : 'Back'} onClick={() => onBack ? onBack() : goBack(navigate, back)}>
+        <Icon name={close ? 'close' : 'arrow_back'} /></button>}
       {large ? <p className={titleClass} aria-hidden="true">{title}</p> : <h1 className={titleClass}>{title}</h1>}
       {(actions || avatar) && <div className="top-app-bar-actions">
         {actions}

@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ListingPicker } from '../components/ListingPicker'
-import { SetForm } from '../components/SetForm'
+import { SET_FORM_ID, SetForm, type SetFormStatus } from '../components/SetForm'
 import { ShareAttach } from '../components/ShareAttach'
 import { SyncStatus } from '../components/SyncStatus'
 import { TopAppBar } from '../components/TopAppBar'
@@ -10,6 +12,7 @@ import { emptySetDraft, type SetDraft } from '../lib/setForm'
 import { mergePrefills, type SharedPrefill } from '../lib/shareMatch'
 import { classifyShare, MAX_AUDIO_BYTES, sharedSummary } from '../lib/sharedRecording'
 import { clearPendingShare, loadPendingShare, type SharedItem } from '../lib/sharedStore'
+import { goBack } from '../lib/navigation'
 
 function titleFor(kind: SetKind | null) {
   if (kind === 'open_mic') return 'Log an open mic'
@@ -42,7 +45,15 @@ function applyShare(draft: SetDraft, share: SharedPrefill | null): SetDraft {
   }
 }
 
+// A full-screen dialog (Material 3): close on the left, Save on the right of the bar, no nav bar.
+// Opened from the Sets screen's button, it grows out of the button and folds back into it.
 export function LogSet() {
+  const navigate = useNavigate()
+  const fromButton = (useLocation().state as { from?: string } | null)?.from === 'fab'
+  const [status, setStatus] = useState<SetFormStatus>({ saving: false, dirty: false })
+  const onStatus = useCallback((next: SetFormStatus) => setStatus(next), [])
+  const [confirmClose, setConfirmClose] = useState(false)
+  const leave = () => goBack(navigate, '/', fromButton ? 'fab-close' : 'nav-back')
   const [draft, setDraft] = useState<SetDraft | null>(null)
   const [kind, setKind] = useState<SetKind | null>(null)
   const [share, setShare] = useState<SharedPrefill | null>(null)
@@ -60,7 +71,11 @@ export function LogSet() {
     try { await clearPendingShare(); setShare(null) } catch (clearError) { setShareError(String(clearError)) }
   }
 
-  return <section><TopAppBar back="/" title={titleFor(kind)} />
+  return <section><div className="fab-morph" aria-hidden="true" />
+    <TopAppBar back="/" close title={titleFor(kind)} onBack={() => { if (draft && status.dirty) setConfirmClose(true); else leave() }}
+      actions={draft && <button type="submit" form={SET_FORM_ID} className="text-button" disabled={status.saving}>{status.saving ? 'Saving…' : 'Save'}</button>} />
+    <ConfirmDialog open={confirmClose} title="Discard this set?" confirmLabel="Discard" cancelLabel="Keep editing"
+      onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); leave() }} />
     {!draft && <SyncStatus />}
     {share && <div className="panel share-banner" role="status">
       <strong>{summary || 'A shared item arrived, but nothing in it could be used.'}</strong>
@@ -69,6 +84,6 @@ export function LogSet() {
     </div>}
     {shareError && <p role="alert">{shareError}</p>}
     {share && !draft && <ShareAttach share={share} />}
-    {draft ? <><button onClick={() => start(null)}>Back to listings</button><SetForm key={`${draft.listingId ?? 'manual'}-${share ? 'shared' : 'plain'}`} initialDraft={applyShare(draft, share)} onKindChange={setKind} initialAudioFile={share?.audio ?? null} onSaved={share ? clearPendingShare : undefined} /></>
+    {draft ? <><button onClick={() => start(null)}>Back to listings</button><SetForm key={`${draft.listingId ?? 'manual'}-${share ? 'shared' : 'plain'}`} initialDraft={applyShare(draft, share)} onKindChange={setKind} initialAudioFile={share?.audio ?? null} onSaved={share ? clearPendingShare : undefined} onStatus={onStatus} /></>
       : <ListingPicker onPick={start} onManual={() => start(emptySetDraft(new Date()))} />}</section>
 }

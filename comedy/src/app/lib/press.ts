@@ -8,7 +8,7 @@ export const PRESSABLE = [
 // On a touch screen, anything that scrolls with the page waits a beat before showing the press, so
 // starting a scroll doesn't flash it; Android's tap timeout does the same. Bars that never scroll
 // answer at once.
-const IMMEDIATE = '.tab-bar, .sticky-save, .top-app-bar, .fab, [data-press-now]'
+const IMMEDIATE = '.tab-bar, .top-app-bar, .fab, .m3-dialog, .snackbar, [data-press-now]'
 // Inline, text-like controls get the pressed state but no ripple.
 const NO_RIPPLE = '.section-time, .sentence, .segment-preview, [data-no-ripple]'
 const NARROW_QUERY = '(max-width: 1023.98px)'
