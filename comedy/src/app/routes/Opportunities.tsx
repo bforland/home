@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { LoadingBar } from '../components/LoadingBar'
 import { TopAppBar } from '../components/TopAppBar'
+import { Tabs } from '../components/Tabs'
+import { Menu, useMenuId } from '../components/Menu'
+import { Icon } from '../components/Icon'
 import { TransitionLink } from '../components/TransitionLink'
 import type { OpportunityRow, OpportunityType, SubmissionResult, SubmissionRow, TapeRow } from '../lib/database'
 import {
@@ -172,23 +175,33 @@ export function Opportunities() {
     try { localStorage.setItem(SORT_KEY, next) } catch { /* the choice just won't be remembered */ }
   }
   const categoryCounts = new Map(opportunityCategories.map(entry => [entry.type, opportunities.filter(row => row.type === entry.type && inTab(row, tab)).length]))
+  const categoryMenu = useMenuId()
+  const sortMenu = useMenuId()
+  const categoryLabel = opportunityCategories.find(entry => entry.type === category)?.label
+  const sortLabel = opportunitySorts.find(entry => entry.id === sort)?.label
   return <section><TopAppBar title="Opportunities" avatar />
+    <Tabs label="Opportunity status" panelId="opportunity-list" value={tab} onChange={setTab} tabs={opportunityTabs.map(entry => ({
+      id: entry.id, label: entry.label,
+      badge: entry.id === 'new' ? (counts.new > 0 && <span className="badge" aria-label={`${counts.new} new`}>{counts.new}</span>) : <span className="tab-count">{counts[entry.id]}</span>,
+    }))} />
     {profileMissing && !loading && <p role="note" className="panel">Fill in your profile so the scout can match opportunities. <Link to="/profile">Open profile</Link></p>}
     <p className="scout-run">{run
       ? <>Last scout {new Date(run.finished_at ?? run.started_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · {run.saved_count} new · </>
       : <>The scout hasn't run yet · </>}<TransitionLink kind="nav-forward" to="/scout-log">Scout log</TransitionLink></p>
-    <div role="tablist" aria-label="Opportunity status" className="actions">{opportunityTabs.map(entry =>
-      <button role="tab" key={entry.id} aria-selected={tab === entry.id} aria-pressed={tab === entry.id} onClick={() => setTab(entry.id)}>{entry.label} ({counts[entry.id]})</button>)}</div>
-    <div className="opportunity-filters"><label className="category-filter">Category<select value={category} onChange={event => setCategory(event.target.value as OpportunityType | 'all')}>
-      <option value="all">All categories</option>
-      {opportunityCategories.filter(entry => entry.type === category || (categoryCounts.get(entry.type) ?? 0) > 0).map(entry =>
-        <option key={entry.type} value={entry.type}>{entry.label} ({categoryCounts.get(entry.type) ?? 0})</option>)}
-    </select></label>
-    <label className="category-filter">Sort by<select value={sort} onChange={event => chooseSort(event.target.value as OpportunitySort)}>
-      {opportunitySorts.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-    </select></label></div>
+    {/* Filter chips: each opens a menu. A chosen category marks its chip as selected. */}
+    <div className="chip-row" role="group" aria-label="Filter and sort">
+      <button type="button" className={`filter-chip${category === 'all' ? '' : ' selected'}`} popoverTarget={categoryMenu} aria-haspopup="menu">
+        {category !== 'all' && <Icon name="check" size={18} />}{categoryLabel ?? 'Category'}<Icon name="arrow_drop_down" size={18} /></button>
+      <Menu id={categoryMenu} label="Category" items={[{ label: 'All categories', checked: category === 'all', onSelect: () => setCategory('all') },
+        ...opportunityCategories.filter(entry => entry.type === category || (categoryCounts.get(entry.type) ?? 0) > 0).map(entry =>
+          ({ label: `${entry.label} (${categoryCounts.get(entry.type) ?? 0})`, checked: category === entry.type, onSelect: () => setCategory(entry.type) }))]} />
+      <button type="button" className="filter-chip" popoverTarget={sortMenu} aria-haspopup="menu">Sort: {sortLabel}<Icon name="arrow_drop_down" size={18} /></button>
+      <Menu id={sortMenu} label="Sort by" items={opportunitySorts.map(entry => ({ label: entry.label, checked: sort === entry.id, onSelect: () => chooseSort(entry.id) }))} />
+    </div>
     {loading && <LoadingBar label="Loading opportunities" />}{error && <p role="alert">{error}</p>}
+    <div id="opportunity-list" role="tabpanel" aria-label={opportunityTabs.find(entry => entry.id === tab)?.label}>
     {data && visible.length === 0 && <p>Nothing here.</p>}
     {visible.length > 0 && <div className="opportunity-grid">{visible.map(row => <OpportunityCard key={row.id} opportunity={row} tapes={tapes} today={today} sort={sort} onChanged={() => void load()} />)}</div>}
+    </div>
   </section>
 }

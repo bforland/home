@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ActivityHeatmap } from '../components/ActivityHeatmap'
 import { Icon } from '../components/Icon'
+import { kindLabels } from '../components/KindBadge'
 import { LoadingBar } from '../components/LoadingBar'
 import { Marquee } from '../components/Marquee'
 import { TopAppBar } from '../components/TopAppBar'
@@ -20,6 +21,39 @@ function formatFeedDate(iso: string) {
   const date = new Date(iso)
   const sameYear = date.getFullYear() === new Date().getFullYear()
   return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) })
+}
+
+// Sets come newest first; consecutive ones in the same month share a group.
+function byMonth(sets: SetRow[]) {
+  const thisYear = new Date().getFullYear()
+  const groups: { key: string; label: string; sets: SetRow[] }[] = []
+  for (const setRow of sets) {
+    const date = new Date(setRow.performed_at)
+    const key = `${date.getFullYear()}-${date.getMonth()}`
+    if (groups.at(-1)?.key !== key) {
+      groups.push({ key, label: date.toLocaleDateString(undefined, { month: 'long', ...(date.getFullYear() === thisYear ? {} : { year: 'numeric' }) }), sets: [] })
+    }
+    groups.at(-1)!.sets.push(setRow)
+  }
+  return groups
+}
+
+// A two-line list item: a date badge (gold for a show), the venue over the kind and minutes, and
+// the rating at the end.
+function SetItem({ setRow }: { setRow: SetRow }) {
+  const date = new Date(setRow.performed_at)
+  const meta = [kindLabels[setRow.kind], setRow.stage_minutes != null && `${setRow.stage_minutes} min`].filter(Boolean).join(' · ')
+  return <li><TransitionLink kind="nav-forward" className="set-row" to={`/sets/${setRow.id}`}>
+    <span className={`date-badge${isShowKind(setRow.kind) ? ' show' : ''}`} aria-hidden="true">
+      <span className="date-badge-day">{date.getDate()}</span>
+      <span className="date-badge-weekday">{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+    </span>
+    <span className="set-row-text">
+      <span className="set-row-place">{setRow.venue?.name ?? setRow.listing?.title ?? 'Set'}</span>
+      <span className="set-row-meta"><time dateTime={setRow.performed_at} className="visually-hidden">{formatFeedDate(setRow.performed_at)}, </time>{meta}</span>
+    </span>
+    {setRow.rating ? <span className="set-row-rating" role="img" aria-label={`${setRow.rating} out of 5`}><Icon name="star" filled size={16} />{setRow.rating}</span> : null}
+  </TransitionLink></li>
 }
 
 // A refresh fetches as many sets as were showing, so pages added with Load more survive it.
@@ -73,12 +107,10 @@ export function Feed() {
     {/* On a phone the gold name is the large headline; a wide screen shows it above the rail instead. */}
     <TopAppBar avatar brand={!wide} title={wide ? 'Sets' : <span className="app-title-text">Comedy tracker</span>} headline={wide ? undefined : <Marquee />} />
     <ActivityHeatmap />
-    <h2 className="list-subheader">Your sets</h2>
-    {sets.length > 0 && <ul className="set-list">{sets.map(setRow => <li key={setRow.id}><TransitionLink kind="nav-forward" className="set-row" to={`/sets/${setRow.id}`}>
-    <time dateTime={setRow.performed_at}>{formatFeedDate(setRow.performed_at)}</time>
-    <span className="set-row-place">{setRow.venue?.name ?? setRow.listing?.title ?? 'Set'}</span>
-    {isShowKind(setRow.kind) && <span className="show-dot" role="img" aria-label="Show" title="Show" />}
-  </TransitionLink></li>)}</ul>}
+    {byMonth(sets).map(group => <section key={group.key} className="set-month" aria-label={group.label}>
+      <h2 className="list-subheader">{group.label}</h2>
+      <ul className="set-list">{group.sets.map(setRow => <SetItem key={setRow.id} setRow={setRow} />)}</ul>
+    </section>)}
     {(loading || loadingMore) && <LoadingBar label="Loading sets" />}{(error || moreError) && <p role="alert">{moreError || error}</p>}
     {data && sets.length === 0 && <p>No sets yet. <Link to="/log">Log your first set</Link>.</p>}
     {data?.hasMore && <button disabled={loadingMore} onClick={() => void loadMore()}>Load more</button>}

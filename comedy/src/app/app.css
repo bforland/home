@@ -611,22 +611,6 @@ summary {
   gap: var(--space-2);
 }
 
-.kind-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.kind-row:not(.kind-more) > .kind-option {
-  flex: 1 1 0;
-}
-
-.kind-more {
-  color: var(--color-muted);
-  font-size: var(--type-small);
-}
-
 .kind-option {
   position: relative;
   display: block;
@@ -642,33 +626,7 @@ summary {
 }
 
 .kind-option span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  color: var(--color-text);
   cursor: pointer;
-}
-
-.kind-option-large span {
-  min-height: 56px;
-  font-size: var(--type-large);
-  font-weight: 700;
-}
-
-.kind-option input:checked + span {
-  border-color: transparent;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-
-.kind-option[data-show] input:checked + span {
-  background: var(--heat-show);
-  color: var(--heat-show-ink);
 }
 
 .kind-option input:focus-visible + span {
@@ -837,47 +795,117 @@ button,
   margin-bottom: var(--space-3);
 }
 
-/* Compact feed: one row per set, date and venue. */
+/* The Sets list: two-line items grouped by month, each month an Android 16-style segmented list
+   (2dp gaps, large outer corners, small inner ones, no dividers). */
+.set-month + .set-month {
+  margin-top: var(--space-2);
+}
+
+.set-month > .list-subheader {
+  margin: var(--space-4) 0 var(--space-2) 16px;
+}
+
 .set-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-border);
 }
 
 .set-row {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 48px;
-  padding-block: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text);
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--md-sys-color-on-surface);
   text-decoration: none;
 }
 
-.set-row time {
-  flex: none;
-  width: 7.5em;
-  color: var(--color-muted);
-  font-size: var(--type-small);
+.set-list > li:first-child > .set-row {
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
 }
 
-.set-row-place {
+.set-list > li:last-child > .set-row {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+
+.date-badge {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  text-align: center;
+}
+
+.date-badge.show {
+  background: var(--gold);
+  background-size: 160% 100%;
+  background-position: 30% 0;
+  color: var(--heat-show-ink);
+}
+
+.date-badge-day {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.date-badge-weekday {
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.set-row-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+}
+
+.set-row-place,
+.set-row-meta {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
 }
 
-.show-dot {
+.set-row-place {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.set-row-meta {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.set-row-rating {
+  display: inline-flex;
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-round);
-  background: var(--heat-show);
+  align-items: center;
+  gap: 2px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.set-row-rating .icon {
+  color: var(--md-sys-color-primary);
 }
 
 .category-filter {
@@ -1411,11 +1439,16 @@ button,
     max-width: 760px;
   }
 
+  /* Wide: each month's sets are a grid of rounded items. */
   .set-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    column-gap: 32px;
-    border-top: 0;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 8px;
+  }
+
+  .set-list > li > .set-row,
+  .set-list > li:is(:first-child, :last-child) > .set-row {
+    border-radius: 16px;
   }
 
   @media (hover: hover) {
@@ -1424,7 +1457,6 @@ button,
       color: var(--md-sys-color-on-surface);
     }
 
-    .set-row:hover,
     .bit-item-title:hover {
       color: var(--color-accent);
     }
@@ -1723,25 +1755,7 @@ button,
 
 .segmented {
   display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-}
-
-.segmented button,
-.segmented button[aria-pressed="true"] {
-  min-height: 40px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-text);
-  font-size: 0.9rem;
-}
-
-.segmented button[aria-pressed="true"] {
-  background: var(--color-highlight);
-  font-weight: 700;
+  gap: 2px;
 }
 
 .compare-select {
@@ -2906,8 +2920,8 @@ html[data-nav="back"]::view-transition-new(root) {
   padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
 }
 
-/* Text buttons (Material 3): a 40dp pill of primary-coloured text, for dialog actions, the Save in
-   a full-screen dialog's bar, and the snackbar's action. */
+/* Text buttons (Material 3): a 40dp pill of primary-coloured text, for dialog actions and the sheet's
+   Cancel. (A full-screen dialog's Save is a submit, so it's the tonal pill, like Google Calendar's.) */
 :is(button, a).text-button {
   display: inline-flex;
   align-items: center;
@@ -3269,4 +3283,364 @@ html[data-nav="fab-close"]::view-transition-new(root) {
   .snackbar.leaving {
     animation: none;
   }
+}
+
+/* Connected button groups (Material 3 Expressive): the set kind and Text/Changes. Segments join with
+   2dp gaps, outer corners round and inner ones small; the chosen segment rounds off fully on the
+   fast spring and takes secondary-container (shows take the gold). */
+.button-group {
+  display: flex;
+  gap: 2px;
+}
+
+.button-group > .kind-option {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+:is(.button-group .kind-option span, .segmented button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.segmented button {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+.button-group > :first-child span,
+.segmented > button:first-child {
+  border-radius: 24px 8px 8px 24px;
+}
+
+.button-group > :last-child span,
+.segmented > button:last-child {
+  border-radius: 8px 24px 24px 8px;
+}
+
+.button-group .kind-option input:checked + span,
+.segmented button[aria-pressed="true"] {
+  border-radius: 24px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.button-group .kind-option[data-show] input:checked + span {
+  background: var(--heat-show);
+  color: var(--heat-show-ink);
+}
+
+/* Rating: five star buttons; tapping the current star clears it. The tapped star dips and springs. */
+.rating-buttons {
+  gap: 0;
+  margin-inline-start: -8px;
+}
+
+.rating-buttons button,
+.rating-buttons button[aria-pressed="true"] {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.rating-buttons button .icon {
+  transition: transform 359ms var(--md-spring-fast);
+}
+
+.rating-buttons button.is-pressed .icon {
+  transform: scale(0.82);
+}
+
+.rating-buttons button:has(.icon-filled) {
+  color: var(--md-sys-color-primary);
+}
+
+.rating-hint {
+  display: block;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Primary tabs (components/Tabs.tsx) under the app bar: label-large text, the indicator a 3dp bar
+   under the current label that slides on the default spring. They stay with the bar on scroll. */
+.m3-tabs {
+  position: sticky;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  z-index: 5;
+  display: flex;
+  margin: 0 -16px var(--space-3);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--md-sys-color-surface-container-highest);
+  background: var(--color-background);
+  scrollbar-width: none;
+}
+
+.top-app-bar[data-scrolled] + .m3-tabs {
+  background: var(--md-sys-color-surface-container);
+}
+
+.m3-tabs [role="tab"] {
+  flex: 1 0 auto;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-tabs [role="tab"][aria-selected="true"] {
+  color: var(--md-sys-color-primary);
+}
+
+.tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.tab-label .badge {
+  position: static;
+  min-width: 16px;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
+.tab-count {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 400;
+}
+
+.m3-tabs-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--md-sys-color-primary);
+  transition: transform 435ms var(--md-spring-default), width 435ms var(--md-spring-default);
+}
+
+/* Filter chips: 32dp, 8dp corners, outlined; a selected chip fills with secondary-container. */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: var(--space-2) var(--space-3);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 8px;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.filter-chip.selected {
+  padding-left: 8px;
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.filter-chip::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+/* Menus (components/Menu.tsx): surface-container with level-2 elevation, 48dp items, a check on
+   the chosen one. They unfold from the trigger's corner. */
+.m3-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 160px;
+  margin: 0;
+  padding: 8px 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  opacity: 0;
+  transform: scaleY(0.8);
+  transition: opacity 100ms linear, transform 150ms var(--md-ease-emphasized-accelerate), overlay 150ms allow-discrete, display 150ms allow-discrete;
+}
+
+.m3-menu:popover-open {
+  opacity: 1;
+  transform: none;
+  transition: opacity 150ms linear, transform 359ms var(--md-spring-fast), overlay 359ms allow-discrete, display 359ms allow-discrete;
+}
+
+@starting-style {
+  .m3-menu:popover-open {
+    opacity: 0;
+    transform: scaleY(0.8);
+  }
+}
+
+.m3-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.m3-menu-item .icon {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-menu-item[aria-checked="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.m3-menu-item[aria-checked="true"] .icon {
+  color: inherit;
+}
+
+.m3-menu-item.destructive,
+.m3-menu-item.destructive .icon {
+  color: var(--md-sys-color-error);
+}
+
+.m3-menu-label {
+  flex: 1;
+}
+
+.m3-menu-item.is-pressed {
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3-menu,
+  .m3-menu:popover-open,
+  .m3-tabs-indicator {
+    transition: none;
+  }
+}
+
+/* Buttons (Material 3): 40dp pills with a 48dp touch area. Outlined by default; a form's submit is
+   tonal; .primary marks the one filled button on a screen; .text-button and links are the quiet
+   ones. A leading icon pulls the padding in to 16dp. */
+button {
+  min-height: 40px;
+  padding: 0 24px;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+}
+
+:where(button):not(.icon-button, .rating-buttons button)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: max(100%, 48px);
+  transform: translateY(-50%);
+}
+
+button:has(> .icon:first-child):not(.icon-button, .filter-chip, .m3-menu-item) {
+  padding-inline-start: 16px;
+}
+
+button[type="submit"],
+button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+button.primary {
+  border-color: transparent;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+button.destructive {
+  color: var(--md-sys-color-error);
+}
+
+button:disabled {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+:is(button[type="submit"], button.primary, button[aria-pressed="true"]):disabled {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+}
+
+.button-link {
+  min-height: 40px;
+  padding: 0 24px;
+  border-color: var(--md-sys-color-outline);
+  border-radius: 20px;
+  color: var(--md-sys-color-primary);
+  font-size: 0.875rem;
+}
+
+.button-link:has(> .icon:first-child) {
+  padding-inline-start: 16px;
+}
+
+/* Field-like and list-like buttons keep their own surfaces. */
+.bit-picker-trigger {
+  border-color: var(--md-sys-color-outline-variant);
+  background: var(--color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+
+.bit-indent,
+.bit-remove,
+.goal-delete {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
 }

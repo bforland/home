@@ -114,7 +114,11 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
       <KindPicker value={draft.kind} onChange={kind => changeField('kind', kind)} />
       {quick ? <p className="quick-summary"><strong>{draft.venueName || 'Venue'}</strong> · {new Date(draft.performedAtLocal).toLocaleString()}</p> : <>{performedAtField}{venueField}</>}
       {numberField('stageMinutes', 'Minutes on stage', '0', '0.5')}
-      <div><span id="rating-label">Rating</span><div className="rating-buttons" role="group" aria-labelledby="rating-label">{[1, 2, 3, 4, 5].map(rating => <button type="button" key={rating} aria-label={`${rating} star${rating === 1 ? '' : 's'}`} aria-pressed={draft.rating === String(rating)} onClick={() => { haptic(); changeField('rating', draft.rating === String(rating) ? '' : String(rating)) }}>{rating}<Icon name="star" filled={draft.rating === String(rating)} size={18} /></button>)}<button type="button" onClick={() => changeField('rating', '')}>Clear</button></div>{errors.rating && <p role="alert">{errors.rating}</p>}</div>
+      <div><span id="rating-label">Rating</span><div className="rating-buttons" role="group" aria-labelledby="rating-label">{[1, 2, 3, 4, 5].map(rating => <button type="button" key={rating}
+        aria-label={`${rating} star${rating === 1 ? '' : 's'}`} aria-pressed={draft.rating === String(rating)}
+        onClick={() => { haptic(); changeField('rating', draft.rating === String(rating) ? '' : String(rating)) }}>
+        <Icon name="star" filled={Number(draft.rating) >= rating} size={32} /></button>)}</div>
+        <small className="rating-hint">{draft.rating ? 'Tap the same star again to clear it.' : 'Not rated'}</small>{errors.rating && <p role="alert">{errors.rating}</p>}</div>
       <label>Notes<textarea value={draft.notes} onChange={event => changeField('notes', event.target.value)} /></label>
       <details open={quick ? moreOpen : true} onToggle={event => { if (quick) setMoreOpen(event.currentTarget.open) }}><summary>More details</summary>
         <div className="more-details">
