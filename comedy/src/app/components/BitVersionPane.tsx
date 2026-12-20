@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   defaultComparison, versionDate, versionKind, versionTitle, type BitVersionRow,
@@ -6,7 +6,9 @@ import {
 import { confirmVersion, deleteVersion, moveVersion, saveVersionEdits, setStarredVersion } from '../lib/bitVersionsApi'
 import { BitPicker } from './BitPicker'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Menu, useMenuId, type MenuItem } from './Menu'
 import { haptic } from '../lib/haptics'
+import { navigateAs } from '../lib/navigation'
 import { showSnackbar } from '../lib/snackbar'
 import type { PickerBit } from '../lib/bitPicker'
 import { getRecordingUrl } from '../lib/setsApi'
@@ -67,10 +69,17 @@ function EditVersion({ version, onDone, onCancel }: { version: BitVersionRow; on
 
 // The right-hand pane: one version's text, its changes against another version, and its actions.
 // Move a version to the bit it really is. With a set, the set's outline follows.
-function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; otherBits: PickerBit[]; onMoved: (bitId: string, versionId: string) => Promise<void> }) {
+function MoveVersion({ version, otherBits, onMoved, onCancel }: { version: BitVersionRow; otherBits: PickerBit[]; onMoved: (bitId: string, versionId: string) => Promise<void>; onCancel: () => void }) {
   const [target, setTarget] = useState('')
   const [error, setError] = useState('')
   const [moving, setMoving] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  // Opened from the overflow menu or "Wrong bit": bring the form into view with the picker focused.
+  useEffect(() => {
+    const form = formRef.current
+    form?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    form?.querySelector<HTMLButtonElement>('.bit-picker-trigger')?.focus({ preventScroll: true })
+  }, [])
   async function move(event: FormEvent) {
     event.preventDefault()
     if (!target) return
@@ -78,10 +87,13 @@ function MoveVersion({ version, otherBits, onMoved }: { version: BitVersionRow; 
     try { const id = await moveVersion(version.id, target); await onMoved(target, id) }
     catch (moveError) { setError(moveError instanceof Error ? moveError.message : String(moveError)) } finally { setMoving(false) }
   }
-  return <form className="move-version" onSubmit={move} noValidate>
+  return <form ref={formRef} className="move-version" onSubmit={move} noValidate>
     <span className="move-version-label">Wrong bit? Move to</span>
     <BitPicker label="Move this version to" bits={otherBits} value={target || null} onPick={bitId => setTarget(bitId ?? '')} />
-    <button type="submit" disabled={!target || moving}>{moving ? 'Moving…' : 'Move'}</button>
+    <span className="move-version-actions">
+      <button type="button" className="text-button" onClick={onCancel} disabled={moving}>Cancel</button>
+      <button type="submit" disabled={!target || moving}>{moving ? 'Moving…' : 'Move'}</button>
+    </span>
     {version.set && <p className="version-note">It comes off this set's outline here and goes on under the new bit. If that bit already has a version from this set, the two are joined.</p>}
     {error && <p role="alert">{error}</p>}
   </form>
@@ -116,6 +128,14 @@ export function BitVersionPane({ bitId, version, versions, starredId, otherBits,
   }, [version.id])
   const compareWith = others.find(candidate => candidate.id === compareId) ?? fallback
   const starred = starredId === version.id
+  const moreMenu = useMenuId()
+  // Star and Edit are icon buttons; the rest sit in the overflow menu.
+  const more: MenuItem[] = [
+    ...(version.set ? [{ label: version.spans ? 'Show in recording' : 'Open set', icon: 'mic' as const, onSelect: () => navigateAs(navigate, `/sets/${version.set!.id}${version.spans ? `?bit=${bitId}` : ''}`, 'nav-forward') }] : []),
+    ...(version.set?.recorder_share_url ? [{ label: 'Open in Recorder', icon: 'open_in_new' as const, onSelect: () => { window.open(version.set!.recorder_share_url!, '_blank', 'noopener,noreferrer') } }] : []),
+    { label: 'Move to another bit', icon: 'arrow_forward', onSelect: () => setMoving(true) },
+    { label: 'Delete', icon: 'delete', destructive: true, onSelect: () => setConfirmDelete(true) },
+  ]
 
   async function run(action: () => Promise<unknown>) {
     try { setError(''); await action(); await onChanged() } catch (actionError) { setError(actionError instanceof Error ? actionError.message : String(actionError)) }
@@ -141,14 +161,12 @@ export function BitVersionPane({ bitId, version, versions, starredId, otherBits,
           {clips.playingKey === version.id ? <><Icon name="pause" filled size={20} />Pause</> : <><Icon name="play_arrow" filled size={20} />Play this telling · {formatClock(clip.durationMs)}</>}</button>
         <audio ref={clips.audioRef} preload="none" />
       </div>}
-      <div className="version-links">
-        <button type="button" className="link-button" aria-pressed={starred} onClick={() => { haptic(); void run(() => setStarredVersion(bitId, starred ? null : version.id)) }}>
-          <Icon name="star" filled={starred} size={20} />{starred ? 'Starred' : 'Star'}</button>
-        {version.set && <Link to={`/sets/${version.set.id}${version.spans ? `?bit=${bitId}` : ''}`}>{version.spans ? 'Show in recording' : 'Open set'}</Link>}
-        {version.set?.recorder_share_url && <a href={version.set.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Recorder</a>}
-        {!editing && <button type="button" className="link-button" onClick={() => setEditing(true)}>Edit</button>}
-        <button type="button" className="link-button" aria-expanded={moving} onClick={() => setMoving(!moving)}>Move</button>
-        <button type="button" className="link-button destructive" onClick={() => setConfirmDelete(true)}>Delete</button>
+      <div className="version-actions">
+        <button type="button" className="icon-button star-toggle" aria-pressed={starred} aria-label={starred ? 'Starred version' : 'Star this version'} title={starred ? 'Starred' : 'Star'}
+          onClick={() => { haptic(); void run(() => setStarredVersion(bitId, starred ? null : version.id)) }}><Icon name="star" filled={starred} /></button>
+        {!editing && <button type="button" className="icon-button" aria-label="Edit version" title="Edit" onClick={() => setEditing(true)}><Icon name="edit" /></button>}
+        <button type="button" className="icon-button" aria-label="More actions" title="More" popoverTarget={moreMenu} aria-haspopup="menu"><Icon name="more_vert" /></button>
+        <Menu id={moreMenu} label="Version actions" align="start" items={more} />
       </div>
       <ConfirmDialog open={confirmDelete} title="Delete this version?" confirmLabel="Delete" destructive onCancel={() => setConfirmDelete(false)}
         onConfirm={() => { setConfirmDelete(false); void run(async () => { await deleteVersion(version.id); showSnackbar('Version deleted'); navigate(`/bits/${bitId}`, { replace: true }) }) }}>
@@ -161,7 +179,7 @@ export function BitVersionPane({ bitId, version, versions, starredId, otherBits,
         const destination = otherBits.find(bit => bit.id === newBitId)?.title
         showSnackbar(destination ? `Moved to “${destination}”` : 'Version moved')
         navigate(`/bits/${newBitId}/${newVersionId}`, { replace: true })
-      }} />}
+      }} onCancel={() => setMoving(false)} />}
       {version.needs_review && <div className="version-check" role="note">
         <p><strong>Check this one.</strong> Claude wasn't sure it's the right bit, or where it starts and ends.</p>
         <button type="button" onClick={() => void run(() => confirmVersion(version.id))}>Looks right</button>

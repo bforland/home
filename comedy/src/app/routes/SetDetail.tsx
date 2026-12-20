@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AudioPlayer } from '../components/AudioPlayer'
 import { KindBadge } from '../components/KindBadge'
 import { BitsEditor } from '../components/BitsEditor'
 import { LoadingBar } from '../components/LoadingBar'
@@ -97,7 +98,7 @@ export function SetDetail() {
     <aside className="set-detail-side">
     {setRow.recorder_share_url && <p><a href={setRow.recorder_share_url} target="_blank" rel="noopener noreferrer">Open in Google Recorder</a></p>}
     {setRow.audio_path && <section className="recording"><h2>Recording</h2>
-      <audio ref={clips.audioRef} controls src={recordingUrl || undefined} preload="metadata">Your browser does not support audio playback.</audio>
+      <AudioPlayer audioRef={clips.audioRef} src={recordingUrl} title={title} subtitle={new Date(setRow.performed_at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} />
       <Transcription key={`${setRow.id}-${setRow.transcribed_at ?? ''}`} setRow={setRow} onDone={reloadSet} /></section>}
     {setRow.transcript?.trim() && <SegmentReview key={`${outlineVersion}-${setRow.transcribed_at ?? ''}`} setId={setRow.id} transcript={setRow.transcript} highlightBitId={searchParams.get('bit')} onOutlineChanged={reloadOutline}
       words={setRow.transcript_words ?? null} playingKey={clips.playingKey}

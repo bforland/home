@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { describeSchedule, formatTime, WEEKDAY_NAMES } from '../../../../supabase/functions/_shared/micSchedule'
 import type { MicSeriesRow, MicWatchVenueRow } from '../lib/database'
 import { LoadingBar } from '../components/LoadingBar'
+import { Switch } from '../components/Switch'
 import { TopAppBar } from '../components/TopAppBar'
+import { haptic } from '../lib/haptics'
 import { useCached } from '../lib/useCached'
 import { deleteWithUndo, useHiddenRows } from '../lib/snackbar'
 import { draftFromMic, emptyMicDraft, sortMics, validateMicDraft, type MicDraft } from '../lib/mics'
@@ -65,18 +67,28 @@ function MicForm({ mic, onDone, onCancel }: { mic?: MicSeriesRow; onDone: () => 
 
 function MicCard({ mic, next, onEdit, onChanged }: { mic: MicSeriesRow; next: string | undefined; onEdit: () => void; onChanged: () => void }) {
   const [error, setError] = useState('')
-  const run = (action: () => Promise<void>) => void action().then(onChanged).catch((actionError: unknown) => setError(message(actionError)))
-  return <div className={`panel mic-card${mic.active ? '' : ' mic-off'}`}>
-    <h3>{mic.source_url ? <a href={mic.source_url} target="_blank" rel="noreferrer">{mic.title}</a> : mic.title}</h3>
+  // The switch flips at once; the list reloads behind it, and a failure flips it back.
+  const [active, setActive] = useState(mic.active)
+  useEffect(() => setActive(mic.active), [mic.active])
+  function toggle(next: boolean) {
+    haptic()
+    setActive(next)
+    setError('')
+    setMicActive(mic.id, next).then(onChanged).catch((actionError: unknown) => { setActive(!next); setError(message(actionError)) })
+  }
+  return <div className={`panel mic-card${active ? '' : ' mic-off'}`}>
+    <div className="mic-card-head">
+      <h3>{mic.source_url ? <a href={mic.source_url} target="_blank" rel="noreferrer">{mic.title}</a> : mic.title}</h3>
+      <Switch checked={active} onChange={toggle} label={`Show ${mic.title} in the Log picker`} />
+    </div>
     <p>{[mic.venue_name, mic.city].filter(Boolean).join(' · ')}</p>
-    <p>{describeSchedule(mic)}{!mic.active ? ' · switched off' : !next ? (mic.recurrence === 'once' ? ' · past' : ' · no dates coming up')
+    <p>{describeSchedule(mic)}{!active ? ' · switched off' : !next ? (mic.recurrence === 'once' ? ' · past' : ' · no dates coming up')
       : mic.recurrence === 'once' ? null : <> · next <strong>{formatNext(next)}</strong></>}</p>
     {mic.signup && <p>Sign-up: {mic.signup}</p>}
     {mic.notes && <p className="preserve-text">{mic.notes}</p>}
     <p className="mic-source">{mic.source === 'scout' ? `Found by the scout ${formatDay(mic.created_at)}` : 'Added by you'}</p>
     <div className="actions">
       <button onClick={onEdit}>Edit</button>
-      <button onClick={() => run(() => setMicActive(mic.id, !mic.active))}>{mic.active ? 'Switch off' : 'Switch on'}</button>
       <button className="destructive" onClick={() => deleteWithUndo({ ids: [mic.id], text: 'Mic deleted', commit: () => deleteMic(mic.id), onCommitted: onChanged })}>Delete</button>
     </div>
     {error && <p role="alert">{error}</p>}
@@ -134,6 +146,13 @@ export function Mics() {
   const hidden = useHiddenRows()
   const mics = (data?.rows ?? []).filter(mic => !hidden.has(mic.id))
   const next = data?.next ?? new Map<string, string>()
+  // Cards hold their places while the screen is open, so switching a mic off doesn't send it to the
+  // bottom from under your finger. A new mic, or the next visit, sorts the list afresh.
+  const order = useRef<string[]>([])
+  const sorted = sortMics(mics, next, mic => mic.id)
+  if (sorted.some(mic => !order.current.includes(mic.id))) order.current = sorted.map(mic => mic.id)
+  const place = new Map(order.current.map((id, index) => [id, index]))
+  const shown = [...mics].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
   // 'new' and 'place' are the two add forms at the top; a mic id is that mic's inline edit form.
   const [editing, setEditing] = useState<string | null>(params.get('add') ? 'new' : null)
   const watch = useCached('mics:watch', fetchWatchVenues)
@@ -149,7 +168,7 @@ export function Mics() {
         : <div className="actions mic-actions"><button className="primary" onClick={() => setEditing('new')}>Add a mic</button><button onClick={() => setEditing('place')}>Add place</button></div>}
       {loading && <LoadingBar label="Loading your mics" />}{error && <p role="alert">{error}</p>}
       {data && mics.length === 0 && <p>No mics yet.</p>}
-      {sortMics(mics, next, mic => mic.id).map(mic => editing === mic.id
+      {shown.map(mic => editing === mic.id
         ? <MicForm key={mic.id} mic={mic} onDone={done} onCancel={close} />
         : <MicCard key={mic.id} mic={mic} next={next.get(mic.id)} onEdit={() => setEditing(mic.id)} onChanged={() => void reload()} />)}
     </div>

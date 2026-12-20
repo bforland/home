@@ -41,7 +41,7 @@ function GoalItem({ goal, onChange, onDelete, onError }: { goal: GoalRow; onChan
     try { await updateGoal(goal.id, { text: trimmed }) } catch (error) { onChange(goal); onError(errorText(error)) }
   }
   return <li className={done ? 'goal-item done' : 'goal-item'}>
-    <input type="checkbox" checked={done} onChange={() => void toggle()} aria-label={`Done: ${goal.text}`} />
+    <label className="checkbox-target"><input type="checkbox" checked={done} onChange={() => void toggle()} aria-label={`Done: ${goal.text}`} /></label>
     <textarea ref={textRef} rows={1} className="goal-text" value={text} maxLength={300} aria-label="Goal" onChange={event => setText(event.target.value)}
       onBlur={() => void saveText()} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} />
     <button type="button" className="goal-delete" aria-label={`Delete goal: ${goal.text}`} onClick={onDelete}><Icon name="close" size={20} /></button>
