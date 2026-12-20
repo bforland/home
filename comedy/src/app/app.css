@@ -3334,6 +3334,8 @@ html[data-nav="fab-close"]::view-transition-new(root) {
 
 .rating-buttons button,
 .rating-buttons button[aria-pressed="true"] {
+  display: inline-grid;
+  place-items: center;
   width: 48px;
   height: 48px;
   min-height: 48px;
@@ -3574,7 +3576,9 @@ button {
   transform: translateY(-50%);
 }
 
-button:has(> .icon:first-child):not(.icon-button, .filter-chip, .m3-menu-item) {
+/* Only for an icon followed by text: icon-only buttons (they carry an aria-label) keep their padding
+   even, so the icon stays centred. */
+button:has(> .icon:first-child):not([aria-label], .icon-button, .filter-chip, .m3-menu-item) {
   padding-inline-start: 16px;
 }
 
