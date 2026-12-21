@@ -4,9 +4,9 @@ No hosted project has been created yet. These are manual setup steps for Blake; 
 
 1. Create a hosted Supabase project. Note its project ref, URL, anon key and service role key. Keep the service role key private: it must never appear in frontend variables or source. Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to deployed Edge Functions automatically.
 
-2. In **Auth → URL Configuration**, set the Site URL to `https://bforland.gitlab.io/home/comedy/app/` and add both exact redirect URLs:
+2. In **Auth → URL Configuration**, set the Site URL to `https://bforland.github.io/home/comedy/app/` and add both exact redirect URLs:
    - `http://localhost:5173/app/`
-   - `https://bforland.gitlab.io/home/comedy/app/`
+   - `https://bforland.github.io/home/comedy/app/`
 
 3. In **Auth → Email Templates → Magic Link**, add this line to the template body: `Or enter this code: {{ .Token }}`. Magic links must be opened in the same browser that requested them; the emailed code works anywhere.
 
@@ -35,7 +35,7 @@ No hosted project has been created yet. These are manual setup steps for Blake; 
    npx supabase@3.6.0 functions deploy import-denverstandup --no-verify-jwt
    ```
 
-9. Add GitLab CI variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. For local development, create `comedy/.env.local` from the example and fill in those public frontend values:
+9. Add GitHub Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions → Variables). For local development, create `comedy/.env.local` from the example and fill in those public frontend values:
    ```sh
    cp comedy/.env.example comedy/.env.local
    ```

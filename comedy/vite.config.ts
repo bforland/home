@@ -6,7 +6,7 @@ const projectRoot = fileURLToPath(new URL('.', import.meta.url))
 const pagePath = (relativePath: string) => fileURLToPath(new URL(relativePath, import.meta.url))
 
 export default defineConfig({
-  // Relative base so the build works under bforland.gitlab.io/home/comedy/ and in local preview alike.
+  // Relative base so the build works under bforland.github.io/home/comedy/ and in local preview alike.
   base: './',
   root: projectRoot,
   plugins: [react()],

@@ -1,7 +1,7 @@
 // Comedy tracker service worker. Hand-written; scope is the /app/ folder it is served from.
 //  - Serves the app shell offline: network-first for page loads, cache-first for hashed assets.
 //  - Never touches Supabase or any other cross-origin request.
-//  - Receives "Share to Comedy tracker" POSTs (GitLab Pages can't), stashes them in IndexedDB
+//  - Receives "Share to Comedy tracker" POSTs (a static host can't), stashes them in IndexedDB
 //    under 'pending-share', and redirects into the app. Shares that arrive within half an hour of
 //    one still waiting (the link, then the transcript) are kept together under 'earlier'. Keep DB_NAME/STORE/KEY in step with
 //    src/app/lib/sharedStore.ts.

@@ -72,8 +72,8 @@
 <aside class="sidebar" aria-label="Sections"><p class="sidebar-title">On this page</p><ol id="sidebar-list"></ol></aside>
 <main>
 <h1>Comedy tracker: technical overview</h1>
-<p class="lede">How the comedy section of <a href="https://bforland.gitlab.io/home/comedy/">bforland.gitlab.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-20, at the "New bit button" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="lede">How the comedy section of <a href="https://bforland.github.io/home/comedy/">bforland.github.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
+<p class="meta">Last updated 2026-12-21, at the "Moved to GitHub" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -97,7 +97,7 @@
   <tr><td>Tracker app</td><td>Private installable web app (PWA) at <code>/home/comedy/app/</code>: log sets, keep bits and their versions, transcripts and recordings, and see opportunities from the scout. Signed in with a Supabase magic link or code; one user.</td></tr>
   <tr><td>Backend</td><td>Supabase project <code>fsebvjivkslnigiesxea</code>: Postgres with row-level security, Auth, a private storage bucket for recordings, scheduled jobs, and Deno edge functions.</td></tr>
   <tr><td>AI</td><td>Claude (Anthropic) splits transcripts into bits and runs the opportunity scout; Gemini Transcribe (Google) turns recordings into verbatim transcripts with word timings.</td></tr>
-  <tr><td>Hosting</td><td>GitLab Pages: <code>master</code> builds and deploys automatically. Work happens on <code>comedy-section</code> and is fast-forwarded to <code>master</code>.</td></tr>
+  <tr><td>Hosting</td><td>GitHub Pages, from <a href="https://github.com/bforland/home">github.com/bforland/home</a>: <code>.github/workflows/pages.yml</code> tests, builds and deploys every push to <code>master</code>. Work happens on <code>comedy-section</code> and is fast-forwarded to <code>master</code>.</td></tr>
 </table></div>
 
 <h2 id="architecture">Architecture</h2>
@@ -167,7 +167,7 @@
   <tr><td>Claude Managed Agents</td><td><code>claude-opus-5-5</code></td><td>Effort medium; web search only; MCP server <code>scout-mcp</code>; scheduled 06:47 Denver on the 1st and 15th; $7 budget per run</td></tr>
   <tr><td>Gemini API</td><td><code>gemini-transcribe-1</code></td><td>Verbatim mode, word timestamps, <code>en-US</code>, background job; audio uploaded through the Files API, then the file and job are deleted</td></tr>
   <tr><td>Supabase</td><td>Postgres 17</td><td>Data API, Auth, Storage, pg_cron, pg_net, Vault, Edge Functions</td></tr>
-  <tr><td>GitLab Pages</td><td>CI image <code>node:22</code></td><td>Builds on push to <code>master</code></td></tr>
+  <tr><td>GitHub Actions</td><td><code>actions/checkout</code> 7.0.1, <code>actions/setup-node</code> 7.2.0 (Node 22), <code>actions/upload-pages-artifact</code> 5.0.0, <code>actions/deploy-pages</code> 5.0.1, each pinned to its release commit</td><td>Builds and deploys on push to <code>master</code></td></tr>
 </table></div>
 
 <h3>Tools (run by hand)</h3>
@@ -287,7 +287,7 @@
   <tr><td><code>OWNER_USER_ID</code>, <code>IMPORT_CRON_SECRET</code></td><td>Supabase secrets; cron secret and project URL also in Vault</td><td><code>import-denverstandup</code></td></tr>
   <tr><td><code>SCOUT_MCP_TOKEN</code></td><td>Supabase secret, and the agent's vault credential</td><td><code>scout-mcp</code></td></tr>
   <tr><td><code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Provided to functions by Supabase</td><td>All functions (service role only in <code>scout-mcp</code> and the import)</td></tr>
-  <tr><td><code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code></td><td>GitLab CI variables (public values)</td><td>The app build</td></tr>
+  <tr><td><code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code></td><td>GitHub Actions repository variables (public values)</td><td>The app build</td></tr>
 </table></div>
 <p>Function keys are checked before use: a key containing characters a request header can't carry (curly quotes, an ellipsis, a space) gets a clear error instead of a failed request.</p>
 
@@ -298,7 +298,7 @@
   <tr><td>Build</td><td><code>npm run build</code> (type-check, then Vite to <code>public/comedy/</code>)</td><td>Claude; also CI</td></tr>
   <tr><td>Database change</td><td><code>npx supabase@3.6.0 db push --remote=fsebvjivkslnigiesxea</code></td><td>Blake</td></tr>
   <tr><td>Function deploy</td><td><code>npx supabase@3.6.0 functions deploy &lt;name&gt; --use-api --project-ref fsebvjivkslnigiesxea</code> (add <code>--no-verify-jwt</code> only for <code>import-denverstandup</code> and <code>scout-mcp</code>)</td><td>Blake</td></tr>
-  <tr><td>Publish the app</td><td>Push <code>comedy-section</code>, fast-forward <code>master</code>, push; GitLab Pages deploys in about a minute</td><td>Claude, when Blake says push</td></tr>
+  <tr><td>Publish the app</td><td>Push <code>comedy-section</code>, fast-forward <code>master</code>, push; GitHub Actions deploys in about two minutes</td><td>Claude, when Blake says push</td></tr>
 </table></div>
 <p>Order matters: apply database changes and deploy functions before publishing app code that uses them.</p>
 
@@ -313,11 +313,13 @@ supabase/
   functions/            edge functions; _shared/ holds tested logic
 agents/opportunity-scout/  Managed Agents definitions
 docs/comedy/            plans, notes, and this overview
-public/                 built site that GitLab Pages serves (generated)</code></pre>
+public/                 the site GitHub Pages serves; public/comedy/ is generated
+.github/workflows/       pages.yml: test, build and deploy</code></pre>
 
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-21</td><td>Moved to GitHub. The repository moves from GitLab to <code>github.com/bforland/home</code> and the site to <code>bforland.github.io/home</code>. A GitHub Actions workflow (<code>.github/workflows/pages.yml</code>) replaces <code>.gitlab-ci.yml</code>, with the two build variables kept as repository variables. The server functions accept the new address alongside the old one (<code>_shared/cors.ts</code>), links to the main site are relative, and the setup docs point at the new address. Supabase Auth gains the new redirect URL.</td></tr>
   <tr><td>2026-12-20</td><td>New bit button. The Bits tab's "+ New bit" field becomes an extended FAB like Log set (it shrinks while the list scrolls) that asks for the name in a dialog (<code>components/PromptDialog</code>) and opens the new bit. The shrink-on-scroll hook moves to <code>lib/useShrinkOnScroll</code>. The shrunk Log set button is a true 56dp square again: an icon margin left its + 2px off centre.</td></tr>
   <tr><td>2026-12-20</td><td>Centre icon-only buttons. The 16px leading padding meant for buttons with an icon and text also matched icon-only buttons, so the recording's play button, the rating stars, a set's bit-row buttons, the transcript's expand buttons and the goal delete buttons sat 8px right of centre. It now skips buttons with an <code>aria-label</code> (the icon-only ones), and the stars centre their icon.</td></tr>
   <tr><td>2026-12-20</td><td>Android feel, stage 4c. A custom recording player with ±10 s and lock-screen controls (Media Session). A navigation rail from 600px. The phone's bottom bar sized for edge to edge with Chrome's safe-area-max-inset-bottom pattern. Filled text fields, pill search bars, Material checkboxes, and a switch for a mic's on/off (mic cards keep their places while the screen is open). A bit version's actions as icon buttons and an overflow menu; the Move form gets a Cancel button.</td></tr>

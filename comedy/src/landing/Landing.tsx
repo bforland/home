@@ -56,7 +56,7 @@ export function Landing({ config }: { config: LandingConfig }) {
         {/* Latest clips — Phase 3: Supabase public view; not rendered yet. */}
       </main>
       <footer className="landing-footer">
-        <a href="https://bforland.gitlab.io/home/">Back to the main site</a>
+        <a href="../">Back to the main site</a>
         <nav aria-label="Legal"><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a></nav>
       </footer>
     </div>

@@ -1,4 +1,4 @@
-export const ALLOWED_ORIGINS = ['https://bforland.gitlab.io', 'http://localhost:5173', 'http://localhost:4173']
+export const ALLOWED_ORIGINS = ['https://bforland.github.io', 'https://bforland.gitlab.io', 'http://localhost:5173', 'http://localhost:4173']
 
 export function corsHeadersFor(requestOrigin: string | null): Record<string, string> {
   const headers: Record<string, string> = {

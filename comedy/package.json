@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Comedy section of bforland.gitlab.io/home: landing page, cross-poster, and private set tracker",
+  "description": "Comedy section of bforland.github.io/home: landing page, cross-poster, and private set tracker",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
