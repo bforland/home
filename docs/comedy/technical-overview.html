@@ -73,7 +73,7 @@
 <main>
 <h1>Comedy tracker: technical overview</h1>
 <p class="lede">How the comedy section of <a href="https://bforland.github.io/home/comedy/">bforland.github.io/home/comedy</a> is built: the private set tracker app, its database and server functions, the AI services it calls, and every dependency.</p>
-<p class="meta">Last updated 2026-12-21, at the "Moved to GitHub" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
+<p class="meta">Last updated 2026-12-21, at the "Old address forwards" change. Keep this file current: update it in the same commit as any change to dependencies, tables, functions, secrets or flows, and add a line to the <a href="#changelog">changelog</a>.</p>
 
 <nav class="toc" aria-label="Contents"><ol>
   <li><a href="#glance">At a glance</a></li>
@@ -97,7 +97,7 @@
   <tr><td>Tracker app</td><td>Private installable web app (PWA) at <code>/home/comedy/app/</code>: log sets, keep bits and their versions, transcripts and recordings, and see opportunities from the scout. Signed in with a Supabase magic link or code; one user.</td></tr>
   <tr><td>Backend</td><td>Supabase project <code>fsebvjivkslnigiesxea</code>: Postgres with row-level security, Auth, a private storage bucket for recordings, scheduled jobs, and Deno edge functions.</td></tr>
   <tr><td>AI</td><td>Claude (Anthropic) splits transcripts into bits and runs the opportunity scout; Gemini Transcribe (Google) turns recordings into verbatim transcripts with word timings.</td></tr>
-  <tr><td>Hosting</td><td>GitHub Pages, from <a href="https://github.com/bforland/home">github.com/bforland/home</a>: <code>.github/workflows/pages.yml</code> tests, builds and deploys every push to <code>master</code>. Work happens on <code>comedy-section</code> and is fast-forwarded to <code>master</code>.</td></tr>
+  <tr><td>Hosting</td><td>GitHub Pages, from <a href="https://github.com/bforland/home">github.com/bforland/home</a>: <code>.github/workflows/pages.yml</code> tests, builds and deploys every push to <code>master</code>. The old address, <code>bforland.gitlab.io/home</code>, forwards every path here from GitLab Pages. Don't archive the GitLab project: archiving deletes its Pages site, and the forwarding with it. Work happens on <code>comedy-section</code> and is fast-forwarded to <code>master</code>.</td></tr>
 </table></div>
 
 <h2 id="architecture">Architecture</h2>
@@ -298,7 +298,7 @@
   <tr><td>Build</td><td><code>npm run build</code> (type-check, then Vite to <code>public/comedy/</code>)</td><td>Claude; also CI</td></tr>
   <tr><td>Database change</td><td><code>npx supabase@3.6.0 db push --remote=fsebvjivkslnigiesxea</code></td><td>Blake</td></tr>
   <tr><td>Function deploy</td><td><code>npx supabase@3.6.0 functions deploy &lt;name&gt; --use-api --project-ref fsebvjivkslnigiesxea</code> (add <code>--no-verify-jwt</code> only for <code>import-denverstandup</code> and <code>scout-mcp</code>)</td><td>Blake</td></tr>
-  <tr><td>Publish the app</td><td>Push <code>comedy-section</code>, fast-forward <code>master</code>, push; GitHub Actions deploys in about two minutes</td><td>Claude, when Blake says push</td></tr>
+  <tr><td>Publish the app</td><td>Push <code>comedy-section</code>, fast-forward <code>master</code>, push; GitHub Actions deploys in about a minute</td><td>Claude, when Blake says push</td></tr>
 </table></div>
 <p>Order matters: apply database changes and deploy functions before publishing app code that uses them.</p>
 
@@ -319,6 +319,7 @@ public/                 the site GitHub Pages serves; public/comedy/ is generate
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-21</td><td>Old address forwards. GitLab Pages now publishes only forwarding pages (the final commit on <code>gitlab.com/bforland/home</code>): each address under <code>bforland.gitlab.io/home</code> sends the visitor to the same path here, and the old tracker's service worker is replaced by one that removes itself. Supabase Auth's Site URL is the new address, and the old redirect URL is no longer needed. <code>_shared/cors.ts</code> still allows the old origin until any old installs have updated.</td></tr>
   <tr><td>2026-12-21</td><td>Moved to GitHub. The repository moves from GitLab to <code>github.com/bforland/home</code> and the site to <code>bforland.github.io/home</code>. A GitHub Actions workflow (<code>.github/workflows/pages.yml</code>) replaces <code>.gitlab-ci.yml</code>, with the two build variables kept as repository variables. The server functions accept the new address alongside the old one (<code>_shared/cors.ts</code>), links to the main site are relative, and the setup docs point at the new address. Supabase Auth gains the new redirect URL.</td></tr>
   <tr><td>2026-12-20</td><td>New bit button. The Bits tab's "+ New bit" field becomes an extended FAB like Log set (it shrinks while the list scrolls) that asks for the name in a dialog (<code>components/PromptDialog</code>) and opens the new bit. The shrink-on-scroll hook moves to <code>lib/useShrinkOnScroll</code>. The shrunk Log set button is a true 56dp square again: an icon margin left its + 2px off centre.</td></tr>
   <tr><td>2026-12-20</td><td>Centre icon-only buttons. The 16px leading padding meant for buttons with an icon and text also matched icon-only buttons, so the recording's play button, the rating stars, a set's bit-row buttons, the transcript's expand buttons and the goal delete buttons sat 8px right of centre. It now skips buttons with an <code>aria-label</code> (the icon-only ones), and the stars centre their icon.</td></tr>
