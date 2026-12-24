@@ -265,7 +265,7 @@
 <h3>Gemini Transcribe: recordings to text</h3>
 <p>Verbatim mode, with no clean-up. Word timestamps are turned into <code>[startChar, endChar, startMs, endMs]</code> per word, stored with the transcript. A new section starts at any pause of 1.5 seconds or more. Those timings drive the section times, the ▶ buttons on stretches and versions, and the bit lengths.</p>
 <h3>Managed Agents: opportunity scout</h3>
-<p>Defined in <code>agents/opportunity-scout/</code> (agent, environment, vault, scheduled deployment). It searches the web for festivals, showcases and open calls, reads the profile through <code>scout-mcp</code>, and saves what it finds. It also fills the open-mic gap: it checks the watch list first, then looks for mics that are not in the denverstandup.com import (<code>listed_open_mics</code> in its context) or already saved (<code>known_mics</code>), and saves them with <code>save_open_mics</code>. It never changes a mic you added or switched off.</p>
+<p>Defined in <code>agents/opportunity-scout/</code> (agent, environment, vault, scheduled deployment). It searches the web for festivals, showcases and open calls, reads the profile through <code>scout-mcp</code>, and saves what it finds. It skips open mics: its instructions say so, and <code>save_open_mics</code> is switched off in <code>agent.md</code>.</p>
 
 <h2 id="flows">Key flows</h2>
 <h3>From a show to playable bits</h3>
@@ -319,6 +319,7 @@ public/                 the site GitHub Pages serves; public/comedy/ is generate
 <h2 id="changelog">Changelog</h2>
 <div class="table-wrap"><table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-12-24</td><td>The scout skips open mics. Its instructions no longer look for them and its <code>save_open_mics</code> tool is switched off in <code>agent.md</code>. The Your mics page and <code>scout-mcp</code> are unchanged.</td></tr>
   <tr><td>2026-12-24</td><td>Weekly average under the heatmap. After the set count, the total line gives sets per 7 days averaged over the last 30 days (<code>weeklyAverage</code> in <code>lib/heatmap</code>, by local day, today included), and the show count moves to its own line below.</td></tr>
   <tr><td>2026-12-21</td><td>Old address forwards. GitLab Pages now publishes only forwarding pages (the final commit on <code>gitlab.com/bforland/home</code>): each address under <code>bforland.gitlab.io/home</code> sends the visitor to the same path here, and the old tracker's service worker is replaced by one that removes itself. Supabase Auth's Site URL is the new address, and the old redirect URL is no longer needed. <code>_shared/cors.ts</code> still allows the old origin until any old installs have updated.</td></tr>
   <tr><td>2026-12-21</td><td>Moved to GitHub. The repository moves from GitLab to <code>github.com/bforland/home</code> and the site to <code>bforland.github.io/home</code>. A GitHub Actions workflow (<code>.github/workflows/pages.yml</code>) replaces <code>.gitlab-ci.yml</code>, with the two build variables kept as repository variables. The server functions accept the new address alongside the old one (<code>_shared/cors.ts</code>), links to the main site are relative, and the setup docs point at the new address. Supabase Auth gains the new redirect URL.</td></tr>
