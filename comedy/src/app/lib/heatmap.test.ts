@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildHeatmap, describeDay, heatmapStartDate, monthRows, type HeatmapSet } from './heatmap'
+import { buildHeatmap, describeDay, heatmapStartDate, monthRows, weeklyAverage, type HeatmapSet } from './heatmap'
 
 const zone = 'America/Denver'
 const now = new Date('2026-12-15T19:34:56Z') // Tuesday 12:34 in Denver
@@ -58,6 +58,23 @@ describe('buildHeatmap counting', () => {
   it('collects unique venue names for tooltips', () => {
     const sets = [at('2026-12-10T18:00:00Z', 'open_mic', 'Squire Lounge'), at('2026-12-10T20:00:00Z', 'show', 'Comedy Works'), at('2026-12-10T21:00:00Z', 'show', 'Comedy Works')]
     expect(dayOf(sets, '2026-12-10').labels).toEqual(['Squire Lounge', 'Comedy Works'])
+  })
+})
+
+describe('weeklyAverage', () => {
+  const average = (sets: HeatmapSet[]) => weeklyAverage(buildHeatmap(sets, now, zone))
+  it('is sets per 7 days over the last 30', () => {
+    expect(average([])).toBe(0)
+    const everyOtherDay = Array.from({ length: 15 }, (_, index) => at(new Date(now.getTime() - index * 2 * 86_400_000).toISOString()))
+    expect(average(everyOtherDay)).toBeCloseTo(3.5)
+  })
+  it('counts every set on a day, shows included', () => {
+    expect(average([at('2026-12-10T18:00:00Z'), at('2026-12-10T20:00:00Z', 'show'), at('2026-12-15T18:00:00Z')])).toBeCloseTo(0.7)
+  })
+  it('covers 30 Denver days ending today: Nov 16 to Dec 15', () => {
+    expect(average([at('2026-11-17T06:30:00Z')])).toBeCloseTo(7 / 30) // 11:30 p.m. Nov 16
+    expect(average([at('2026-11-16T06:30:00Z')])).toBe(0) // 11:30 p.m. Nov 15
+    expect(average([at('2026-12-15T20:00:00Z')])).toBe(0) // later today
   })
 })
 

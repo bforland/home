@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { buildHeatmap, describeDay, heatmapStartDate, monthRows } from '../lib/heatmap'
+import { buildHeatmap, describeDay, heatmapStartDate, monthRows, weeklyAverage } from '../lib/heatmap'
 import { fetchSetsForHeatmap } from '../lib/setsApi'
 import { useCached } from '../lib/useCached'
 
@@ -52,7 +52,10 @@ export function ActivityHeatmap() {
       <span>Less</span>{[0, 1, 2, 3].map(level => <i key={level} className={`heat-swatch heat-${level}`} />)}<span>More</span>
       <i className="heat-swatch heat-show" /><span>Show</span>
     </div>
-    <p className="heatmap-total">{sets === null && !error ? 'Loading activity…' : `${heatmap.totalSets} set${heatmap.totalSets === 1 ? '' : 's'} in the last year · ${heatmap.totalShows} show${heatmap.totalShows === 1 ? '' : 's'}`}</p>
+    {sets === null && !error ? <p className="heatmap-total">Loading activity…</p> : <div className="heatmap-total">
+      <p>{heatmap.totalSets} set{heatmap.totalSets === 1 ? '' : 's'} in the last year · {weeklyAverage(heatmap).toFixed(1)}/week</p>
+      <p>{heatmap.totalShows} show{heatmap.totalShows === 1 ? '' : 's'}</p>
+    </div>}
     <div className="visually-hidden"><table><caption>Days with sets in the last year</caption>
       <thead><tr><th>Day</th><th>Details</th></tr></thead>
       <tbody>{daysWithSets.map(day => <tr key={day.date}><th>{day.date}</th><td>{describeDay(day)}</td></tr>)}</tbody></table></div>

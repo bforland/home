@@ -60,6 +60,14 @@ export function buildHeatmap(sets: HeatmapSet[], now: Date, timeZone: string): H
   return { weeks, totalSets, totalShows, startDate }
 }
 
+const AVERAGE_DAYS = 30
+
+// Sets per 7 days, averaged over the 30 local days ending today. It rolls forward a day at a time.
+export function weeklyAverage(heatmap: Heatmap) {
+  const recentSets = heatmap.weeks.flat().slice(-AVERAGE_DAYS).reduce((total, day) => total + day.count, 0)
+  return recentSets / AVERAGE_DAYS * 7
+}
+
 export function describeDay(day: HeatmapDay) {
   const dateText = new Date(`${day.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
   if (day.count === 0) return `${dateText} · No sets`
