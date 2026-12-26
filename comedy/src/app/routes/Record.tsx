@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Icon } from '../components/Icon'
 import { drawLevels, RecordingStage } from '../components/RecordingStage'
 import { TopAppBar } from '../components/TopAppBar'
 import { canRecord, microphoneError, startRecording, type ActiveRecording } from '../lib/recorder'
@@ -134,7 +135,7 @@ export function Record() {
     <TopAppBar back="/" close title="Record a set" />
     {message && <p role="alert" className="panel record-message">{message}</p>}
     {canRecord() ? <>
-      <button type="button" className="record-start" disabled={phase === 'starting'} onClick={() => void start()}>{phase === 'starting' ? 'Starting…' : 'Start recording'}</button>
+      <button type="button" className="record-start" aria-label="Start recording" disabled={phase === 'starting'} onClick={() => void start()}><Icon name="mic" filled size={56} /></button>
       <p className="record-advice">Leave your phone unlocked with this screen showing. If you lock it or switch apps, the recording stops and is saved. Airplane mode keeps calls from interrupting.</p>
     </> : <p role="alert">This browser can't record. Use your phone's own recorder and import the file from Log.</p>}
     {recordings.length > 0 && <>
