@@ -2941,6 +2941,12 @@ html:has(dialog[open]) {
 
 /* Basic dialog (components/ConfirmDialog.tsx): 28dp corners on surface-container-high, a scrim, and
    it scales in on the fast spring. Leaving, it fades while the browser keeps it in the top layer. */
+/* Centred by its auto margins. Naming the element keeps a parent's `> *` margin reset, like the
+   recording card's, from pushing it into the corner. */
+dialog.m3-dialog {
+  margin: auto;
+}
+
 .m3-dialog {
   width: min(400px, 100vw - 48px);
   min-width: min(280px, 100vw - 48px);
