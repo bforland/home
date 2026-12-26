@@ -10,9 +10,18 @@ import { Profile } from './routes/Profile'
 import { ScoutLog } from './routes/ScoutLog'
 import { Bits } from './routes/Bits'
 import { Mics } from './routes/Mics'
+import { Record } from './routes/Record'
 
 export function App() {
-  return <HashRouter><AuthGate><AppShell><Routes>
+  // Record is outside sign-in, so it opens with no signal.
+  return <HashRouter><Routes>
+    <Route path="/record" element={<Record />} />
+    <Route path="*" element={<SignedIn />} />
+  </Routes></HashRouter>
+}
+
+function SignedIn() {
+  return <AuthGate><AppShell><Routes>
     <Route path="/" element={<Feed />} />
     <Route path="/log" element={<LogSet />} />
     <Route path="/sets/:setId" element={<SetDetail />} />
@@ -25,5 +34,5 @@ export function App() {
     <Route path="/bits/:bitId" element={<Bits />} />
     <Route path="/bits/:bitId/:versionId" element={<Bits />} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes></AppShell></AuthGate></HashRouter>
+  </Routes></AppShell></AuthGate>
 }

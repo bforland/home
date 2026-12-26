@@ -1,5 +1,5 @@
 // Generates the tracker's app icons (a gold microphone on the blue-violet-pink accent gradient, fading to black) and
-// the home-screen shortcut icons (mic, bits, opportunities) with Node built-ins only. Colours match app.css:
+// the home-screen shortcut icons (mic, record, bits, opportunities) with Node built-ins only. Colours match app.css:
 // --grad-1..3 for the background, the dark-theme golds for the glyphs.
 // Usage: node scripts/make-icons.mjs   (writes public/app/icons/*.png)
 import { deflateSync } from 'node:zlib'
@@ -101,6 +101,12 @@ function inStar(u, v, scale) {
   return inside
 }
 
+// Record: a dot in a ring.
+function inRecord(u, v, scale) {
+  const radius = Math.hypot(u - 0.5, v - 0.5) / scale
+  return radius <= 0.19 || Math.abs(radius - 0.3) <= 0.03
+}
+
 function icon(size, scale, glyph = inGlyph) {
   const samples = 3
   return png(size, (px, py) => {
@@ -121,6 +127,7 @@ writeFileSync(`${OUT_DIR}icon-512.png`, icon(512, 1.0))
 writeFileSync(`${OUT_DIR}icon-maskable-512.png`, icon(512, 0.72))
 // Shortcuts (long-press the home-screen icon): glyphs inside the safe zone, so a launcher's mask can't clip them.
 writeFileSync(`${OUT_DIR}shortcut-log-192.png`, icon(192, 0.72))
+writeFileSync(`${OUT_DIR}shortcut-record-192.png`, icon(192, 0.8, inRecord))
 writeFileSync(`${OUT_DIR}shortcut-bits-192.png`, icon(192, 0.8, inLines))
 writeFileSync(`${OUT_DIR}shortcut-opportunities-192.png`, icon(192, 0.8, inStar))
 console.log('Wrote icon-192.png, icon-512.png, icon-maskable-512.png and the shortcut icons to', OUT_DIR)

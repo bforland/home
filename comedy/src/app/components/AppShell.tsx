@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, ViewTransition, type ReactNode } from 're
 import { useLocation } from 'react-router-dom'
 import { useRouteCommitSignal } from '../lib/navigation'
 import { fetchNewOpportunityCount } from '../lib/opportunitiesApi'
+import { listRecordings } from '../lib/recordingStore'
 import { loadPendingShare } from '../lib/sharedStore'
 import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { useScrollMemory } from '../lib/useScrollMemory'
@@ -40,6 +41,7 @@ function NavBar({ newCount }: { newCount: number }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const [newCount, setNewCount] = useState(0)
   const [hasShare, setHasShare] = useState(false)
+  const [hasRecording, setHasRecording] = useState(false)
   const { pathname } = useLocation()
   const wide = useMediaQuery(WIDE_QUERY)
   useScrollMemory()
@@ -48,9 +50,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     let active = true
     void fetchNewOpportunityCount().then(count => { if (active) setNewCount(count) }).catch(() => { if (active) setNewCount(0) })
     void loadPendingShare().then(pending => { if (active) setHasShare(pending !== null) }).catch(() => { if (active) setHasShare(false) })
+    void listRecordings().then(recordings => { if (active) setHasRecording(recordings.length > 0) }).catch(() => { if (active) setHasRecording(false) })
     return () => { active = false }
   }, [pathname])
-  const shell = useMemo(() => ({ hasShare }), [hasShare])
+  const shell = useMemo(() => ({ hasShare, hasRecording }), [hasShare, hasRecording])
   const fullScreen = !wide && isFullScreen(pathname)
   return <ShellContext.Provider value={shell}><div className="tracker" data-full-screen={fullScreen || undefined}>
     {/* On a wide screen the name sits above the navigation rail; on a phone it's the Sets screen's headline. */}

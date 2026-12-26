@@ -4160,3 +4160,177 @@ input[type="search"]::placeholder {
   border-color: transparent;
   background: none;
 }
+
+/* Recording in the app (routes/Record.tsx). The Record button sits above Log set. */
+.feed {
+  padding-bottom: 140px;
+}
+
+.fab.fab-record {
+  bottom: calc(64px + 16px + 56px + 12px + env(safe-area-inset-bottom));
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+@media (min-width: 1024px) {
+  .fab.fab-record {
+    bottom: calc(32px + 56px + 12px);
+  }
+}
+
+.record {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.record > * {
+  margin-block: 0;
+}
+
+.record-start {
+  min-height: 96px;
+  border: 0;
+  border-radius: 28px;
+  background: #c5221f;
+  color: #fff;
+  font-size: 1.375rem;
+}
+
+.record-advice,
+.recording-card small {
+  color: var(--color-muted);
+}
+
+.recording-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recording-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.recording-card > * {
+  margin: 0;
+}
+
+.recording-card audio {
+  width: 100%;
+}
+
+.recording-gaps {
+  color: var(--md-sys-color-error);
+}
+
+/* The screen while recording is pure black in both themes, so an OLED screen leaves those pixels
+   off. The clock and levels stay bright, to read across a stage. */
+.recording-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  background: #000;
+  color: #fff;
+  color-scheme: dark;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.recording-state {
+  margin: 0;
+  font-weight: 600;
+}
+
+.recording-state::before {
+  content: '';
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: #ff5449;
+}
+
+.recording-clock {
+  font-size: min(32vw, 11rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.recording-clock.long {
+  font-size: min(23vw, 8rem);
+}
+
+.recording-levels {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.recording-notes {
+  min-height: 1.5em;
+  margin-block: 16px;
+}
+
+.recording-notes p {
+  margin: 0;
+}
+
+.recording-notes .recording-warning {
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #5c1210;
+  color: #ffdad6;
+  font-weight: 600;
+}
+
+.recording-warning + .recording-warning {
+  margin-top: 8px;
+}
+
+.recording-stop {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 104px;
+  border: 0;
+  border-radius: 32px;
+  background: #c5221f;
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 600;
+  touch-action: none;
+}
+
+/* Replaces the invisible touch area other buttons have there, so it names the element to win. */
+button.recording-stop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: #7a1210;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 150ms;
+}
+
+button.recording-stop.holding::before {
+  transform: scaleX(1);
+  transition: transform 1s linear;
+}
+
+.recording-stop span {
+  position: relative;
+}

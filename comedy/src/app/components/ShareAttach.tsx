@@ -10,7 +10,7 @@ import { forget, markStale } from '../lib/useCached'
 // Pieces a set already has are kept as they are.
 const SUGGESTED = 3
 
-export function ShareAttach({ share }: { share: SharedPrefill }) {
+export function ShareAttach({ share, onAttached = clearPendingShare }: { share: SharedPrefill; onAttached?: (uploadedAudio: File | null) => Promise<unknown> }) {
   const navigate = useNavigate()
   const [sets, setSets] = useState<RecentSet[] | null>(null)
   const [attaching, setAttaching] = useState('')
@@ -36,7 +36,7 @@ export function ShareAttach({ share }: { share: SharedPrefill }) {
       if (adds.includes('audio') && share.audio) payload.audio_path = await uploadRecording(set.id, share.audio, set.audio_path)
       await updateSet(set.id, payload)
       if (payload.audio_path && !set.transcript?.trim() && !payload.transcript) await startTranscriptionQuietly(set.id)
-      await clearPendingShare()
+      await onAttached(payload.audio_path ? share.audio : null)
       markStale('sets')
       forget(`set:${set.id}`)
       navigate(`/sets/${set.id}`)
