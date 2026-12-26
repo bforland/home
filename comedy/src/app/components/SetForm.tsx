@@ -25,7 +25,8 @@ interface SetFormProps {
   audioPath?: string | null
   onKindChange?: (kind: SetKind) => void
   initialAudioFile?: File | null
-  onSaved?: () => void | Promise<void>
+  /** After a save, with the audio that was uploaded, if any. */
+  onSaved?: (uploadedAudio: File | null) => unknown
   /** Saving, and whether anything changed, for the bar's Save button and the close confirmation. */
   onStatus?: (status: SetFormStatus) => void
 }
@@ -90,7 +91,7 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
         // New audio and nothing typed or shared: have Gemini write the transcript.
         if (!draft.transcript.trim()) await startTranscriptionQuietly(savedSetId.current)
       }
-      await onSaved?.()
+      await onSaved?.(audioFile)
       markStale('sets')
       forget(`set:${savedSetId.current}`)
       if (setId) { goBack(navigate, `/sets/${setId}`); return }

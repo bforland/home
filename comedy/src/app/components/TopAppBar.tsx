@@ -4,8 +4,8 @@ import { goBack } from '../lib/navigation'
 import { Icon } from './Icon'
 import { TransitionLink } from './TransitionLink'
 
-/** What the shell knows that every screen's bar shows: a shared recording waiting to be logged. */
-export const ShellContext = createContext({ hasShare: false })
+/** What the shell knows that every screen's bar shows: a recording shared to the app, or made in it, waiting to be logged. */
+export const ShellContext = createContext({ hasShare: false, hasRecording: false })
 
 type TopAppBarProps = {
   /** The bar's title. In a large bar, the small title that appears once the headline scrolls under. */
@@ -32,7 +32,7 @@ type TopAppBarProps = {
 export function TopAppBar({ title, headline, back, close = false, onBack, actions, avatar = false, brand = false }: TopAppBarProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { hasShare } = useContext(ShellContext)
+  const { hasShare, hasRecording } = useContext(ShellContext)
   const bar = useRef<HTMLElement>(null)
   const headlineRef = useRef<HTMLHeadingElement>(null)
   useScrollState(bar, headlineRef)
@@ -52,6 +52,7 @@ export function TopAppBar({ title, headline, back, close = false, onBack, action
     </header>
     {large && <h1 ref={headlineRef} className={`top-app-bar-headline${brand ? ' app-title' : ''}`}>{headline}</h1>}
     {hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">A recording is waiting. <Link to="/log">Log it now</Link></p>}
+    {hasRecording && !hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">You have a recording that isn't on a set yet. <Link to="/record">Open it</Link></p>}
   </>
 }
 

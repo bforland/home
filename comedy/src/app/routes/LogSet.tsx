@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ImportRecording } from '../components/ImportRecording'
 import { ListingPicker } from '../components/ListingPicker'
@@ -10,6 +10,8 @@ import { TopAppBar } from '../components/TopAppBar'
 import type { SetKind } from '../lib/database'
 import { isShowKind } from '../lib/heatmap'
 import { emptySetDraft, type SetDraft } from '../lib/setForm'
+import { recordingLength, stageMinutesFor } from '../lib/recordings'
+import { deleteRecording, loadRecording } from '../lib/recordingStore'
 import { unsupportedAudioMessage } from '../lib/recordingFile'
 import { mergePrefills, type SharedPrefill } from '../lib/shareMatch'
 import { classifyShare, MAX_AUDIO_BYTES, sharedSummary } from '../lib/sharedRecording'
@@ -37,10 +39,24 @@ async function readSharedPrefill(): Promise<SharedPrefill | null> {
   return mergePrefills(await Promise.all([...earlier, latest].map(prefillFrom)))
 }
 
-function applyShare(draft: SetDraft, share: SharedPrefill | null): SetDraft {
+// A recording made in the app (Record screen) also knows when it started and how long it ran.
+interface Recorded { id: string; file: File; startedAt: Date; stageMinutes: string }
+
+async function readRecording(id: string): Promise<{ share: SharedPrefill; recorded: Recorded } | null> {
+  const loaded = await loadRecording(id)
+  if (!loaded) return null
+  const { recording, pieces, file } = loaded
+  return {
+    share: await prefillFrom({ title: '', text: '', url: '', files: [file], receivedAt: recording.startedAt }),
+    recorded: { id, file, startedAt: new Date(recording.startedAt), stageMinutes: stageMinutesFor(recordingLength(recording, pieces)) },
+  }
+}
+
+function applyShare(draft: SetDraft, share: SharedPrefill | null, recorded: Recorded | null): SetDraft {
   if (!share) return draft
   return {
     ...draft,
+    stageMinutes: draft.stageMinutes || recorded?.stageMinutes || '',
     recorderShareUrl: share.recorderUrl ?? draft.recorderShareUrl,
     transcript: share.transcript ?? draft.transcript,
     notes: draft.notes || share.notes || '',
@@ -60,12 +76,21 @@ export function LogSet() {
   const [kind, setKind] = useState<SetKind | null>(null)
   const [share, setShare] = useState<SharedPrefill | null>(null)
   const [shareError, setShareError] = useState('')
+  const recordingId = useSearchParams()[0].get('recording')
+  const [recorded, setRecorded] = useState<Recorded | null>(null)
+  // The waiting copy can go once it's on a set. A recording may be the only copy, so it's deleted
+  // only if that very file was uploaded.
+  async function clearShare(uploadedAudio: File | null) {
+    if (!recorded) await clearPendingShare()
+    else if (uploadedAudio === recorded.file) await deleteRecording(recorded.id)
+  }
   useEffect(() => {
     let active = true
-    void readSharedPrefill().then(result => { if (active) setShare(result) })
+    const reading = recordingId ? readRecording(recordingId) : readSharedPrefill().then(found => found && { share: found, recorded: null })
+    void reading.then(result => { if (active) { setShare(result?.share ?? null); setRecorded(result?.recorded ?? null) } })
       .catch((readError: unknown) => { if (active) setShareError(readError instanceof Error ? readError.message : String(readError)) })
     return () => { active = false }
-  }, [])
+  }, [recordingId])
   const summary = share ? sharedSummary({ audio: Boolean(share.audio), transcript: Boolean(share.transcript), link: Boolean(share.recorderUrl) }) : ''
 
   function start(nextDraft: SetDraft | null) { setDraft(nextDraft); setKind(nextDraft?.kind ?? null) }
@@ -88,11 +113,12 @@ export function LogSet() {
       <strong>{summary || 'Nothing in that could be used.'}</strong>
       {share.audioTooLarge && <p role="alert">The audio is over {MAX_AUDIO_BYTES / 1048576} MB, so it was left out. Trim or export a smaller file.</p>}
       {share.audioUnsupported && <p role="alert">{unsupportedAudioMessage(share.audioUnsupported)}</p>}
-      <button type="button" onClick={() => void discard()}>Discard</button>
+      {recorded ? <button type="button" onClick={() => void navigate('/record')}>Back to the recording</button>
+        : <button type="button" onClick={() => void discard()}>Discard</button>}
     </div>}
     {shareError && <p role="alert">{shareError}</p>}
     {!draft && !share?.audio && <ImportRecording onFiles={files => void importFiles(files)} />}
-    {share && !draft && <ShareAttach share={share} />}
-    {draft ? <><button onClick={() => start(null)}>Back to listings</button><SetForm key={`${draft.listingId ?? 'manual'}-${share ? 'shared' : 'plain'}`} initialDraft={applyShare(draft, share)} onKindChange={setKind} initialAudioFile={share?.audio ?? null} onSaved={share ? clearPendingShare : undefined} onStatus={onStatus} /></>
-      : <ListingPicker onPick={start} onManual={() => start(emptySetDraft(new Date()))} />}</section>
+    {share && !draft && <ShareAttach share={share} onAttached={clearShare} />}
+    {draft ? <><button onClick={() => start(null)}>Back to listings</button><SetForm key={`${draft.listingId ?? 'manual'}-${share ? 'shared' : 'plain'}`} initialDraft={applyShare(draft, share, recorded)} onKindChange={setKind} initialAudioFile={share?.audio ?? null} onSaved={share ? clearShare : undefined} onStatus={onStatus} /></>
+      : <ListingPicker onPick={start} onManual={() => start(emptySetDraft(recorded?.startedAt ?? new Date()))} />}</section>
 }

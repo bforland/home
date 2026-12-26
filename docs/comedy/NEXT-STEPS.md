@@ -109,6 +109,14 @@ Works only on the live https site (`https://bforland.github.io/home/comedy/app/`
 
 **From any other recorder, or on an iPhone:** open **Log → Import a recording** and pick the audio file (M4A, MP3, WAV, AAC or WebM), plus a `.txt` transcript if you have one. On an iPhone, a web app can't appear in the share sheet, so in Voice Memos tap **Share → Save to Files** first, then import it. It's kept until you save or discard it, the same as a share.
 
+**Record in the tracker:** tap **Record** on Sets (or long-press the app icon → **Record a set**), then **Start recording**.
+- **Leave the phone unlocked with the screen showing.** The app keeps the screen on, but Chrome silences the microphone if you press the power button or switch apps. The app then warns you and marks which part is probably silent.
+- **Hold** the red button for a second to stop, so a tap or a bump doesn't.
+- The recording waits on the Record screen until you add it to a set or delete it. If the app closes in the middle, everything but the last few seconds is there when you reopen it.
+- **Save to phone** on Android asks for a folder the first time, and after that new recordings are saved there when you stop (as long as Chrome still has permission). On an iPhone it opens the share sheet; pick **Save to Files** for iCloud Drive.
+- Past about 70 minutes (50 MB) a recording can be saved to your phone but not added to a set.
+- Recording works without a signal or sign-in once the app has been opened online. Adding to a set needs both.
+
 If "Comedy tracker" doesn't show in Recorder's Share sheet, uninstall and reinstall the app from Chrome so Android re-reads the manifest.
 
 ## 4c. Your mics: open mics denverstandup.com doesn't list
