@@ -5,7 +5,7 @@ export const PIECE_MS = 2000
 export const RECORDING_BITS_PER_SECOND = 96000
 const LONG_RECORDING_MS = 65 * 60000
 
-/** A stretch when the phone was locked, the app was hidden or the microphone was taken away. */
+/** A stretch when something else, such as a call, had the microphone. */
 export interface Gap { fromMs: number; toMs: number | null }
 
 export interface Recording {
@@ -43,7 +43,7 @@ export const stageMinutesFor = (ms: number) => String(Math.max(0.5, Math.round(m
 export function describeGaps(gaps: Gap[], lengthMs: number): string | null {
   if (!gaps.length) return null
   const stretches = gaps.map(gap => `${formatElapsed(gap.fromMs)} to ${formatElapsed(gap.toMs ?? lengthMs)}`)
-  return `Probably silent from ${stretches.join(', and ')}, while your phone was locked or in another app.`
+  return `Probably silent from ${stretches.join(', and ')}, because the microphone was interrupted.`
 }
 
 export function recordingFileName(recording: Pick<Recording, 'startedAt' | 'type'>) {
@@ -60,8 +60,8 @@ export function recordingWarnings({ elapsedMs, lastGapMs, silent, mayLock, stora
   return [
     storageFailing && "Your phone couldn't save the last part. Stop soon and free up some space.",
     silent && 'No sound is reaching the microphone. Another app or a call may be using it.',
-    lastGapMs !== null && `Your phone was locked or in another app for ${formatElapsed(lastGapMs)}, so that part is probably silent. It's recording again now.`,
-    mayLock && "Your phone may lock itself, which would stop the sound. Turn off battery saver if it's on.",
+    lastGapMs !== null && `Something else had the microphone for ${formatElapsed(lastGapMs)}, so that part is probably silent. It's recording again now.`,
+    mayLock && "Your phone may lock itself, which would stop the recording. Turn off battery saver if it's on.",
     elapsedMs > LONG_RECORDING_MS && 'Past about 70 minutes, a recording is too big to add to a set. You can still save it to your phone.',
   ].filter(warning => warning !== false)
 }

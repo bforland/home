@@ -33,7 +33,7 @@ describe('recording details', () => {
 describe('recordingWarnings', () => {
   const fine = { elapsedMs: 60000, lastGapMs: null, silent: false, mayLock: false, storageFailing: false }
   it('says nothing when all is well', () => expect(recordingWarnings(fine)).toEqual([]))
-  it('says how long the phone was locked', () => expect(recordingWarnings({ ...fine, lastGapMs: 100000 })[0]).toContain('for 1:40'))
+  it('says how long the microphone was gone', () => expect(recordingWarnings({ ...fine, lastGapMs: 100000 })[0]).toContain('for 1:40'))
   it('puts a failing save first and mentions the upload limit on a long one', () => {
     const warnings = recordingWarnings({ ...fine, elapsedMs: 66 * 60000, storageFailing: true, silent: true })
     expect(warnings[0]).toContain("couldn't save")

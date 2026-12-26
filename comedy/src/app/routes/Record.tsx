@@ -92,10 +92,10 @@ export function Record() {
     return () => { mounted.current = false; active.current?.stop() }
   }, [refresh])
 
-  async function finish(id: string, error?: string) {
+  async function finish(id: string, note?: string) {
     active.current = null
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-    if (error && mounted.current) setMessage(error)
+    if (note && mounted.current) setMessage(note)
     try {
       const loaded = await loadRecording(id)
       const where = loaded && await saveToChosenFolder(loaded.file)
@@ -116,7 +116,7 @@ export function Record() {
           if (canvas.current) drawLevels(canvas.current, levels.current)
           setState(next)
         },
-        onStopped: (id, error) => void finish(id, error),
+        onStopped: (id, note) => void finish(id, note),
       })
       if (!mounted.current) { recording.stop(); return }
       active.current = recording
@@ -132,11 +132,11 @@ export function Record() {
 
   return <div className="tracker" data-full-screen><main><section className="record">
     <TopAppBar back="/" close title="Record a set" />
+    {message && <p role="alert" className="panel record-message">{message}</p>}
     {canRecord() ? <>
       <button type="button" className="record-start" disabled={phase === 'starting'} onClick={() => void start()}>{phase === 'starting' ? 'Starting…' : 'Start recording'}</button>
-      <p className="record-advice">Leave your phone unlocked with this screen showing. If you lock it, the sound stops until you unlock it. Airplane mode keeps calls from interrupting.</p>
+      <p className="record-advice">Leave your phone unlocked with this screen showing. If you lock it or switch apps, the recording stops and is saved. Airplane mode keeps calls from interrupting.</p>
     </> : <p role="alert">This browser can't record. Use your phone's own recorder and import the file from Log.</p>}
-    {message && <p role="alert">{message}</p>}
     {recordings.length > 0 && <>
       <h2>Not on a set yet</h2>
       <ul className="recording-list">{recordings.map(stored => <RecordingCard key={stored.recording.id} stored={stored} onChanged={refresh} />)}</ul>

@@ -1,4 +1,4 @@
-import { closeGap, openGap, PIECE_MS, RECORDING_BITS_PER_SECOND, type Recording, type RecorderState } from './recordings'
+import { closeGap, formatElapsed, openGap, PIECE_MS, RECORDING_BITS_PER_SECOND, type Recording, type RecorderState } from './recordings'
 import { putPiece, putRecording, type Piece } from './recordingStore'
 
 // MP4 first: the player and transcription both know its length, which they don't for WebM.
@@ -10,8 +10,9 @@ const SILENT_AFTER_MS = 5000
 export interface RecorderHandlers {
   /** About ten times a second: the loudest sample since the last call, from 0 to 1. */
   onTick: (level: number, state: RecorderState) => void
-  /** It has stopped, by request or because the phone took the microphone away, and is stored. */
-  onStopped: (id: string, error?: string) => void
+  /** It has stopped, by request or because the phone was locked or took the microphone away, and is
+   *  stored. The note says why, if it wasn't by request. */
+  onStopped: (id: string, note?: string) => void
 }
 export interface ActiveRecording { id: string; stop: () => void }
 
@@ -49,7 +50,7 @@ export async function startRecording({ onTick, onStopped }: RecorderHandlers): P
     let index = 0
     let unsaved: Piece[] = []
     let writing = Promise.resolve()
-    let error: string | undefined
+    let note: string | undefined
     const elapsed = () => Date.now() - recording.startedAt
 
     // Pieces that can't be written wait in memory and are tried again with the next one.
@@ -66,26 +67,27 @@ export async function startRecording({ onTick, onStopped }: RecorderHandlers): P
         const lock = await navigator.wakeLock.request('screen')
         if (ending) void lock.release(); else wakeLock = lock
         mayLock = false
-      } catch { mayLock = !document.hidden }
+      } catch { mayLock = true }
     }
+    // Something else, such as a call, can take the microphone while this screen is still showing.
     const checkGap = () => {
       if (ending) return
-      if (document.hidden || track.muted) {
+      if (track.muted) {
         recording = { ...recording, gaps: openGap(recording.gaps, elapsed()) }
       } else {
         const open = recording.gaps.at(-1)
         if (open?.toMs !== null) return
         recording = { ...recording, gaps: closeGap(recording.gaps, elapsed()) }
         lastGapMs = elapsed() - open.fromMs
-        try { navigator.vibrate?.([200, 100, 200]) } catch { /* only a nudge */ }
       }
       save()
     }
+    // Chrome silences the microphone a few seconds after the page is hidden, so stop there and then.
+    // A page can't tell a locked phone from a switch to another app.
     const onVisibility = () => {
-      checkGap()
-      if (document.hidden) return
-      void keepScreenOn()
-      void context?.resume()
+      if (!document.hidden || ending) return
+      note = `Stopped at ${formatElapsed(elapsed())}, because your phone was locked or you left the app. Everything up to then is saved.`
+      end()
     }
 
     context = new AudioContext()
@@ -97,7 +99,7 @@ export async function startRecording({ onTick, onStopped }: RecorderHandlers): P
     const tick = () => {
       analyser.getFloatTimeDomainData(samples)
       const level = samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0)
-      if (level > SILENT_PEAK || document.hidden || context?.state !== 'running') silentSince = null
+      if (level > SILENT_PEAK || context?.state !== 'running') silentSince = null
       else silentSince ??= Date.now()
       onTick(level, { elapsedMs: elapsed(), lastGapMs, silent: silentSince !== null && Date.now() - silentSince >= SILENT_AFTER_MS, mayLock, storageFailing })
     }
@@ -116,22 +118,23 @@ export async function startRecording({ onTick, onStopped }: RecorderHandlers): P
       unsaved = [...unsaved, { id, index: index++, blob: event.data }]
       writing = writing.then(flush)
     }
-    recorder.onerror = () => { error = 'The recording stopped by itself. Everything up to then is saved.'; end() }
+    recorder.onerror = () => { note = 'The recording stopped by itself. Everything up to then is saved.'; end() }
     recorder.onstop = () => {
-      if (!ending) error = 'Your phone stopped the recording. Everything up to then is saved.'
+      if (!ending) note = 'Your phone stopped the recording. Everything up to then is saved.'
       end()
       stream.getTracks().forEach(each => each.stop())
       void context?.close()
       void wakeLock?.release()
       save()
       void writing.then(flush).then(() => {
-        if (unsaved.length) error = "Your phone ran out of space, so the end of the recording couldn't be saved."
-        onStopped(id, error)
+        if (unsaved.length) note = "Your phone ran out of space, so the end of the recording couldn't be saved."
+        onStopped(id, note)
       })
     }
     track.addEventListener('mute', checkGap)
     track.addEventListener('unmute', checkGap)
     document.addEventListener('visibilitychange', onVisibility)
+    if (document.hidden) throw new Error('the phone was locked or you left the app')
     recorder.start(PIECE_MS)
     recording = { ...recording, startedAt: Date.now() }
     save()
