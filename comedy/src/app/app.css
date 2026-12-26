@@ -4312,6 +4312,7 @@ input[type="search"]::placeholder {
   overflow: hidden;
   width: 100%;
   min-height: 104px;
+  margin-bottom: 52px; /* Half its height, to sit clear of the bottom edge. */
   border: 0;
   border-radius: 32px;
   background: #c5221f;
