@@ -5,7 +5,7 @@ const now = new Date('2026-12-16T09:00:00')
 const set = (id: string, performedAt: string, extra: Partial<CandidateSet> = {}): CandidateSet =>
   ({ id, performed_at: new Date(performedAt).toISOString(), recorder_share_url: null, audio_path: null, transcript: null, ...extra })
 const share = (extra: Partial<SharedPrefill> = {}): SharedPrefill =>
-  ({ audio: null, audioTooLarge: false, transcript: null, recorderUrl: null, notes: null, ...extra })
+  ({ audio: null, audioTooLarge: false, audioUnsupported: null, transcript: null, recorderUrl: null, notes: null, ...extra })
 const LINK = 'https://recorder.google.com/a'
 
 describe('mergePrefills', () => {
@@ -21,6 +21,11 @@ describe('mergePrefills', () => {
     expect(mergePrefills([share({ audioTooLarge: true }), share({ audio })])?.audioTooLarge).toBe(false)
     expect(mergePrefills([share({ audioTooLarge: true })])?.audioTooLarge).toBe(true)
     expect(mergePrefills([])).toBeNull()
+  })
+  it('only reports unusable audio when no usable audio came', () => {
+    const audio = new File(['x'], 'a.m4a')
+    expect(mergePrefills([share({ audioUnsupported: 'a.qta' }), share({ transcript: 'Hi' })])?.audioUnsupported).toBe('a.qta')
+    expect(mergePrefills([share({ audioUnsupported: 'a.qta' }), share({ audio })])?.audioUnsupported).toBeNull()
   })
 })
 

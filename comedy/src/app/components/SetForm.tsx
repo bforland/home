@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { KindPicker } from './KindPicker'
 import type { SetKind, VenueRow } from '../lib/database'
 import { draftToSetPayload, validateSetDraft, type SetDraft } from '../lib/setForm'
+import { recordingStorage, unsupportedAudioMessage } from '../lib/recordingFile'
 import { isLikelyRecorderInput } from '../lib/recorderLink'
 import { createSet, fetchVenues, findOrCreateVenueByName, updateSet, uploadRecording } from '../lib/setsApi'
 import { saveTimedTranscript, startTranscriptionQuietly } from '../lib/transcribeApi'
@@ -133,6 +134,7 @@ export function SetForm({ initialDraft, setId, audioPath, onKindChange, initialA
           <label>{audioPath ? 'Replace audio' : 'Audio file (optional, up to 50 MB)'}<input type="file" accept="audio/*,.m4a" onChange={event => {
             const selectedFile = event.target.files?.[0] ?? null
             if (selectedFile && selectedFile.size > 52428800) { setFileError('Audio must be 50 MB or smaller'); setAudioFile(null) }
+            else if (selectedFile && !recordingStorage(selectedFile.name, selectedFile.type)) { setFileError(unsupportedAudioMessage(selectedFile.name)); setAudioFile(null) }
             else { setFileError(''); setAudioFile(selectedFile) }
           }} /></label>{fileError && <p role="alert">{fileError}</p>}
           <label>Transcript<textarea className="transcript-input" value={draft.transcript} onChange={event => changeField('transcript', event.target.value)} /></label>

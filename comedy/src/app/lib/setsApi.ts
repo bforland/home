@@ -2,7 +2,7 @@ import type { ListingImportRow, ListingRow, SetRow, VenueRow } from './database'
 import type { HeatmapSet } from './heatmap'
 import { requireSupabase } from './supabase'
 import { draftToSetPayload } from './setForm'
-import { recordingContentType, recordingExtension } from './recordingFile'
+import { recordingStorage, unsupportedAudioMessage } from './recordingFile'
 
 type SetPayload = ReturnType<typeof draftToSetPayload> & { audio_path?: string | null }
 const setSelection = '*, venue:venues(*), listing:listings(title,source_url)'
@@ -68,9 +68,9 @@ export async function deleteSet(setId: string) {
 
 export async function uploadRecording(setId: string, file: File, previousPath?: string | null) {
   if (file.size > 52428800) throw new Error('Audio must be 50 MB or smaller')
-  const extension = recordingExtension(file.name)
-  const contentType = recordingContentType(file.name, file.type)
-  if (!extension || !contentType) throw new Error('Unsupported audio type. In Google Recorder, export the audio as .m4a.')
+  const stored = recordingStorage(file.name, file.type)
+  if (!stored) throw new Error(unsupportedAudioMessage(file.name))
+  const { extension, contentType } = stored
   const client = requireSupabase()
   const { data, error: authError } = await client.auth.getUser()
   if (authError) throw authError

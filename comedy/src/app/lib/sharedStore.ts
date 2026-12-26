@@ -33,6 +33,16 @@ export async function loadPendingShare() {
   return (await run('readonly', store => store.get(KEY))) as PendingShare | null ?? null
 }
 
+// Files picked in the app wait in the same place as a share, joining one that's already waiting,
+// so closing the app before saving doesn't lose them.
+export async function addToPendingShare(files: File[]) {
+  const item: SharedItem = { title: '', text: '', url: '', files, receivedAt: Date.now() }
+  const waiting = await loadPendingShare()
+  const { earlier = [], ...previous } = waiting ?? {}
+  const pending: PendingShare = waiting ? { ...item, earlier: [...earlier, previous as SharedItem] } : item
+  await run('readwrite', store => store.put(pending, KEY))
+}
+
 export async function clearPendingShare() {
   if (!('indexedDB' in globalThis)) return
   await run('readwrite', store => store.delete(KEY))
