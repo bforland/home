@@ -93,8 +93,8 @@ export function Feed() {
     {(loading || loadingMore) && <LoadingBar label="Loading sets" />}{(error || moreError) && <p role="alert">{moreError || error}</p>}
     {data && sets.length === 0 && <p>No sets yet. <Link to="/log">Log your first set</Link>.</p>}
     {data?.hasMore && <button disabled={loadingMore} onClick={() => void loadMore()}>Load more</button>}
-    <TransitionLink kind="nav-forward" to="/record" className="fab fab-record" data-shrunk={shrunk ? 'true' : undefined}>
-      <Icon name="mic" filled /><span className="fab-label">Record</span>
+    <TransitionLink kind="nav-forward" to="/record" className="fab fab-record" aria-label="Record a set">
+      <Icon name="mic" filled />
     </TransitionLink>
     <TransitionLink kind="nav-fab" to="/log" state={{ from: 'fab' }} className="fab" data-shrunk={shrunk ? 'true' : undefined}>
       <Icon name="add" /><span className="fab-label">Log set</span>
