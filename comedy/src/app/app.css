@@ -4243,7 +4243,8 @@ input[type="search"]::placeholder {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  /* Added to the navigation bar's height, not merged with it, so the bar never eats the gap. */
+  padding: max(24px, env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
   background: #000;
   color: #fff;
   color-scheme: dark;
@@ -4312,13 +4313,14 @@ input[type="search"]::placeholder {
   overflow: hidden;
   width: 100%;
   min-height: 104px;
-  margin-bottom: 52px; /* Half its height, to sit clear of the bottom edge. */
+  margin-bottom: 104px; /* Its own height, to sit well clear of the bottom edge. */
   border: 0;
   border-radius: 32px;
   background: #c5221f;
   color: #fff;
   font-size: 1.6rem;
   font-weight: 600;
+  line-height: 1.2;
   touch-action: none;
 }
 

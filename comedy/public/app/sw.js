@@ -94,7 +94,8 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request)
+        // GitHub Pages lets browsers reuse a page for 10 minutes, which would hide a new version.
+        const response = await fetch(request, { cache: 'no-cache' })
         if (response.ok) (await caches.open(SHELL_CACHE)).put(self.registration.scope, response.clone())
         return response
       } catch {
