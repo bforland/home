@@ -4276,7 +4276,6 @@ input[type="search"]::placeholder {
   flex: 1;
   width: 100%;
   min-height: 0;
-  color: #b69dff;
 }
 
 .recording-notes {

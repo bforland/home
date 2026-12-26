@@ -3,6 +3,10 @@ import { formatElapsed } from '../lib/recordings'
 
 const HOLD_MS = 1000
 
+// Like a mixing desk: green from the middle, through yellow, to red where sound is close to
+// distorting. Positions are fractions of a full-height bar, which is the square root of the level.
+const LEVEL_COLORS: [number, string][] = [[0, '#34d058'], [0.45, '#34d058'], [0.68, '#ffd60a'], [0.88, '#ff453a'], [1, '#ff453a']]
+
 /** Draws the last few seconds of sound as bars, newest on the right, to read from a distance. */
 export function drawLevels(canvas: HTMLCanvasElement, history: number[]) {
   const pen = canvas.getContext('2d')
@@ -16,7 +20,12 @@ export function drawLevels(canvas: HTMLCanvasElement, history: number[]) {
   history.splice(0, history.length - count)
   pen.setTransform(scale, 0, 0, scale, 0, 0)
   pen.clearRect(0, 0, width, height)
-  pen.fillStyle = getComputedStyle(canvas).color
+  const colors = pen.createLinearGradient(0, 0, 0, height)
+  for (const [at, color] of LEVEL_COLORS) {
+    colors.addColorStop((1 - at) / 2, color)
+    colors.addColorStop((1 + at) / 2, color)
+  }
+  pen.fillStyle = colors
   for (let bar = 0; bar < count; bar += 1) {
     const level = Math.sqrt(history[history.length - count + bar] ?? 0) // So quiet talking still shows.
     const barHeight = Math.max(6, Math.min(1, level) * height)
