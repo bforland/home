@@ -27,7 +27,7 @@ export function drawLevels(canvas: HTMLCanvasElement, history: number[]) {
 }
 
 // The screen while recording: a large clock, large levels and a stop button that has to be held,
-// so a tap or a bump doesn't end the set. It's always light, to read across a stage.
+// so a tap or a bump doesn't end the set. It's always black with a bright clock, to read across a stage.
 export function RecordingStage({ elapsedMs, warnings, stopping, canvasRef, onStop }: {
   elapsedMs: number
   warnings: string[]

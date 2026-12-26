@@ -4226,7 +4226,8 @@ input[type="search"]::placeholder {
   color: var(--md-sys-color-error);
 }
 
-/* The screen while recording is light in both themes. */
+/* The screen while recording is pure black in both themes, so an OLED screen leaves those pixels
+   off. The clock and levels stay bright, to read across a stage. */
 .recording-stage {
   position: fixed;
   inset: 0;
@@ -4235,9 +4236,9 @@ input[type="search"]::placeholder {
   flex-direction: column;
   box-sizing: border-box;
   padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
-  background: #fff;
-  color: #1c1a1f;
-  color-scheme: light;
+  background: #000;
+  color: #fff;
+  color-scheme: dark;
   text-align: center;
   touch-action: none;
   user-select: none;
@@ -4256,7 +4257,7 @@ input[type="search"]::placeholder {
   height: 0.8rem;
   margin-right: 0.5rem;
   border-radius: 50%;
-  background: #c5221f;
+  background: #ff5449;
 }
 
 .recording-clock {
@@ -4275,7 +4276,7 @@ input[type="search"]::placeholder {
   flex: 1;
   width: 100%;
   min-height: 0;
-  color: #5b3fd6;
+  color: #b69dff;
 }
 
 .recording-notes {
@@ -4290,8 +4291,8 @@ input[type="search"]::placeholder {
 .recording-notes .recording-warning {
   padding: 12px 16px;
   border-radius: 16px;
-  background: #fde7e6;
-  color: #7a1210;
+  background: #5c1210;
+  color: #ffdad6;
   font-weight: 600;
 }
 
