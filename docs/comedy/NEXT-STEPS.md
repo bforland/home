@@ -109,7 +109,7 @@ Works only on the live https site (`https://bforland.github.io/home/comedy/app/`
 
 **From any other recorder, or on an iPhone:** open **Log → Import a recording** and pick the audio file (M4A, MP3, WAV, AAC or WebM), plus a `.txt` transcript if you have one. On an iPhone, a web app can't appear in the share sheet, so in Voice Memos tap **Share → Save to Files** first, then import it. It's kept until you save or discard it, the same as a share.
 
-**Record in the tracker:** tap the red microphone on Sets (or long-press the app icon → **Record a set**), then the large red microphone.
+**Record in the tracker:** tap the red microphone on Sets (or long-press the app icon → **Record a set**), then **Start recording**.
 - **Leave the phone unlocked with the screen showing.** The app keeps the screen on, but Chrome silences the microphone if you press the power button or switch apps, so the recording stops there and is saved. You'll see when it stopped the next time you look.
 - **Hold** the red button for a second to stop, so a tap or a bump doesn't.
 - The recording waits on the Record screen until you add it to a set or delete it. If the app closes in the middle, everything but the last few seconds is there when you reopen it.
