@@ -5,7 +5,7 @@ export const SHARE_WINDOW_DAYS = 60
 
 export type Piece = 'audio' | 'transcript' | 'link'
 
-export interface SharedPrefill { audio: File | null; audioTooLarge: boolean; transcript: string | null; recorderUrl: string | null; notes: string | null }
+export interface SharedPrefill { audio: File | null; audioTooLarge: boolean; audioUnsupported: string | null; transcript: string | null; recorderUrl: string | null; notes: string | null }
 
 export interface CandidateSet {
   id: string
@@ -33,6 +33,7 @@ export function mergePrefills(list: SharedPrefill[]): SharedPrefill | null {
   return {
     audio,
     audioTooLarge: !audio && list.some(item => item.audioTooLarge),
+    audioUnsupported: audio ? null : latest('audioUnsupported') as string | null,
     transcript: latest('transcript') as string | null,
     recorderUrl: latest('recorderUrl') as string | null,
     notes: list.find(item => item.notes)?.notes ?? null,

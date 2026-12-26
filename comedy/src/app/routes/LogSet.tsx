@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { ImportRecording } from '../components/ImportRecording'
 import { ListingPicker } from '../components/ListingPicker'
 import { SET_FORM_ID, SetForm, type SetFormStatus } from '../components/SetForm'
 import { ShareAttach } from '../components/ShareAttach'
@@ -9,9 +10,10 @@ import { TopAppBar } from '../components/TopAppBar'
 import type { SetKind } from '../lib/database'
 import { isShowKind } from '../lib/heatmap'
 import { emptySetDraft, type SetDraft } from '../lib/setForm'
+import { unsupportedAudioMessage } from '../lib/recordingFile'
 import { mergePrefills, type SharedPrefill } from '../lib/shareMatch'
 import { classifyShare, MAX_AUDIO_BYTES, sharedSummary } from '../lib/sharedRecording'
-import { clearPendingShare, loadPendingShare, type SharedItem } from '../lib/sharedStore'
+import { addToPendingShare, clearPendingShare, loadPendingShare, type SharedItem } from '../lib/sharedStore'
 import { goBack } from '../lib/navigation'
 
 function titleFor(kind: SetKind | null) {
@@ -23,11 +25,11 @@ function titleFor(kind: SetKind | null) {
 async function prefillFrom(item: SharedItem): Promise<SharedPrefill> {
   const found = classifyShare(item)
   const transcript = found.transcriptFile ? await found.transcriptFile.text() : found.transcriptText
-  return { audio: found.audio, audioTooLarge: found.audioTooLarge, transcript: transcript?.trim() || null, recorderUrl: found.recorderUrl, notes: found.notes }
+  return { audio: found.audio, audioTooLarge: found.audioTooLarge, audioUnsupported: found.audioUnsupported, transcript: transcript?.trim() || null, recorderUrl: found.recorderUrl, notes: found.notes }
 }
 
-// Reads whatever Recorder shared to the installed app (stored by the service worker), joining
-// shares made close together.
+// Reads whatever is waiting: shared to the installed app from a recorder (stored by the service
+// worker) or picked with Import a recording. Items that arrived close together are joined.
 async function readSharedPrefill(): Promise<SharedPrefill | null> {
   const pending = await loadPendingShare()
   if (!pending) return null
@@ -67,6 +69,11 @@ export function LogSet() {
   const summary = share ? sharedSummary({ audio: Boolean(share.audio), transcript: Boolean(share.transcript), link: Boolean(share.recorderUrl) }) : ''
 
   function start(nextDraft: SetDraft | null) { setDraft(nextDraft); setKind(nextDraft?.kind ?? null) }
+  async function importFiles(files: File[]) {
+    setShareError('')
+    try { await addToPendingShare(files); setShare(await readSharedPrefill()) }
+    catch (importError) { setShareError(importError instanceof Error ? importError.message : String(importError)) }
+  }
   async function discard() {
     try { await clearPendingShare(); setShare(null) } catch (clearError) { setShareError(String(clearError)) }
   }
@@ -78,11 +85,13 @@ export function LogSet() {
       onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); leave() }} />
     {!draft && <SyncStatus />}
     {share && <div className="panel share-banner" role="status">
-      <strong>{summary || 'A shared item arrived, but nothing in it could be used.'}</strong>
-      {share.audioTooLarge && <p role="alert">The shared audio is over {MAX_AUDIO_BYTES / 1048576} MB, so it was left out. Trim or export a smaller file.</p>}
+      <strong>{summary || 'Nothing in that could be used.'}</strong>
+      {share.audioTooLarge && <p role="alert">The audio is over {MAX_AUDIO_BYTES / 1048576} MB, so it was left out. Trim or export a smaller file.</p>}
+      {share.audioUnsupported && <p role="alert">{unsupportedAudioMessage(share.audioUnsupported)}</p>}
       <button type="button" onClick={() => void discard()}>Discard</button>
     </div>}
     {shareError && <p role="alert">{shareError}</p>}
+    {!draft && !share?.audio && <ImportRecording onFiles={files => void importFiles(files)} />}
     {share && !draft && <ShareAttach share={share} />}
     {draft ? <><button onClick={() => start(null)}>Back to listings</button><SetForm key={`${draft.listingId ?? 'manual'}-${share ? 'shared' : 'plain'}`} initialDraft={applyShare(draft, share)} onKindChange={setKind} initialAudioFile={share?.audio ?? null} onSaved={share ? clearPendingShare : undefined} onStatus={onStatus} /></>
       : <ListingPicker onPick={start} onManual={() => start(emptySetDraft(new Date()))} />}</section>

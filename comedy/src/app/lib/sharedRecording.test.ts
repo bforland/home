@@ -6,6 +6,7 @@ const file = (name: string, type: string, size = 1000) => ({ name, type, size })
 describe('classifySharedFile', () => {
   it.each([
     [file('set.m4a', 'audio/mp4'), 'audio'], [file('set.m4a', ''), 'audio'], [file('set.bin', 'audio/mpeg'), 'audio'],
+    [file('New Recording 4.qta', ''), 'audio'], [file('voice.3ga', ''), 'audio'],
     [file('set.txt', 'text/plain'), 'transcript'], [file('transcript.TXT', ''), 'transcript'],
     [file('photo.jpg', 'image/jpeg'), 'other'],
   ] as const)('%j is %s', (input, expected) => expect(classifySharedFile(input)).toBe(expected))
@@ -38,6 +39,12 @@ describe('classifyShare', () => {
     expect(classifyShare({ files: [huge] })).toMatchObject({ audio: null, audioTooLarge: true })
     expect(classifyShare({ files: [] }).audioTooLarge).toBe(false)
   })
+  it('names audio in a format that cannot be stored, unless a usable file came too', () => {
+    const qta = file('New Recording 4.qta', 'audio/quicktime'), m4a = file('a.m4a', 'audio/x-m4a')
+    expect(classifyShare({ files: [qta] })).toMatchObject({ audio: null, audioTooLarge: false, audioUnsupported: 'New Recording 4.qta' })
+    expect(classifyShare({ files: [qta, m4a] })).toMatchObject({ audio: m4a, audioUnsupported: null })
+    expect(classifyShare({ files: [] }).audioUnsupported).toBeNull()
+  })
   it('uses a .txt file as the transcript, preferring the largest', () => {
     const short = file('a.txt', 'text/plain', 10), long = file('b.txt', 'text/plain', 900)
     expect(classifyShare({ files: [short, long, file('x.m4a', 'audio/mp4')] }).transcriptFile).toBe(long)
@@ -56,8 +63,8 @@ describe('classifyShare', () => {
 
 describe('sharedSummary', () => {
   it('lists what arrived', () => {
-    expect(sharedSummary({ audio: true, transcript: true, link: true })).toBe('From Recorder: audio ✓ · transcript ✓ · link ✓')
-    expect(sharedSummary({ audio: false, transcript: false, link: true })).toBe('From Recorder: link ✓')
+    expect(sharedSummary({ audio: true, transcript: true, link: true })).toBe('Ready to add: audio ✓ · transcript ✓ · link ✓')
+    expect(sharedSummary({ audio: false, transcript: false, link: true })).toBe('Ready to add: link ✓')
     expect(sharedSummary({ audio: false, transcript: false, link: false })).toBe('')
   })
 })

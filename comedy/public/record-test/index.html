@@ -1,0 +1,262 @@
+<!doctype html>
+<!-- Temporary page: can Chrome on the phone record a whole set? Not linked from the site.
+     It lives outside app/ on purpose: the tracker's service worker would cache it as the app shell. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Recording test</title>
+<style>
+  body { margin: 0 auto; max-width: 40rem; padding: 1rem; background: #0f0e10; color: #eee; font: 1rem/1.5 system-ui, sans-serif; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+  button, a.button { display: inline-block; box-sizing: border-box; min-height: 48px; padding: .7rem 1.2rem; margin: .25rem .25rem .25rem 0; border: 1px solid #777; border-radius: 24px; background: #29262c; color: #eee; font: inherit; text-decoration: none; }
+  #start { width: 100%; background: #e8b04a; color: #1a1300; border: 0; font-weight: 600; }
+  button:disabled { opacity: .5; }
+  audio { width: 100%; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #1b191d; padding: .75rem; border-radius: 8px; font-size: .85rem; }
+  [hidden] { display: none !important; }
+  #stage { position: fixed; inset: 0; box-sizing: border-box; padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom)); background: #fff; color: #1c1a1f; color-scheme: light; display: flex; flex-direction: column; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #state { margin: 0; font-weight: 600; } #state::before { content: ''; display: inline-block; width: .8rem; height: .8rem; margin-right: .5rem; border-radius: 50%; background: #c5221f; }
+  #clock { font-size: min(32vw, 11rem); font-weight: 600; line-height: 1.2; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #clock.long { font-size: min(25vw, 9rem); }
+  #levels { flex: 1; min-height: 0; width: 100%; }
+  #hint { margin: 1rem 0; min-height: 1.5em; }
+  #stop { position: relative; overflow: hidden; width: 100%; min-height: 6.5rem; margin: 0; border: 0; border-radius: 2rem; background: #c5221f; color: #fff; font-size: 1.6rem; font-weight: 600; touch-action: none; }
+  #stop::before { content: ''; position: absolute; inset: 0; background: #7a1210; transform: scaleX(0); transform-origin: left; transition: transform .15s; }
+  #stop.holding::before { transform: scaleX(1); transition: transform 1s linear; }
+  #stop span { position: relative; }
+</style>
+</head>
+<body>
+<h1>Recording test</h1>
+<p>Everything stays on this phone. Nothing is uploaded.</p>
+<ol>
+  <li><strong>Screen on, 15 minutes.</strong> Start, set the phone down with something playing or talking nearby, and don't touch it.</li>
+  <li><strong>Locked, 2 minutes.</strong> Start, press the power button, talk for a minute, then unlock and stop.</li>
+  <li><strong>Pinned, 2 minutes.</strong> Turn on app pinning in Android settings, pin Chrome, then start.</li>
+</ol>
+<button id="start" type="button">Start recording</button>
+<p id="message" role="alert"></p>
+
+<section id="result" hidden>
+  <h2>Result</h2>
+  <audio id="player" controls></audio>
+  <pre id="report"></pre>
+  <button id="copy" type="button">Copy result</button>
+  <a id="save" class="button">Save audio file</a>
+  <button id="clear" type="button">Delete recording</button>
+</section>
+
+<div id="stage" hidden>
+  <p id="state">Recording</p>
+  <div id="clock" role="timer">0:00</div>
+  <canvas id="levels" aria-hidden="true"></canvas>
+  <p id="hint" role="status"></p>
+  <button id="stop" type="button"><span>Hold to stop</span></button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+const FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4;codecs=opus', 'audio/webm;codecs=opus']
+const PIECE_MS = 2000, HOLD_MS = 1000, LEVEL_MS = 100, SILENT_DB = -80
+const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+// Pieces are kept in this page's own database, so a crash or closed tab loses only the last few seconds.
+const opened = new Promise((resolve, reject) => {
+  const request = indexedDB.open('comedy-record-test', 1)
+  request.onupgradeneeded = () => { request.result.createObjectStore('pieces', { autoIncrement: true }); request.result.createObjectStore('info') }
+  request.onsuccess = () => resolve(request.result)
+  request.onerror = () => reject(request.error)
+})
+async function store(name, mode, action) {
+  const transaction = (await opened).transaction(name, mode)
+  const request = action(transaction.objectStore(name))
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve(request.result)
+    transaction.onerror = transaction.onabort = () => reject(transaction.error)
+  })
+}
+const saveInfo = () => store('info', 'readwrite', s => s.put(info, 'current'))
+
+let info = null, recorder = null, stream = null, context = null, wakeLock = null, writes = Promise.resolve(), holdTimer = 0, stopping = false
+const elapsed = () => (Date.now() - info.startedAt) / 1000
+function note(text) {
+  if (!info || stopping) return
+  info.events.push(`${clock(elapsed())} ${text}`)
+  void saveInfo().catch(fail)
+}
+function fail(error) { $('message').textContent = error?.message ?? String(error) }
+async function battery() {
+  try { return Math.round((await navigator.getBattery()).level * 100) } catch { return null }
+}
+async function keepScreenOn() {
+  try {
+    wakeLock = await navigator.wakeLock.request('screen')
+    wakeLock.addEventListener('release', () => note('screen-on lock released'))
+  } catch (error) { note(`screen-on lock refused: ${error.message}`) }
+}
+
+// The last few seconds of sound as bars, newest on the right, so it's clear from a distance that it's hearing the room.
+function drawLevels(history) {
+  const canvas = $('levels'), scale = devicePixelRatio, width = canvas.clientWidth, height = canvas.clientHeight
+  if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) { canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale) }
+  const pen = canvas.getContext('2d'), step = 14, count = Math.floor(width / step)
+  history.splice(0, history.length - count)
+  pen.setTransform(scale, 0, 0, scale, 0, 0)
+  pen.clearRect(0, 0, width, height)
+  pen.fillStyle = '#5b3fd6'
+  for (let i = 0; i < count; i++) {
+    const level = Math.sqrt(history[history.length - count + i] ?? 0) // Quiet talking still shows.
+    const bar = Math.max(6, Math.min(1, level) * height)
+    pen.beginPath(); pen.roundRect(i * step + 2, (height - bar) / 2, step - 4, bar, 5); pen.fill()
+  }
+}
+
+async function start() {
+  $('start').disabled = true
+  $('message').textContent = ''
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
+    const format = FORMATS.find(type => MediaRecorder.isTypeSupported(type))
+    if (!format) throw new Error('This browser offers none of the audio formats the tracker needs.')
+    await store('pieces', 'readwrite', s => s.clear())
+    stopping = false
+    info = { format, supported: FORMATS.filter(type => MediaRecorder.isTypeSupported(type)), startedAt: Date.now(), stoppedAt: null, batteryStart: await battery(), batteryEnd: null, events: [] }
+    recorder = new MediaRecorder(stream, { mimeType: format, audioBitsPerSecond: 96000 })
+    recorder.ondataavailable = event => {
+      if (event.data.size) writes = writes.then(() => store('pieces', 'readwrite', s => s.add(event.data))).catch(error => note(`could not save a piece: ${error.message}`))
+    }
+    recorder.onerror = event => note(`recorder error: ${event.error?.message}`)
+    recorder.onstop = () => void finish().catch(fail)
+    const track = stream.getAudioTracks()[0]
+    for (const name of ['mute', 'unmute', 'ended']) track.addEventListener(name, () => note(`microphone ${name}`))
+    recorder.start(PIECE_MS)
+    info.startedAt = Date.now()
+    await saveInfo()
+    await keepScreenOn()
+    $('stage').hidden = false
+    $('hint').textContent = ''
+    void document.documentElement.requestFullscreen?.().catch(() => {})
+    context = new AudioContext()
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 8192 // Longer than LEVEL_MS, so no sound falls between readings.
+    context.createMediaStreamSource(stream).connect(analyser)
+    const samples = new Float32Array(analyser.fftSize)
+    const history = []
+    const draw = () => {
+      if (stopping) return
+      analyser.getFloatTimeDomainData(samples)
+      history.push(samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0))
+      drawLevels(history)
+      const text = clock(elapsed())
+      $('clock').textContent = text
+      $('clock').classList.toggle('long', text.length > 5)
+      setTimeout(draw, LEVEL_MS)
+    }
+    draw()
+  } catch (error) {
+    stream?.getTracks().forEach(track => track.stop())
+    $('start').disabled = false
+    fail(error)
+  }
+}
+
+function stop() {
+  if (!recorder || recorder.state === 'inactive') return
+  info.stoppedAt = Date.now()
+  stopping = true
+  recorder.stop()
+}
+
+async function finish() {
+  info.stoppedAt ??= Date.now()
+  stopping = true
+  stream.getTracks().forEach(track => track.stop())
+  await context?.close()
+  await wakeLock?.release().catch(() => {})
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
+  $('hint').textContent = 'Checking the recording…'
+  await writes
+  info.batteryEnd = await battery()
+  await saveInfo()
+  $('stage').hidden = true
+  $('start').disabled = false
+  await show()
+}
+
+// Finds stretches of at least 2 seconds with effectively no signal: what Android hands a silenced app.
+// Even a quiet room is well above this level.
+async function silentStretches(blob) {
+  const rate = 8000
+  const audio = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await blob.arrayBuffer())
+  const samples = audio.getChannelData(0), quiet = 10 ** (SILENT_DB / 20), stretches = []
+  let from = null
+  const seconds = Math.floor(samples.length / rate)
+  for (let second = 0; second <= seconds; second++) {
+    let peak = second === seconds ? Infinity : 0
+    for (let i = second * rate; second < seconds && i < (second + 1) * rate; i++) peak = Math.max(peak, Math.abs(samples[i]))
+    if (peak < quiet) from ??= second
+    else if (from !== null) { if (second - from >= 2) stretches.push([from, second]); from = null }
+  }
+  return { duration: audio.duration, stretches }
+}
+
+async function show() {
+  const [pieces, saved] = await Promise.all([store('pieces', 'readonly', s => s.getAll()), store('info', 'readonly', s => s.get('current'))])
+  if (!saved || !pieces.length) return
+  const type = saved.format.split(';')[0]
+  const blob = new Blob(pieces, { type })
+  const player = $('player')
+  URL.revokeObjectURL(player.src)
+  const loaded = new Promise(resolve => { player.onloadedmetadata = () => resolve(player.duration); player.onerror = () => resolve(null) })
+  player.src = URL.createObjectURL(blob)
+  $('save').href = player.src
+  $('save').download = `recording-test-${new Date(saved.startedAt).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${type === 'audio/mp4' ? 'm4a' : 'webm'}`
+  $('result').hidden = false
+  $('report').textContent = 'Checking the recording…'
+  const length = await loaded
+  let analysis = null, analysisError = ''
+  try { analysis = await silentStretches(blob) } catch (error) { analysisError = error.message }
+  $('report').textContent = [
+    saved.stoppedAt ? `Recorded for: ${clock((saved.stoppedAt - saved.startedAt) / 1000)}` : 'Recovered: the page closed before you stopped',
+    `Audio in the file: ${analysis ? clock(analysis.duration) : `could not check (${analysisError})`}`,
+    `Silent stretches: ${!analysis ? 'could not check' : analysis.stretches.length ? analysis.stretches.map(([a, b]) => `${clock(a)} to ${clock(b)}`).join(', ') : 'none'}`,
+    `Player knows the length: ${length === null ? 'could not play it' : Number.isFinite(length) ? 'yes' : 'no'}`,
+    `Size: ${(blob.size / 1048576).toFixed(1)} MB`,
+    `Battery: ${saved.batteryStart ?? '?'}% to ${saved.batteryEnd ?? '?'}%`,
+    `Format: ${saved.format}`,
+    `Formats offered: ${saved.supported.join(', ')}`,
+    `Events: ${saved.events.length ? `\n  ${saved.events.join('\n  ')}` : 'none'}`,
+    navigator.userAgent,
+  ].join('\n')
+}
+
+$('start').addEventListener('click', () => void start())
+// Only holding the button stops, so a tap or a bump doesn't end a recording.
+function release() {
+  clearTimeout(holdTimer)
+  $('stop').classList.remove('holding')
+}
+$('stop').addEventListener('pointerdown', event => {
+  if (stopping) return
+  $('stop').setPointerCapture(event.pointerId)
+  $('stop').classList.add('holding')
+  holdTimer = setTimeout(stop, HOLD_MS)
+})
+$('stop').addEventListener('pointerup', () => { if (!stopping) $('hint').textContent = 'Still recording. Hold the button to stop.'; release() })
+$('stop').addEventListener('pointercancel', release)
+$('stop').addEventListener('click', event => { if (event.detail === 0) stop() }) // A keyboard or screen reader press.
+$('stage').addEventListener('contextmenu', event => event.preventDefault())
+document.addEventListener('visibilitychange', () => {
+  if (recorder?.state !== 'recording') return
+  note(document.hidden ? 'page hidden' : 'page visible')
+  if (!document.hidden) void keepScreenOn()
+})
+$('copy').addEventListener('click', () => void navigator.clipboard.writeText($('report').textContent).then(() => { $('copy').textContent = 'Copied' }).catch(fail))
+$('clear').addEventListener('click', () => void Promise.all([store('pieces', 'readwrite', s => s.clear()), store('info', 'readwrite', s => s.clear())]).then(() => { $('result').hidden = true }).catch(fail))
+void show().catch(fail)
+</script>
+</body>
+</html>

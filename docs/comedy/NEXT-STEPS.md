@@ -103,9 +103,11 @@ Works only on the live https site (`https://bforland.github.io/home/comedy/app/`
 1. On your Android phone, open the live tracker in **Chrome**, sign in, then tap **⋮ → Add to Home screen** (or **Install app**). It opens in its own window with the mic icon.
 2. Open the app once while online so it caches itself. After that the shell opens offline; data still needs a connection (the Feed says "You're offline" instead of failing).
 3. In **Google Recorder**, open a recording and tap **Share → Comedy tracker**. You can share the link, the audio file, or the transcript text.
-4. The app opens on **Log**, with a banner like "From Recorder: audio ✓ · transcript ✓ · link ✓". Pick your mic or show, check the details, and save. The shared audio, transcript and link are filled in for you, and the notes are left blank unless Recorder sent a short title.
+4. The app opens on **Log**, with a banner like "Ready to add: audio ✓ · transcript ✓ · link ✓". Pick your mic or show, check the details, and save. The shared audio, transcript and link are filled in for you, and the notes are left blank unless Recorder sent a short title.
 5. Tap **Discard** on the banner to throw a shared item away. If you weren't signed in, sign in and open **Log**; the shared item is kept until you save or discard it.
 6. Audio over 50 MB is left out with a warning; export a smaller file from Recorder.
+
+**From any other recorder, or on an iPhone:** open **Log → Import a recording** and pick the audio file (M4A, MP3, WAV, AAC or WebM), plus a `.txt` transcript if you have one. On an iPhone, a web app can't appear in the share sheet, so in Voice Memos tap **Share → Save to Files** first, then import it. It's kept until you save or discard it, the same as a share.
 
 If "Comedy tracker" doesn't show in Recorder's Share sheet, uninstall and reinstall the app from Chrome so Android re-reads the manifest.
 

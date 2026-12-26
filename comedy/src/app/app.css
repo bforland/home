@@ -799,6 +799,13 @@ button,
   font-size: var(--type-small);
 }
 
+.import-recording {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
 .manual-entry {
   margin-bottom: var(--space-3);
 }

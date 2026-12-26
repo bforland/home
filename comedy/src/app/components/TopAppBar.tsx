@@ -4,7 +4,7 @@ import { goBack } from '../lib/navigation'
 import { Icon } from './Icon'
 import { TransitionLink } from './TransitionLink'
 
-/** What the shell knows that every screen's bar shows: a Recorder share waiting to be logged. */
+/** What the shell knows that every screen's bar shows: a shared recording waiting to be logged. */
 export const ShellContext = createContext({ hasShare: false })
 
 type TopAppBarProps = {
@@ -51,7 +51,7 @@ export function TopAppBar({ title, headline, back, close = false, onBack, action
       </div>}
     </header>
     {large && <h1 ref={headlineRef} className={`top-app-bar-headline${brand ? ' app-title' : ''}`}>{headline}</h1>}
-    {hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">A recording from Recorder is waiting. <Link to="/log">Log it now</Link></p>}
+    {hasShare && pathname !== '/log' && <p className="panel share-banner" role="status">A recording is waiting. <Link to="/log">Log it now</Link></p>}
   </>
 }
 
